@@ -6,6 +6,8 @@ import { EMPTY_BOARD, type BoardDto as Board } from "@/contexts/bc_board/schemas
 import { updateTileText } from "@/src/features/board/boardActions";
 import { BoardCanvas, type BoardCanvasLabels } from "@/src/features/board/BoardCanvas";
 import { BoardList } from "@/src/features/board/BoardList";
+import { boardToHtml, downloadBoardHtml, exportFileName } from "@/src/features/board/boardExport";
+import { currentLang } from "@/src/i18n";
 import { TileDialog } from "@/src/features/board/TileDialog";
 import "./board.css";
 
@@ -72,6 +74,22 @@ export function BoardTab({
 
   const openTile = board.tiles.find((tile) => tile.id === openTileId) ?? null;
 
+  function downloadHtml() {
+    const now = new Date();
+    const html = boardToHtml(
+      board,
+      {
+        lang: currentLang(),
+        title: t("planning:boardExportTitle"),
+        exportedAt: t("planning:boardExportedAt"),
+        next: t("planning:boardExportNext"),
+        outside: labels.outside,
+      },
+      now
+    );
+    downloadBoardHtml(html, exportFileName(t("planning:boardExportFilePrefix"), now));
+  }
+
   if (loadError || !loaded) {
     return (
       <div className="plo" data-card="plotno">
@@ -112,6 +130,14 @@ export function BoardTab({
           <p className="view-head__sub plo-sub">{subText}</p>
         </div>
         <div className="view-head__actions plo-head__actions">
+          <button
+            type="button"
+            className="btn plo-btn"
+            disabled={board.tiles.length === 0 && board.frames.length === 0}
+            onClick={downloadHtml}
+          >
+            {t("planning:boardExportButton")}
+          </button>
           <div className="tabs plo-tabs">
             <button
               type="button"

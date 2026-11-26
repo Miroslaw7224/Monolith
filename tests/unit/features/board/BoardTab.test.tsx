@@ -77,4 +77,37 @@ describe("BoardTab", () => {
     await waitFor(() => expect(screen.queryByText("Nie zapisano zmian")).not.toBeInTheDocument());
     expect(screen.getByRole("button", { name: "change" })).toBeInTheDocument();
   });
+  it("downloads the board as an HTML file", async () => {
+    const user = userEvent.setup();
+    const createObjectURL = vi.fn(() => "blob:board");
+    const revokeObjectURL = vi.fn();
+    vi.stubGlobal("URL", Object.assign(URL, { createObjectURL, revokeObjectURL }));
+    const clicked: string[] = [];
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (
+      this: HTMLAnchorElement
+    ) {
+      clicked.push(this.download);
+    });
+    const apiFetch = vi.fn().mockResolvedValue(
+      jsonResponse({
+        tiles: [{ id: "t", title: "A", note: "", x: 0, y: 0, w: 240, h: 120, frame: null }],
+        frames: [],
+        edges: [],
+      })
+    );
+    render(<BoardTab apiFetch={apiFetch} labels={labels} canvasLabels={{} as never} />);
+    await user.click(await screen.findByRole("button", { name: "Pobierz HTML" }));
+    const blob = (createObjectURL.mock.calls[0] as unknown as [Blob])[0];
+    expect(blob.type).toBe("text/html;charset=utf-8");
+    expect(clicked[0]).toMatch(/^tablica-\d{4}-\d{2}-\d{2}\.html$/);
+    expect(revokeObjectURL).toHaveBeenCalledWith("blob:board");
+    click.mockRestore();
+    vi.unstubAllGlobals();
+  });
+
+  it("disables the download for an empty board", async () => {
+    const apiFetch = vi.fn().mockResolvedValue(jsonResponse({ tiles: [], frames: [], edges: [] }));
+    render(<BoardTab apiFetch={apiFetch} labels={labels} canvasLabels={{} as never} />);
+    expect(await screen.findByRole("button", { name: "Pobierz HTML" })).toBeDisabled();
+  });
 });
