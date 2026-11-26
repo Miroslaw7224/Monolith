@@ -8,6 +8,7 @@ import {
   placeTile,
   reconnectEdge,
   removeEdge,
+  updateTileText,
 } from "@/src/features/board/boardActions";
 
 describe("board actions", () => {
@@ -72,5 +73,33 @@ describe("board actions", () => {
     const moved = reconnectEdge(board, edgeId, a, c);
     expect(moved!.edges[0]).toMatchObject({ id: edgeId, source: a, target: c });
     expect(removeEdge(moved!, edgeId).edges).toEqual([]);
+  });
+});
+
+describe("updateTileText: label", () => {
+  const board: Board = {
+    tiles: [
+      { id: "t1", title: "A", note: "", label: "Old", x: 0, y: 0, w: 240, h: 120, frame: null },
+    ],
+    frames: [],
+    edges: [],
+  };
+
+  it("trims a given label", () => {
+    expect(updateTileText(board, "t1", "T", "N", " Code ")?.tiles[0].label).toBe("Code");
+  });
+
+  it("removes the label key for an empty label", () => {
+    expect("label" in (updateTileText(board, "t1", "T", "N", "  ")?.tiles[0] ?? {})).toBe(false);
+  });
+
+  it("keeps the label when none is given", () => {
+    expect(updateTileText(board, "t1", "T", "N")?.tiles[0].label).toBe("Old");
+  });
+
+  it("cuts a label to 100 characters", () => {
+    expect(updateTileText(board, "t1", "T", "N", "x".repeat(150))?.tiles[0].label).toHaveLength(
+      100
+    );
   });
 });

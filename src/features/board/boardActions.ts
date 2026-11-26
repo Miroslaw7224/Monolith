@@ -83,16 +83,21 @@ export function updateTileText(
   board: Board,
   id: string,
   title: string,
-  note: string
+  note: string,
+  /** Pominięta: etykieta bez zmian; pusta po przycięciu: usuwa etykietę. */
+  label?: string
 ): Board | null {
   if (!board.tiles.some((tile) => tile.id === id)) return null;
   return {
     ...board,
-    tiles: board.tiles.map((tile) =>
-      tile.id === id
-        ? { ...tile, title: title.trim().slice(0, 200), note: note.slice(0, 10000) }
-        : tile
-    ),
+    tiles: board.tiles.map((tile) => {
+      if (tile.id !== id) return tile;
+      const next = { ...tile, title: title.trim().slice(0, 200), note: note.slice(0, 10000) };
+      if (label === undefined) return next;
+      const { label: _old, ...rest } = next;
+      const trimmed = label.trim().slice(0, 100);
+      return trimmed ? { ...rest, label: trimmed } : rest;
+    }),
   };
 }
 
