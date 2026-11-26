@@ -1,6 +1,33 @@
-# Tablica: eksport do pliku HTML (design)
+# Tablica: etykieta kafelka i eksport do pliku HTML (design)
 
 Data: 2026-11-26. Karta: Tablica (`bc_board`, `src/features/board/`).
+
+## Część 1: etykieta kafelka
+
+Mała linia nad tytułem kafelka (np. nazwa węzła n8n: „Switch”). Pole ogólne, nie związane z n8n.
+
+- Dane: opcjonalne pole kafelka `label?: string` (po przycięciu 0–100 znaków). W `board.json` klucz `label` jest
+  zapisywany tylko, gdy etykieta jest niepusta; brak klucza = brak etykiety, stare pliki działają bez zmian.
+- `contexts/bc_board/models.ts`: `BoardTile.label?: string`. `schemas.ts`: zod `label: z.string().max(100).optional()`;
+  `normalizeBoard` przycina i usuwa pustą etykietę; `BoardTileDto.label?: string`. Router, services i repositories
+  bez zmian (repozytorium zapisuje to, co dostanie).
+- `TileNode.tsx`: gdy `label` niepusta, nad tytułem `<span className="plo-tile__label">` (mono, 10px, wersaliki,
+  kolor `--muted`, jedna linia z „…”). Bez etykiety DOM bez zmian.
+- `TileDialog.tsx`: pole „Etykieta” nad „Tytułem” (`maxLength` 100); `onSave` dostaje `{ label, title, note }`.
+  `boardActions.updateTileText(board, id, title, note, label?)`: `label` podane → przycięte do 100, puste usuwa klucz;
+  pominięte → etykieta bez zmian.
+- `BoardList.tsx`: etykieta (`plo-board-item__label`) nad tytułem.
+- i18n `planning`: `boardTileLabel` („Etykieta” / „Label”).
+- `docs/nexus-vault-formaty-yaml.md`, sekcja Tablica: opis pól kafelka z `label`.
+- Migracja jednorazowa (poza kodem, skrypt w scratchpadzie): w `Vault/Board/board.json` tytuł `X · Y` →
+  `label: X`, `title: Y`; kopia pliku przed zmianą.
+
+Testy: `parseBoard` bez `label` → brak klucza; `label: "  Switch "` → `"Switch"`; `label: "  "` → brak klucza;
+101 znaków → błąd. `TileNode`: z etykietą jest `.plo-tile__label` z tekstem, bez etykiety go nie ma. `TileDialog`:
+zapis przekazuje wpisaną etykietę. `updateTileText`: `label` `""` usuwa klucz, pominięty zostawia. `BoardList`:
+etykieta widoczna.
+
+## Część 2: eksport do pliku HTML
 
 ## Cel
 
@@ -21,9 +48,10 @@ ani zapisu do vaulta.
 - `src/features/board/boardExport.ts` (nowy, czyste funkcje):
   - `orderBoard(board): ExportSection[]`: kolejność czytania i numeracja (niżej).
   - `boardToHtml(board: BoardDto, labels: BoardExportLabels, exportedAt: Date): string`: cały dokument HTML.
-  - `exportFileName(prefix: string, date: Date): string` → `"<prefix>-RRRR-MM-DD.html"`.
-  - `downloadBoardHtml(html: string, fileName: string): void`: `Blob` (`text/html;charset=utf-8`)
-    - `URL.createObjectURL` + tymczasowy `<a download>` + `revokeObjectURL`.
+  - Etykieta `Switch` → w opisach `<p class="label">Switch</p>` przed `<h3>`; w SVG jej nie ma.
+- `exportFileName(prefix: string, date: Date): string` → `"<prefix>-RRRR-MM-DD.html"`.
+  - `downloadBoardHtml(html: string, fileName: string): void`: `Blob` (`text/html;charset=utf-8`),
+    `URL.createObjectURL`, tymczasowy `<a download>`, `revokeObjectURL`.
 - `BoardTab.tsx`: przycisk wywołuje `boardToHtml(board, …, new Date())` i `downloadBoardHtml`. Przycisk wyłączony,
   gdy tablica nie ma kafelków ani ramek.
 - i18n `planning` (pl i en): `boardExportButton` („Pobierz HTML” / „Download HTML”), `boardExportFilePrefix`
@@ -46,7 +74,8 @@ ani zapisu do vaulta.
    - Kafelek: prostokąt (`x, y, w, h` z tablicy) z tekstem `n. tytuł`; tytuł dłuższy niż mieści się w szerokości
      (≈ `floor((w - 16) / 7)` znaków) ucięty z „…” (pełny tytuł jest w opisach).
    - Strzałka: linia od środka prawej krawędzi źródła do środka lewej krawędzi celu, z grotem (jak uchwyty na płótnie).
-3. **Opisy**: dla każdej sekcji `<h2>` z tytułem ramki, potem każdy kafelek: `<h3>n. tytuł</h3>`, opis
+3. **Opisy**: dla każdej sekcji `<h2>` z tytułem ramki, potem każdy kafelek: etykieta (gdy jest) jako mała linia
+   `<p class="label">` nad `<h3>n. tytuł</h3>`, opis
    (`white-space: pre-wrap`; pusty opis = brak akapitu) i linia „Dalej: 5. Tytuł, 6. Tytuł” z krawędzi wychodzących
    (po numerze celu rosnąco; brak krawędzi = brak linii).
 4. Bez skryptów i zasobów zewnętrznych; CSS inline, jasny motyw, `@media print` (schemat na osobnej stronie,
@@ -54,7 +83,7 @@ ani zapisu do vaulta.
 
 ## Bezpieczeństwo
 
-Każdy tekst z tablicy (tytuły ramek i kafelków, opisy) przechodzi przez `escapeHtml` (`& < > " '`), także w SVG.
+Każdy tekst z tablicy (tytuły ramek i kafelków, etykiety, opisy) przechodzi przez `escapeHtml` (`& < > " '`), także w SVG.
 Plik nie zawiera `<script>`.
 
 ## Testy (Vitest)
@@ -72,6 +101,7 @@ Plik nie zawiera `<script>`.
 - SVG: kafelek `x=10,y=20,w=280,h=110` → `<rect x="10" y="20" width="280" height="110"`; strzałka zaczyna się
   w `(290, 75)`; `viewBox` = `minX−40 minY−40 szerokość+80 wysokość+80` obrysu.
 - Tytuł dłuższy niż szerokość → w SVG ucięty z „…”, w opisach pełny.
+- Etykieta `Switch` → w opisach `<p class="label">Switch</p>` przed `<h3>`; w SVG jej nie ma.
 - `exportFileName("tablica", new Date(2026, 10, 26, 23, 30))` → `"tablica-2026-11-26.html"`.
 
 `tests/unit/features/board/BoardTab.test.tsx`: klik „Pobierz HTML” woła `URL.createObjectURL` z `Blob` typu
