@@ -54,10 +54,40 @@ describe("board dialogs", () => {
         onSave={onSave}
       />
     );
-    const fields = screen.getAllByRole("textbox");
-    await user.clear(fields[0]);
-    await user.type(fields[0], "Nowy");
+    const title = screen.getByLabelText("Tytuł", { selector: "input" });
+    await user.clear(title);
+    await user.type(title, "Nowy");
     await user.click(screen.getByRole("button", { name: "Zamknij" }));
-    expect(onSave).toHaveBeenCalledWith({ title: "Nowy", note: "" });
+    expect(onSave).toHaveBeenCalledWith({ label: "", title: "Nowy", note: "" });
+  });
+
+  it("edits the tile label above the title", async () => {
+    const user = userEvent.setup();
+    const onSave = vi.fn();
+    render(
+      <TileDialog
+        tile={{
+          id: "t",
+          title: "A",
+          note: "",
+          label: "Old",
+          x: 0,
+          y: 0,
+          w: 160,
+          h: 72,
+          frame: null,
+        }}
+        titleLabel="Tytuł"
+        noteLabel="Notatka"
+        closeLabel="Zamknij"
+        onSave={onSave}
+      />
+    );
+    const label = screen.getByLabelText("Etykieta");
+    expect(label).toHaveValue("Old");
+    await user.clear(label);
+    await user.type(label, " Code ");
+    await user.click(screen.getByRole("button", { name: "Zamknij" }));
+    expect(onSave).toHaveBeenCalledWith({ label: "Code", title: "A", note: "" });
   });
 });

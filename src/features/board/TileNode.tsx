@@ -22,6 +22,7 @@ export function TileNode({ id, data, selected }: NodeProps<TileFlowNode>) {
       />
       <Handle type="target" position={Position.Left} />
       <div className={`plo-tile ${selected ? "plo-tile--selected" : ""}`}>
+        {data.tile.label ? <span className="plo-tile__label">{data.tile.label}</span> : null}
         <div className="plo-tile__head">
           <span className="plo-tile__title">{data.tile.title}</span>
           {selected ? (

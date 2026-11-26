@@ -11,7 +11,17 @@ const board: Board = {
     { id: "empty", title: "Pusta", x: 0, y: 0, w: 200, h: 120 },
   ],
   tiles: [
-    { id: "t1", title: "Płatności", note: "notatka", x: 0, y: 0, w: 160, h: 72, frame: "f" },
+    {
+      id: "t1",
+      title: "Płatności",
+      note: "notatka",
+      label: "Switch",
+      x: 0,
+      y: 0,
+      w: 160,
+      h: 72,
+      frame: "f",
+    },
     { id: "t2", title: "Luz", note: "", x: 0, y: 0, w: 160, h: 72, frame: null },
   ],
   edges: [],
@@ -34,6 +44,7 @@ describe("BoardList", () => {
     render(<BoardList board={board} outsideLabel="Poza ramkami" onOpen={onOpen} />);
     expect(screen.getByRole("heading", { name: "Poza ramkami" })).toBeInTheDocument();
     expect(screen.getByText("notatka")).toBeInTheDocument();
+    expect(screen.getByText("Switch")).toHaveClass("plo-board-item__label");
     await user.click(screen.getByRole("button", { name: "Płatności" }));
     expect(onOpen).toHaveBeenCalledWith("t1");
   });

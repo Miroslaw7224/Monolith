@@ -140,6 +140,7 @@ export const planning = {
   boardClose: "Close",
   boardTileTitle: "Title",
   boardTileNote: "Note",
+  boardTileLabel: "Label",
   boardDelete: "Delete",
   boardOutside: "Outside frames",
   boardSaveFailed: "Changes were not saved",

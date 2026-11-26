@@ -142,6 +142,7 @@ export const planning = {
   boardClose: "Zamknij",
   boardTileTitle: "Tytuł",
   boardTileNote: "Notatka",
+  boardTileLabel: "Etykieta",
   boardDelete: "Usuń",
   boardOutside: "Poza ramkami",
   boardSaveFailed: "Nie zapisano zmian",

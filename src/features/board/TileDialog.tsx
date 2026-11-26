@@ -33,9 +33,10 @@ export function TileDialog({
   titleLabel: string;
   noteLabel: string;
   closeLabel: string;
-  onSave: (patch: { title: string; note: string }) => void;
+  onSave: (patch: { label: string; title: string; note: string }) => void;
 }) {
   const t = useT();
+  const [label, setLabel] = useState(tile.label ?? "");
   const [title, setTitle] = useState(tile.title);
   const [note, setNote] = useState(tile.note);
   const titleInputRef = useRef<HTMLInputElement>(null);
@@ -61,6 +62,16 @@ export function TileDialog({
         </div>
 
         <label className="plo-field">
+          <span className="plo-field__label">{t("planning:boardTileLabel")}</span>
+          <input
+            className="input plo-input"
+            maxLength={100}
+            value={label}
+            onChange={(event) => setLabel(event.target.value)}
+          />
+        </label>
+
+        <label className="plo-field">
           <span className="plo-field__label">{titleLabel}</span>
           <input
             ref={titleInputRef}
@@ -84,7 +95,11 @@ export function TileDialog({
             type="button"
             className="btn btn--primary plo-btn plo-btn--primary"
             onClick={() =>
-              onSave({ title: title.trim().slice(0, 200), note: note.slice(0, 10000) })
+              onSave({
+                label: label.trim().slice(0, 100),
+                title: title.trim().slice(0, 200),
+                note: note.slice(0, 10000),
+              })
             }
           >
             {closeLabel}

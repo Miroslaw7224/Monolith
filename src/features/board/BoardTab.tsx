@@ -162,7 +162,7 @@ export function BoardTab({
           noteLabel={labels.tileNote}
           closeLabel={labels.close}
           onSave={(patch) => {
-            const next = updateTileText(board, openTile.id, patch.title, patch.note);
+            const next = updateTileText(board, openTile.id, patch.title, patch.note, patch.label);
             setOpenTileId(null);
             if (next) void persist(next);
           }}

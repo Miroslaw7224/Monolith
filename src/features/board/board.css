@@ -566,6 +566,19 @@
   color: var(--accent-text);
 }
 
+.plo-tile__label,
+.plo-board-item__label {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .plo-tile__note {
   font-family: var(--font-mono);
   font-size: 11px;
