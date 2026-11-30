@@ -5,9 +5,9 @@ test.describe("Notes", () => {
     await page.goto("/dashboard");
     await expect(page).toHaveURL(/\/dashboard/, { timeout: 20000 });
 
-    // Navigate to Planning > Notes tab
+    // Karta Notatki w szynie kart
     await page
-      .locator("aside")
+      .getByRole("navigation", { name: /^(Karty|Cards)$/ })
       .getByRole("button", { name: /^(Notatki|Notes)$/ })
       .click();
     await expect(page.getByRole("button", { name: /nowa notatka|new note/i })).toBeVisible({
@@ -30,7 +30,7 @@ test.describe("Notes", () => {
 
     await page.reload();
     await page
-      .locator("aside")
+      .getByRole("navigation", { name: /^(Karty|Cards)$/ })
       .getByRole("button", { name: /^(Notatki|Notes)$/ })
       .click();
     const list = page.getByTestId("notes-sidebar-list");
