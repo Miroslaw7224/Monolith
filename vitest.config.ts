@@ -16,7 +16,6 @@ export default defineConfig({
     environment: "jsdom",
     setupFiles: ["./tests/setup.ts"],
     clearMocks: true,
-    resetMocks: true,
     passWithNoTests: true,
     // Pełny zestaw (270+ plików jsdom) spowalnia pojedyncze testy kilkukrotnie
     // (CalendarView: 0,8 s osobno, 3,5 s w całości), więc domyślne 5 s bywa za mało.
