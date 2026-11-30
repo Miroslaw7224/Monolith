@@ -322,25 +322,14 @@ export function setFrontmatterType(text: string, type: ProjectType): string {
 /**
  * Pliki nowego projektu (`index.md`, `tasks.md`, `bugs.md`): ta sama konwencja co w vaulcie NEXUS
  * (frontmatter, linia nawigacji `[[id/…]]`, sekcje tablicy zadań z placeholderami `_Brak…_`).
- * Frontmatter przez `formatFrontmatter`, żeby nazwa z `:` albo `#` nie zepsuła pliku.
+ * Frontmatter `index.md` ma tylko pola spoza rejestru: nazwa, status, priorytet, ścieżka i linki żyją
+ * wyłącznie w `_registry.yaml` (aplikacja czyta je stamtąd), więc kopie tutaj tylko by się rozjeżdżały.
  */
 export function renderNewProjectFiles(
-  project: {
-    id: string;
-    name: string;
-    status: string;
-    priority: string;
-    localPath: string;
-    github?: string;
-  },
+  project: { id: string; name: string },
   opts: { type?: ProjectType; today: string }
 ): { name: string; text: string }[] {
   const meta = {
-    name: project.name,
-    status: project.status,
-    priority: project.priority,
-    ...(project.github ? { github: project.github } : {}),
-    ...(project.localPath ? { local_path: project.localPath } : {}),
     last_worked: opts.today,
     state_confidence: "unknown",
     ...(opts.type ? { type: opts.type } : {}),

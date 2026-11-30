@@ -157,6 +157,17 @@ describe("bc_projects: createProject", () => {
     expect(vault.read("Projects/moj-nowy-projekt/bugs.md")).toContain("# Bugs");
   });
 
+  it("index.md nowego projektu nie powiela pól rejestru (jedyne źródło: _registry.yaml)", async () => {
+    seed();
+    await createProject(INPUT, TODAY);
+    const raw = vault.read("Projects/moj-nowy-projekt/index.md") ?? "";
+    const frontmatter = raw.split("---")[1] ?? "";
+    expect(frontmatter).not.toMatch(/^(name|status|priority|github|local_path|deploy|owner):/m);
+    expect(frontmatter).toMatch(/^last_worked: "2026-11-14"$/m);
+    expect(frontmatter).toMatch(/^state_confidence: unknown$/m);
+    expect(raw).toContain("[[moj-nowy-projekt/moj-nowy-projekt|Mój: nowy #projekt]]");
+  });
+
   it("projekt bez opcjonalnych pól", async () => {
     seed();
     const project = await createProject({ name: "Goły", priority: "low", localPath: "" }, TODAY);
