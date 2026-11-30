@@ -106,7 +106,7 @@ describe("composeGraph", () => {
       ["ai-2030", 1],
       ["skille", 0],
     ]);
-    expect(graph.clusters.at(-1)?.soon).toBe(true);
+    expect(graph.clusters.at(-1)?.soon).toBeUndefined();
   });
 
   it("węzły: przypisane do skupisk, z liczbą powiązań; notatka nieznanego projektu pominięta", () => {

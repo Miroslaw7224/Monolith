@@ -22,6 +22,7 @@ describe("makeMockGraph", () => {
     expect(by("projects")).toBe(8);
     expect(by("ai2030")).toBe(1);
     expect(by("skills")).toBe(1);
+    expect(g.skills).toHaveLength(9);
     expect(g.tools).toHaveLength(6);
     expect(g.tools.every((t) => t.url.startsWith("https://"))).toBe(true);
   });

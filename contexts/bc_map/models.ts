@@ -31,6 +31,25 @@ export type MapNode = {
 /** Ulubiony zasób jako heks pierścienia Narzędzia (O7); `url` tylko http(s). */
 export type MapTool = { id: string; label: string; url: string };
 
+/** Skill z Arsenału w zakresie potrzebnym Mapie (mapowany w `services`, bo cudzego `models` importować nie wolno). */
+export type SkillSource = {
+  slug: string;
+  name: string;
+  summary: string;
+  category?: string;
+  deployed: { project: string }[];
+};
+
+export type MapSkill = { slug: string; name: string; summary: string; projects: string[] };
+
+/** Heks pierścienia Skille (S1): kategoria skilli. `projects` = waga = liczba skilli kategorii w projekcie. */
+export type MapSkillGroup = {
+  id: string;
+  label: string;
+  skills: MapSkill[];
+  projects: { id: string; weight: number }[];
+};
+
 /** Fragment notatki dla panelu nowej mapy; plik projektu etatowego nie oddaje treści. */
 export type MapNotePreview = { id: string; excerpt: string | null; hidden?: "work" };
 
@@ -51,6 +70,7 @@ export type MapGraph = {
   clusterEdges: MapClusterEdge[];
   tiles: MapTiles;
   tools: MapTool[];
+  skills: MapSkillGroup[];
   warnings: string[];
 };
 
@@ -103,3 +123,5 @@ export const OTHER_CATEGORY = "inne";
 export const MIN_CATEGORY_NOTES = 3;
 export const MAX_CLUSTER_EDGES = 40;
 export const knowledgeClusterId = (category: string): string => `knowledge:${category}`;
+export const OTHER_SKILL_CATEGORY = "inne";
+export const skillGroupId = (category: string): string => `skill:${category}`;

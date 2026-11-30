@@ -66,6 +66,7 @@ const props = () => ({
   graph: g,
   onJump: vi.fn(),
   onSelectProject: vi.fn(),
+  onSelectSkillGroup: vi.fn(),
   onOpenProject: vi.fn(),
   onClose: vi.fn(),
 });
@@ -138,5 +139,48 @@ describe("NotePanel", () => {
     render(<NotePanel {...p} target={{ kind: "skills" }} loadExcerpt={vi.fn()} />);
     await user.click(screen.getByRole("button", { name: "Zamknij" }));
     expect(p.onClose).toHaveBeenCalled();
+  });
+
+  const skillsGraph = toOrbGraph({
+    ...dto,
+    skills: [
+      {
+        id: "skill:testy",
+        label: "testy",
+        skills: [
+          { slug: "tdd", name: "TDD", summary: "Najpierw test", projects: ["nexus", "ghost"] },
+          { slug: "e2e", name: "E2E", summary: "Playwright", projects: [] },
+        ],
+        projects: [{ id: "nexus", weight: 1 }],
+      },
+    ],
+  });
+
+  it("panel kategorii skilli: tytuł, liczba, skille, chip znanego projektu", async () => {
+    const p = props();
+    render(
+      <NotePanel
+        {...p}
+        graph={skillsGraph}
+        target={{ kind: "skillGroup", id: "skill:testy" }}
+        loadExcerpt={vi.fn()}
+      />
+    );
+    expect(screen.getByRole("heading", { name: "testy" })).toBeInTheDocument();
+    expect(screen.getByText("2 skilli")).toBeInTheDocument();
+    expect(screen.getByText("TDD")).toBeInTheDocument();
+    expect(screen.getByText("Najpierw test")).toBeInTheDocument();
+    expect(screen.queryByText("ghost")).toBeNull();
+    await userEvent.setup().click(screen.getByRole("button", { name: "NEXUS" }));
+    expect(p.onSelectProject).toHaveBeenCalledWith("nexus");
+  });
+
+  it("zakładka Skille: lista kategorii, klik wybiera kategorię", async () => {
+    const p = props();
+    render(
+      <NotePanel {...p} graph={skillsGraph} target={{ kind: "skills" }} loadExcerpt={vi.fn()} />
+    );
+    await userEvent.setup().click(screen.getByRole("button", { name: "testy (2)" }));
+    expect(p.onSelectSkillGroup).toHaveBeenCalledWith("skill:testy");
   });
 });

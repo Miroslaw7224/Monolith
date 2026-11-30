@@ -1,4 +1,4 @@
-import type { MapGraphDto, MapToolDto } from "@/contexts/bc_map/schemas";
+import type { MapGraphDto, MapSkillGroupDto, MapToolDto } from "@/contexts/bc_map/schemas";
 import { colorOf, rgb01 } from "./palette";
 
 /** Płat na kuli: kategoria Wiedzy albo AI-2030. */
@@ -40,6 +40,8 @@ export type OrbGraph = {
   nodeProjects: string[][];
   projects: OrbProject[];
   tools: MapToolDto[];
+  /** Heksy pierścienia Skille: kategorie z wagami projektów. */
+  skills: MapSkillGroupDto[];
 };
 
 /** O10: rozmiar punktu z liczby linków i długości notatki, w `[1, 4]`. */
@@ -134,5 +136,6 @@ export function toOrbGraph(dto: MapGraphDto): OrbGraph {
     nodeProjects,
     projects,
     tools: dto.tools,
+    skills: dto.skills ?? [],
   };
 }

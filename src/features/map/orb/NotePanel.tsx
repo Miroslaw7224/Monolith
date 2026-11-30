@@ -8,6 +8,7 @@ export type PanelTarget =
   | { kind: "note"; index: number }
   | { kind: "project"; id: string }
   | { kind: "tool"; id: string }
+  | { kind: "skillGroup"; id: string }
   | { kind: "projects" }
   | { kind: "skills" };
 
@@ -19,6 +20,7 @@ export type NotePanelProps = {
   loadExcerpt: (id: string) => Promise<Excerpt>;
   onJump: (index: number) => void;
   onSelectProject: (id: string) => void;
+  onSelectSkillGroup: (id: string) => void;
   onOpenProject: (id: string) => void;
   onClose: () => void;
 };
@@ -114,7 +116,7 @@ function hostOf(url: string): string {
   }
 }
 
-/** Panel boczny: notatka, projekt, narzędzie albo lista z zakładek (Projekty, Skille). */
+/** Panel boczny: notatka, projekt, narzędzie, kategoria skilli albo lista z zakładek (Projekty, Skille). */
 export function NotePanel(p: NotePanelProps) {
   const t = useT();
   const { target, graph } = p;
@@ -155,6 +157,41 @@ export function NotePanel(p: NotePanelProps) {
         </a>
       </>
     ) : null;
+  } else if (target.kind === "skillGroup") {
+    const group = graph.skills.find((x) => x.id === target.id);
+    const projectLabel = (pid: string) => graph.projects.find((x) => x.id === pid)?.label;
+    body = group ? (
+      <>
+        <h2 className="orb-panel__title">{group.label}</h2>
+        <p className="orb-panel__meta">{t("map:orbSkillsCount", { n: group.skills.length })}</p>
+        <ul className="orb-panel__list">
+          {group.skills.map((s) => (
+            <li key={s.slug} className="orb-panel__file">
+              <strong>{s.name}</strong>
+              <p className="orb-panel__excerpt">{s.summary}</p>
+              <ul className="orb-panel__list orb-panel__list--hex">
+                {s.projects.flatMap((pid) => {
+                  const label = projectLabel(pid);
+                  return label
+                    ? [
+                        <li key={pid}>
+                          <button
+                            type="button"
+                            className="orb-panel__hex"
+                            onClick={() => p.onSelectProject(pid)}
+                          >
+                            {label}
+                          </button>
+                        </li>,
+                      ]
+                    : [];
+                })}
+              </ul>
+            </li>
+          ))}
+        </ul>
+      </>
+    ) : null;
   } else if (target.kind === "projects") {
     body = (
       <>
@@ -178,7 +215,19 @@ export function NotePanel(p: NotePanelProps) {
     body = (
       <>
         <h2 className="orb-panel__title">{t("map:orbSkills")}</h2>
-        <p className="orb-panel__excerpt">{t("map:orbSkillsSoonText")}</p>
+        <ul className="orb-panel__list" aria-label={t("map:orbSkillsListAria")}>
+          {graph.skills.map((g) => (
+            <li key={g.id}>
+              <button
+                type="button"
+                className="orb-panel__link"
+                onClick={() => p.onSelectSkillGroup(g.id)}
+              >
+                {`${g.label} (${g.skills.length})`}
+              </button>
+            </li>
+          ))}
+        </ul>
       </>
     );
   }

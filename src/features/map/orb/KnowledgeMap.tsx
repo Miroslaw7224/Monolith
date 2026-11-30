@@ -105,6 +105,9 @@ export function KnowledgeMap({ graph, apiFetch, onOpenProject }: KnowledgeMapPro
       else if (hit.kind === "hex" && hit.ring === "projects") {
         setPanel({ kind: "project", id: hit.id });
         sceneRef.current?.setFocusHex(hit.id);
+      } else if (hit.kind === "hex" && hit.ring === "skills") {
+        setPanel({ kind: "skillGroup", id: hit.id });
+        sceneRef.current?.setFocusHex(hit.id, "skills");
       } else if (hit.kind === "hex" && hit.ring === "tools") setPanel({ kind: "tool", id: hit.id });
       else if (hit.kind === "cluster") isolate(isolated === hit.index ? null : hit.index);
     },
@@ -136,8 +139,9 @@ export function KnowledgeMap({ graph, apiFetch, onOpenProject }: KnowledgeMapPro
             work: p.owner === "work",
             files: p.files.length,
           })),
+          skills: orb.skills.map((g) => ({ id: g.id, label: g.label })),
           tools: orb.tools.map((tool) => ({ id: tool.id, label: tool.label })),
-          skillsLabel: `${t("map:orbSkills")} · ${t("map:orbSoon")}`,
+          skillsLabel: t("map:orbSkills"),
           workLabel: t("map:orbWork"),
         },
         reducedMotion: prefersReducedMotion(),
@@ -159,7 +163,7 @@ export function KnowledgeMap({ graph, apiFetch, onOpenProject }: KnowledgeMapPro
       const hit = scene.pickAt(x, y);
       canvas.style.cursor = hit ? "pointer" : "grab";
       if (hit?.kind === "note") scene.setFocus(hit.index);
-      else if (hit?.kind === "hex" && hit.ring === "projects") scene.setFocusHex(hit.id);
+      else if (hit?.kind === "hex" && hit.ring !== "tools") scene.setFocusHex(hit.id, hit.ring);
       else {
         scene.setFocusHex(null);
         scene.setFocus(pinnedRef.current);
@@ -320,6 +324,10 @@ export function KnowledgeMap({ graph, apiFetch, onOpenProject }: KnowledgeMapPro
           onSelectProject={(id) => {
             setPanel({ kind: "project", id });
             sceneRef.current?.setFocusHex(id);
+          }}
+          onSelectSkillGroup={(id) => {
+            setPanel({ kind: "skillGroup", id });
+            sceneRef.current?.setFocusHex(id, "skills");
           }}
           onOpenProject={onOpenProject}
           onClose={() => {
