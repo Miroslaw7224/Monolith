@@ -103,5 +103,7 @@ UI importuje z kontekstu tylko `schemas`. Karta zastępuje zaślepkę: `cards.ts
 Pozycje świadomie poza etapem 1; wracamy do nich po etapie 1, żeby nie zgubić wątku.
 
 1. **Mapowanie „skill → projekt” i krawędzie Skille (z D7).** Dziś AI-2030 i Skille nie mają krawędzi, bo dane nie niosą powiązań. Do rozstrzygnięcia: skąd brać mapowanie (frontmatter, osobny plik) i czy w ogóle jest potrzebne.
+   **Rozstrzygnięte 2026-11-30:** pole `deployed` skilli Arsenału, spec `2026-11-30-mapa-skille-design.md`.
 2. **Prawdziwy rozmiar kontynentu Skille (z D13).** Wymaga odczytu poza Vault (`NEXUS/Superpower/`) albo przeniesienia/odbicia tych danych do Vaulta. To wyjątek od zasady „aplikacja widzi tylko Vault”, więc osobna decyzja z oceną prywatności.
+   **Rozstrzygnięte 2026-11-30:** skille są w `Vault/Arsenal/Skills/` (etap 2 Arsenału), wyjątek niepotrzebny; spec `2026-11-30-mapa-skille-design.md`.
 3. **Prywatność agentów (D9): rozstrzygnięte 2026-11-15.** Zostaje wariant z D9 bez zmian: dla `work` i agenta bez dopasowanego projektu panel pokazuje tylko etykietę i stan; status, projekt i `where` tylko dla `personal`.
