@@ -10,6 +10,7 @@ Testy i próbne zapisy (POST, skrypty, eksperymenty) idą do jednorazowej kopii 
 Kod, który woła model (LLM) lub daje mu narzędzia, podlega sekcji 6 Kodeksu (BEZP-1..10); przy takim PR odhacz checklistę BEZP w opisie.
 Formaty plików vaulta (kalendarz, zadania, notatki, tagi…), to, jak agent ma dodawać wydarzenia kalendarza przez API, oraz przepis dodawania i zamykania bugów (`bugs.md`, skill `bug-projektu`):
 `docs/nexus-vault-formaty-yaml.md`; czytaj ten plik zamiast wnioskować format z kodu.
+Nowe skille i zmiany istniejących skilli robię skillem `skill-creator` (Anthropic): krótko, z uzasadnieniem zamiast wielkich liter.
 
 ## Uruchamianie z pulpitu
 
@@ -45,6 +46,10 @@ Trzy agenty działają w terminalach tego samego workspace `hc` („Brain_7224")
 | Pomocnik             | `agy` (Antigravity)     | wyszukiwanie i pytania o kod (tylko odczyt), review, doradztwo        |
 | Pomocnik             | `cursor` (Cursor Agent) | testy / lint / build z podsumowaniem, drobne edycje (`--role task`)   |
 
+**Jak zlecać** (`scripts/ask-helper.sh`, tier, `--fresh`/`--keep`, kody wyjścia, `--collect`, terminale, checklisty
+promptu i sprawdzenia wyniku): skill `pomocnicy-hc`; wczytaj go przed każdym zleceniem pomocnikowi.
+Pomocnik jest zawsze nazwanym terminalem `hc` widocznym u użytkownika; `agy -p` / `cursor-agent -p` są zakazane.
+
 ### Ekonomia tokenów (zasada nadrzędna przy delegowaniu)
 
 Deleguj to, co zalałoby mój kontekst dużą ilością tekstu, a wraca jako krótki wniosek:
@@ -59,28 +64,9 @@ Deleguj to, co zalałoby mój kontekst dużą ilością tekstu, a wraca jako kr�
 
 Nie deleguj drobnych pytań, które sprawdzę jednym `grep`/`Read`: prompt + odpowiedź kosztują więcej.
 
-**Dobór modeli (nie używaj mocnych modeli na darmo):**
-
-| Kto                             | Domyślnie                                                 | Mocniejszy, tylko gdy trzeba                                       |
-| ------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------ |
-| Claude Code (limity Claude Pro) | Sonnet 5.5                                                | Opus 5.5: architektura, trudne bugi, duże zmiany bez jasnego planu |
-| `agy` (limit Google AI Pro)     | `--tier light` = Gemini 3.8 Flash: szukanie, streszczenia | `--tier deep` = Gemini 4 Argon: review, doradztwo                  |
-| `cursor` (abonament Cursor)     | `--tier light` = Composer 2.5: testy, lint, drobne edycje | `--tier deep` = Auto                                               |
-
-- `ask-helper.sh` dobiera tier automatycznie (`--role review` → deep, reszta → light) i wysyła `/model` tylko,
-  gdy pasek pomocnika pokazuje inny model. `--tier none` zostawia model bez zmian.
-- Modelu Claude Code nie zmieniam sam: gdy zadanie wymaga Opusa (albo wystarczy Sonnet, a działa Opus),
-  mówię o tym użytkownikowi, a on przełącza `/model`.
-- Ciężkie review można zlecić `agy` z modelem Claude (np. `AGY_DEEP=claude-opus-5-5-medium`):
-  liczy się do limitu Google, nie Claude Pro.
-
-**Czyszczenie kontekstu pomocników** (`/clear` przed zadaniem, robi to `ask-helper.sh`):
-
-- domyślnie automatycznie: przy `--role review` (niezależna opinia bez starego kontekstu), co 5 zadań
-  (`CLEAR_EVERY`) albo gdy pasek pomocnika pokazuje zajętość kontekstu ≥ 40% (`CLEAR_PCT`, odczyt działa dla Cursora);
-- `--fresh`: nowy, niezwiązany temat → zawsze czyść;
-- `--keep`: dopytanie / kontynuacja poprzedniego zadania → nie czyść (wtedy w prompcie nie powtarzaj kontekstu).
-  Odpowiedzi są domyślnie ucinane do 40 linii (`--max-lines`); pełną wersję daje `--max-lines 0`.
+Claude Code: domyślnie Sonnet 5.5, Opus 5.5 tylko do architektury, trudnych bugów i dużych zmian bez jasnego planu.
+Modelu Claude Code nie zmieniam sam: gdy zadanie wymaga Opusa (albo wystarczy Sonnet, a działa Opus),
+mówię o tym użytkownikowi, a on przełącza `/model`.
 
 ### Pisanie planów (zakaz budowania kodu „na próbę")
 
@@ -95,44 +81,8 @@ to spalanie tokenów, a implementacja i tak powstanie w kroku wykonania, w TDD.
   Nie wolno prototypować całych modułów ani fuzzować ich „dla pewności".
 - Weryfikacja kodu należy do wykonawcy planu (czerwony test, zielony test), nie do autora planu.
 
-### Jak wołać pomocników
+### Zgody na zatwierdzanie poleceń pomocników
 
-```bash
-scripts/ask-helper.sh [--role review|advice|task] [--timeout S] <agy|cursor> "prompt"
-```
-
-- `--role advice` (domyślnie) i `review`: pomocnik **tylko czyta** i odpowiada. Używaj do weryfikacji i opinii.
-- `--role task`: pomocnik może edytować pliki, wyłącznie przy drobnej, jasno opisanej pracy.
-- Kody wyjścia: 0 ok, 1 nie znaleziono pomocnika, 2 pomocnik czeka na zgodę (`blocked`), 3 timeout, 4 (tylko `--collect`) brak odpowiedzi
-  nawet na zapytanie kontrolne.
-- **Kod 3 → `scripts/ask-helper.sh --collect [--timeout S] <agy|cursor>`** (nie wysyłaj zadania drugi raz): czeka na wynik OSTATNIEGO
-  zadania (nonce w `~/.local/state/ask-helper/last-<nazwa>.json`). Skrypt sam zlicza próby: po trzech próbach, przy spokojnym ekranie,
-  wysyła raz zapytanie kontrolne o wynik; kod 3 przy `--collect` znaczy „wywołaj ponownie”, kod 4 = raport dla użytkownika (ostatnie
-  linie panelu na stderr). Decyzje: `scripts/collect-decide.py`.
-- `--approve-allowed` (tylko z `--role task`, do testów/lintu/builda): skrypt sam zatwierdza (`y`, jednorazowo) dialogi
-  „Run this command?” **wyłącznie** dla poleceń z listy zgód poniżej (`npx tsc --noEmit`, `npx vitest run [ścieżki]`,
-  `npm run lint`, `npm run build`, z opcjonalnym `cd <Monolith> && ` i ` 2>&1`). Decyzję podejmuje `scripts/approve-check.py`
-  (testy: `tests/unit/scripts/ask-helper/`); każde zatwierdzenie trafia do `~/.local/state/ask-helper/approvals.log`.
-  Wszystko inne (flagi, pipe, przekierowania, inne komendy, sieć) kończy się kodem 2 i zatwierdza użytkownik.
-- Komenda `/consult <agy|cursor|both> <zadanie>` robi to samo.
-- NIE używaj `agy -p ...` ani `cursor-agent -p ...` przez Basha: to osobne procesy bez kontekstu sesji.
-- **Cursor Agent** działa w nazwanym terminalu `hc` `cursor-monolith` (pasek „Composer 2.5”; adres zmienia się, sprawdź `hc ls`).
-  `ask-helper.sh cursor` znajduje go sam
-  (`hc get <terminal>` → `foreground.argv` zawiera `cursor-agent`), więc **nie podawaj `--target`**. Wołanie:
-  `scripts/ask-helper.sh --role advice|review|task --tier light [--fresh|--keep] cursor "prompt"` (zawsze `--tier light`, zob. pamięć
-  „Cursor: Composer 2.5 bez fast”). **Pomocnik ma być widoczny u użytkownika.** Kod 1 „nie znaleziono” (albo pomocnika brak w
-  `scripts/helpers.sh status`) = poproś użytkownika o `open-agent <rola>` w panelu w katalogu Monolith i **czekaj na potwierdzenie**
-  przed wysłaniem zadania (`open-agent` startuje pomocnika, podpina panel i daje etykietę `watched=1`). Sam nie mam jak otworzyć
-  panelu: `helpers.sh up` startuje pomocnika tylko w tle, niewidocznego, więc używam go wyłącznie na wyraźną prośbę użytkownika.
-  Pomocnik jest zawsze nazwanym terminalem `hc` (`<rola>-monolith`); ukryte, jednorazowe procesy (`agy -p`, `cursor-agent -p`)
-  nadal zakazane. Watcher `watch-monolith` po 10 minutach bezczynności zamyka tylko pomocników bez `watched=1` (nigdy pracującego
-  ani czekającego na zgodę); podpiętych zamyka użytkownik albo `scripts/helpers.sh down --force`. Podgląd: `scripts/helpers.sh status`.
-  Nie czekaj na Cursora przez `hc wait` (wisi); wynik wraca z `ask-helper.sh` albo z `hc read <terminal>`.
-  Adres terminala zmienia się po restarcie core: sprawdź `hc ls`.
-- Pomocnicy działają w `~/projects/Brain_7224/Monolith`; w prompcie podawaj ścieżki względem tego katalogu,
-  a do NEXUS przez `../NEXUS/...` (oba mają odczyt NEXUS). Uprawnienia komend cursora są w globalnym
-  `~/.cursor/cli-config.json` (`Brain_7224/.cursor/cli.json` nie jest wczytywany z tego katalogu).
-- Pomocnicy nie widzą tej rozmowy: w prompcie podawaj cel, ścieżki, ograniczenia i oczekiwany format odpowiedzi.
 - Jeśli pomocnik jest `blocked` (czeka na zgodę), przeczytaj prośbę w panelu (`hc read <terminal>`).
   **Zgoda użytkownika (2026-11-13):** wolno mi zatwierdzić (`hc keys <terminal> enter` = „Yes, run command”, jednorazowo)
   polecenia wyłącznie do odczytu, które nic nie zmieniają w kodzie ani w vaulcie: `head`, `cat`, `ls`, `grep`, `rg`, `find`
@@ -156,17 +106,8 @@ scripts/ask-helper.sh [--role review|advice|task] [--timeout S] <agy|cursor> "pr
   `npm`/`npx`/`node`/`tsx` poza wymienionymi wyżej, instalacje, sieć, pipe do interpretera) nadal wymaga kliknięcia
   użytkownika: wtedy nie zatwierdzam, tylko go proszę.
 
-### Kiedy delegować
+### Czego nie delegować i co sprawdzić przed końcem
 
-- **Weryfikacja:** po większej zmianie (refaktor, logika zapisu do vaulta, migracje) poproś jednego pomocnika
-  o niezależny review diffa; drugi może sprawdzić inny aspekt (testy / edge-case'y). Opinie traktuj jak hipotezy:
-  zweryfikuj w kodzie, zanim zmienisz cokolwiek.
-- **Doradztwo:** gdy są dwa równie dobre podejścia lub nie ma pewności co do biblioteki/API, zapytaj pomocnika
-  o drugą opinię (krótko, z konkretnym pytaniem).
-- **Drobne prace (`--role task`):** mechaniczne, dobrze określone zmiany (zmiana nazw, literówki, drobne
-  testy, formatowanie, szkielety plików), które nie wymagają mocnego modelu. Wskaż dokładnie pliki.
-- **Pełna weryfikacja (`/verify [build] [ścieżki]`):** `tsc --noEmit` + `vitest run` + `lint` w jednym zleceniu dla cursora z
-  `--approve-allowed` (komenda `.claude/commands/verify.md`; „przeszło” tylko gdy wszystkie pozycje są w `PRZESZŁO`, każda z `exit 0`).
 - **Nie deleguj:** projektowania architektury, zmian w auth/uprawnieniach/zapisie danych, commitów i pushy,
   kasowania czegokolwiek, decyzji produktowych. Nie zlecaj dwóm agentom edycji tych samych plików równolegle.
 - Po `--role task` zawsze sprawdź wynik (`git diff`, testy) przed uznaniem za zrobione.
