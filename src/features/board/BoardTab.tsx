@@ -58,6 +58,8 @@ export function BoardTab({
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   /** Tablica na ekranie; odpowiedzi dla innej tablicy (spóźnione po przełączeniu) nie trafiają do stanu. */
   const activeIdRef = useRef<string | null>(null);
+  /** Numer ostatniego zapisu; odpowiedź starszego PUT nie cofa nowszej edycji na ekranie. */
+  const saveSeqRef = useRef(0);
 
   const upsertSummary = useCallback((doc: BoardDocDto) => {
     setBoards((prev) =>
@@ -84,7 +86,9 @@ export function BoardTab({
         setLoadError(true);
         return;
       }
-      show((await response.json()) as BoardDocDto);
+      const doc = (await response.json()) as BoardDocDto;
+      if (activeIdRef.current !== id) return;
+      show(doc);
     },
     [apiFetch, show]
   );
@@ -111,6 +115,7 @@ export function BoardTab({
   async function persist(next: Board) {
     if (!board) return;
     const id = board.id;
+    const seq = ++saveSeqRef.current;
     setBoard({ ...board, ...next });
     const response = await apiFetch(`/api/boards/${encodeURIComponent(id)}`, {
       method: "PUT",
@@ -123,9 +128,10 @@ export function BoardTab({
       return;
     }
     const saved = (await response.json()) as BoardDocDto;
-    if (activeIdRef.current !== id) return;
     upsertSummary(saved);
-    setBoard(saved);
+    if (activeIdRef.current !== id || seq !== saveSeqRef.current) return;
+    // tytuł bierzemy z ekranu: zmiana nazwy (PATCH) mogła skończyć się w trakcie tego PUT
+    setBoard((prev) => (prev ? { ...saved, title: prev.title } : prev));
     setSaveError(false);
   }
 
@@ -133,6 +139,7 @@ export function BoardTab({
     const mode = naming;
     setNaming(null);
     const renaming = mode === "rename" && board;
+    const startedOn = activeIdRef.current;
     const response = await apiFetch(
       renaming ? `/api/boards/${encodeURIComponent(board.id)}` : "/api/boards",
       {
@@ -142,7 +149,7 @@ export function BoardTab({
       }
     );
     if (!response.ok) {
-      setSaveError(true);
+      if (activeIdRef.current === startedOn) setSaveError(true);
       return;
     }
     const doc = (await response.json()) as BoardDocDto;
@@ -160,12 +167,15 @@ export function BoardTab({
     if (!board) return;
     const id = board.id;
     const response = await apiFetch(`/api/boards/${encodeURIComponent(id)}`, { method: "DELETE" });
+    const stillActive = activeIdRef.current === id;
     if (!response.ok) {
-      setSaveError(true);
+      if (stillActive) setSaveError(true);
       return;
     }
     const rest = (boards ?? []).filter((b) => b.id !== id);
-    setBoards(rest);
+    setBoards((prev) => (prev ?? []).filter((b) => b.id !== id));
+    // użytkownik przełączył się w trakcie usuwania: zostaje na wybranej tablicy
+    if (!stillActive) return;
     if (rest[0]) await open(rest[0].id);
     else show(null);
   }

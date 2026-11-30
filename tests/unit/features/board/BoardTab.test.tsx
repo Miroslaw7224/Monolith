@@ -134,6 +134,25 @@ describe("BoardTab", () => {
     expect(screen.getByText(/0 kafel/)).toBeInTheDocument();
   });
 
+  it("a late answer of an older PUT does not undo a newer edit", async () => {
+    const user = userEvent.setup();
+    const pending: Array<(r: Response) => void> = [];
+    renderTab(
+      api({
+        "GET /api/boards": () => json(list),
+        "GET /api/boards/a": () => json(doc("a", "Alfa")),
+        "PUT /api/boards/a": () => new Promise<Response>((resolve) => pending.push(resolve)),
+      })
+    );
+    await user.click(await screen.findByRole("button", { name: "change" }));
+    await user.click(screen.getByRole("button", { name: "change" }));
+    pending[1](json(doc("a", "Alfa", [tile])));
+    await waitFor(() => expect(screen.getByText(/1 kafel/)).toBeInTheDocument());
+    pending[0](json(doc("a", "Alfa", [])));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(screen.getByText(/1 kafel/)).toBeInTheDocument();
+  });
+
   it("shows a create button when there are no boards and creates one", async () => {
     const user = userEvent.setup();
     const apiFetch = api({
