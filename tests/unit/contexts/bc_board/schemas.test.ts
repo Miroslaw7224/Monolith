@@ -2,6 +2,10 @@
 import { describe, expect, it } from "vitest";
 import {
   BoardBodySchema,
+  BoardTitleSchema,
+  CreateBoardBodySchema,
+  toBoardDocDto,
+  toBoardSummaryDto,
   EMPTY_BOARD,
   normalizeBoard,
   parseBoard,
@@ -129,5 +133,35 @@ describe("toBoardDto / EMPTY_BOARD", () => {
 
   it("has three empty lists", () => {
     expect(EMPTY_BOARD).toEqual({ tiles: [], frames: [], edges: [] });
+  });
+});
+
+describe("BoardTitleSchema", () => {
+  it("trims the title", () => {
+    expect(BoardTitleSchema.parse(" Plan ")).toBe("Plan");
+  });
+  it("rejects a blank title", () => {
+    expect(BoardTitleSchema.safeParse("  ").success).toBe(false);
+  });
+  it("rejects 101 characters and accepts 100", () => {
+    expect(BoardTitleSchema.safeParse("a".repeat(101)).success).toBe(false);
+    expect(BoardTitleSchema.safeParse("a".repeat(100)).success).toBe(true);
+  });
+  it("CreateBoardBodySchema needs a title", () => {
+    expect(CreateBoardBodySchema.safeParse({}).success).toBe(false);
+    expect(CreateBoardBodySchema.parse({ title: " X " })).toEqual({ title: "X" });
+  });
+});
+
+describe("board doc DTO", () => {
+  it("maps meta and content", () => {
+    const meta = { id: "b1", title: "Plan", updatedAt: "2026-11-30T10:00:00.000Z" };
+    expect(toBoardDocDto(meta, { tiles: [], frames: [], edges: [] })).toEqual({
+      ...meta,
+      tiles: [],
+      frames: [],
+      edges: [],
+    });
+    expect(toBoardSummaryDto({ ...meta, createdAt: "x" } as never)).toEqual(meta);
   });
 });

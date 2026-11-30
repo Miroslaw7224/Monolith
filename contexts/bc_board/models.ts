@@ -32,5 +32,16 @@ export interface Board {
   edges: BoardEdge[];
 }
 
-/** Zawartość `Board/board.json` jeszcze niezwalidowana; waliduje ją `parseBoard` w `schemas`. */
-export type StoredBoard = { tiles: unknown; frames: unknown; edges: unknown };
+export interface BoardSummary {
+  id: string;
+  title: string;
+  updatedAt: string;
+}
+
+/** Plik `Board/<id>.json`: metadane sprawdzone w repozytorium, zawartość waliduje `parseBoard` w `schemas`. */
+export type StoredBoard = BoardSummary & {
+  createdAt: string;
+  tiles: unknown;
+  frames: unknown;
+  edges: unknown;
+};

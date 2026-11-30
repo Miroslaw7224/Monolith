@@ -1,13 +1,28 @@
 import * as repositories from "./repositories";
-import type { Board, StoredBoard } from "./models";
+import type { Board, BoardSummary, StoredBoard } from "./models";
 
-/** Surowy dokument z pliku albo `null`; walidacja przy odczycie jest w `schemas.storedBoardToDto`. */
-export async function getBoard(): Promise<StoredBoard | null> {
-  return repositories.getBoard();
+export async function listBoards(): Promise<BoardSummary[]> {
+  return repositories.listBoards();
 }
 
-/** Zapisuje już zwalidowaną i znormalizowaną tablicę (walidacja wejścia w `router`). */
-export async function saveBoard(board: Board): Promise<Board> {
-  await repositories.saveBoard(board);
-  return board;
+/** Surowy plik albo `null`; zawartość waliduje router przez `parseBoard`. */
+export async function getBoard(id: string): Promise<StoredBoard | null> {
+  return repositories.getBoard(id);
+}
+
+export async function createBoard(title: string): Promise<StoredBoard> {
+  return repositories.createBoard(title);
+}
+
+/** Zawartość już zwalidowana i znormalizowana w routerze. */
+export async function saveBoard(id: string, board: Board): Promise<StoredBoard> {
+  return repositories.saveBoard(id, board);
+}
+
+export async function renameBoard(id: string, title: string): Promise<StoredBoard> {
+  return repositories.renameBoard(id, title);
+}
+
+export async function deleteBoard(id: string): Promise<void> {
+  return repositories.deleteBoard(id);
 }
