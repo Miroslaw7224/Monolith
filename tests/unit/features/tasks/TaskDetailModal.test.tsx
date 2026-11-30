@@ -1,7 +1,7 @@
-import React from "react";
+import React, { type ComponentProps } from "react";
 import { render, screen, cleanup, act, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { vi, describe, it, expect, afterEach, beforeEach } from "vitest";
+import { vi, describe, it, expect, afterEach, beforeEach, type Mock } from "vitest";
 
 import { TaskDetailModal } from "@/src/features/tasks/TaskDetailModal";
 import type { Task } from "@/src/features/tasks/TasksSection";
@@ -10,6 +10,8 @@ afterEach(() => {
   cleanup();
   vi.useRealTimers();
 });
+
+type ModalProps = ComponentProps<typeof TaskDetailModal>;
 
 const fakeTask: Task = {
   id: "task-1",
@@ -30,8 +32,8 @@ const PROJECTS = [
 ];
 
 describe("TaskDetailModal", () => {
-  let onPatch: ReturnType<typeof vi.fn>;
-  let onClose: ReturnType<typeof vi.fn>;
+  let onPatch: Mock<ModalProps["onPatch"]>;
+  let onClose: Mock<ModalProps["onClose"]>;
 
   beforeEach(() => {
     onPatch = vi.fn().mockResolvedValue(undefined);
@@ -182,7 +184,7 @@ describe("TaskDetailModal", () => {
 
   describe("kopiowanie zadania", () => {
     const created = { ...fakeTask, id: "task-2", title: "Napisać testy (iPhone)" };
-    let onDuplicate: ReturnType<typeof vi.fn>;
+    let onDuplicate: Mock<NonNullable<ModalProps["onDuplicate"]>>;
 
     const renderCopy = () => {
       onDuplicate = vi.fn().mockResolvedValue(created);
