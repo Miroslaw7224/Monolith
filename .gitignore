@@ -24,6 +24,7 @@ tsconfig.tsbuildinfo
 .claude/skills/*
 !.claude/skills/bug-projektu/
 !.claude/skills/segreguj-inbox/
+!.claude/skills/pomocnicy-hc/
 # SQLite DB (local data; do not commit)
 brain.db
 

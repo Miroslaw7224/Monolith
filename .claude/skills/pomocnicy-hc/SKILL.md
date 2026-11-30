@@ -1,0 +1,113 @@
+---
+name: pomocnicy-hc
+description: "Jak zlecać pracę pomocnikom agy i cursor w Monolith (scripts/ask-helper.sh, hc send/read, /consult, /verify): tier modelu, --fresh/--keep, kody wyjścia 1–4 i --collect, pomocnik blocked lub niewidoczny, oraz checklisty promptu i sprawdzenia wyniku. Użyj przed każdym zleceniem pomocnikowi (szukanie w wielu plikach, testy, lint, typecheck, build, review diffa, mechaniczne edycje), gdy ask-helper zwraca kod inny niż 0, oraz gdy decydujesz, czy w ogóle delegować."
+---
+
+# Pomocnicy agy i cursor (herdr-core / `hc`)
+
+Reguły zawsze obowiązujące (co delegować, zgody na zatwierdzanie poleceń, czego nie delegować, sprawdzenie
+pomocników przed końcem zadania) są w `CLAUDE.md`, sekcja „Współpraca wielu agentów". Ten skill opisuje, **jak**
+zlecić zadanie, żeby wróciło krótkie i poprawne, bez drugiej rundy.
+
+## Kiedy delegować
+
+- **Weryfikacja:** po większej zmianie (refaktor, logika zapisu do vaulta, migracje) jeden pomocnik robi niezależny
+  review diffa; drugi może sprawdzić inny aspekt (testy / edge-case'y). Opinie to hipotezy: sprawdź w kodzie, zanim
+  cokolwiek zmienisz.
+- **Doradztwo:** dwa równie dobre podejścia albo niepewność co do biblioteki/API → krótkie, konkretne pytanie o drugą
+  opinię.
+- **Drobne prace (`--role task`):** mechaniczne, dobrze określone zmiany (nazwy, literówki, drobne testy, formatowanie,
+  szkielety plików). Wskaż dokładnie pliki.
+- **Pełna weryfikacja:** `/verify [build] [ścieżki]` = `tsc --noEmit` + `vitest run` + `lint` w jednym zleceniu dla
+  cursora z `--approve-allowed` (`.claude/commands/verify.md`; „przeszło" tylko gdy wszystkie pozycje są w `PRZESZŁO`,
+  każda z `exit 0`).
+- Delegowanie ma sens, gdy daje niezależne spojrzenie albo oszczędza mocny model. Rzecz na jeden `grep`/`Read` zrób sam.
+
+## Modele pomocników
+
+| Kto                         | Domyślnie                                                 | Mocniejszy, tylko gdy trzeba   |
+| --------------------------- | --------------------------------------------------------- | ------------------------------ |
+| `agy` (limit Google AI Pro) | `--tier light` = Gemini 3.8 Flash: szukanie, streszczenia | `--tier deep` = Gemini 4 Argon |
+| `cursor` (abonament Cursor) | `--tier light` = Composer 2.5: testy, lint, drobne edycje | `--tier deep` = Auto           |
+
+- `ask-helper.sh` dobiera tier sam (`--role review` → deep, reszta → light) i wysyła `/model` tylko, gdy pasek
+  pomocnika pokazuje inny model. `--tier none` zostawia model bez zmian.
+- Cursor: zawsze `--tier light`, także przy review (pamięć „Cursor: Composer 2.5 bez fast"; sprawdź pasek panelu).
+- Ciężkie review można zlecić `agy` z modelem Claude (np. `AGY_DEEP=claude-opus-5-5-medium`): liczy się do limitu
+  Google, nie Claude Pro. Stan limitów agy (Argon/Hydrogen) jest w pamięci.
+
+## Czyszczenie kontekstu pomocnika
+
+`ask-helper.sh` robi `/clear` przed zadaniem automatycznie: przy `--role review` (niezależna opinia), co 5 zadań
+(`CLEAR_EVERY`) albo gdy pasek pokazuje zajętość kontekstu ≥ 40% (`CLEAR_PCT`, odczyt działa dla Cursora).
+
+- `--fresh`: nowy, niezwiązany temat, np. kolejna niezależna karta makiety albo moduł → zawsze czyść. Stary kontekst
+  zużywa limit i miesza style.
+- `--keep`: dopytanie albo poprawka tego samego zadania → nie czyść; wtedy nie powtarzaj kontekstu w prompcie.
+- Odpowiedź jest ucinana do 40 linii (`--max-lines`); pełną daje `--max-lines 0`.
+
+## Wywołanie i kody wyjścia
+
+```bash
+scripts/ask-helper.sh [--role advice|review|task] [--tier light|deep|none] [--fresh|--keep] [--timeout S] <agy|cursor> "prompt"
+```
+
+- `--role advice` (domyślnie) i `review`: pomocnik tylko czyta i odpowiada. `--role task`: może edytować pliki.
+- Komenda `/consult <agy|cursor|both> <zadanie>` robi to samo.
+- Kody: 0 ok, 1 nie znaleziono pomocnika, 2 czeka na zgodę (`blocked`), 3 timeout, 4 (tylko `--collect`) brak
+  odpowiedzi nawet na zapytanie kontrolne.
+- **Kod 3** → `scripts/ask-helper.sh --collect [--timeout S] <agy|cursor>`, nie wysyłaj zadania drugi raz. Czeka na
+  wynik ostatniego zadania (nonce w `~/.local/state/ask-helper/last-<nazwa>.json`); po trzech próbach przy spokojnym
+  ekranie sam wysyła raz zapytanie kontrolne. Kod 3 przy `--collect` = wywołaj ponownie; kod 4 = raport dla
+  użytkownika (ostatnie linie panelu na stderr). Decyzje: `scripts/collect-decide.py`.
+- **Kod 2** → przeczytaj prośbę w panelu (`hc read <terminal>`) i zatwierdź albo poproś użytkownika według zgód z
+  `CLAUDE.md`.
+- **Kod 1** (albo pomocnika brak w `scripts/helpers.sh status`) → poproś użytkownika o `open-agent <rola>` w panelu w
+  katalogu Monolith i czekaj na potwierdzenie. Pomocnik ma być widoczny u użytkownika; `open-agent` daje etykietę
+  `watched=1`. `scripts/helpers.sh up` startuje pomocnika w tle, niewidocznego: tylko na wyraźną prośbę.
+- `--approve-allowed` (tylko z `--role task`, do testów/lintu/builda): skrypt sam zatwierdza (`y`, jednorazowo)
+  wyłącznie polecenia z listy zgód (`npx tsc --noEmit`, `npx vitest run [ścieżki]`, `npm run lint`, `npm run build`,
+  z opcjonalnym `cd <Monolith> && ` i ` 2>&1`). Decyduje `scripts/approve-check.py` (testy:
+  `tests/unit/scripts/ask-helper/`); log: `~/.local/state/ask-helper/approvals.log`. Wszystko inne kończy się kodem 2.
+  Gdy skrypt zakończy się na dialogu spoza listy, cursor pracuje dalej sam: kolejne dialogi czytaj w panelu.
+
+## Terminale i środowisko
+
+- Cursor działa w nazwanym terminalu `cursor-monolith` (pasek „Composer 2.5"). `ask-helper.sh cursor` znajduje go sam
+  (`hc get <terminal>` → `foreground.argv` zawiera `cursor-agent`), więc nie podawaj `--target`.
+- Adres terminala zmienia się po restarcie core: sprawdź `hc ls`.
+- Nie czekaj na Cursora przez `hc wait` (wisi); wynik wraca z `ask-helper.sh` albo z `hc read <terminal>`.
+- Watcher `watch-monolith` po 10 minutach bezczynności zamyka tylko pomocników bez `watched=1` (nigdy pracującego ani
+  czekającego na zgodę); podpiętych zamyka użytkownik albo `scripts/helpers.sh down --force`.
+- Pomocnicy działają w `~/projects/Brain_7224/Monolith`: ścieżki w prompcie względem tego katalogu, do NEXUS przez
+  `../NEXUS/...`. Uprawnienia komend cursora są w globalnym `~/.cursor/cli-config.json`
+  (`Brain_7224/.cursor/cli.json` nie jest wczytywany).
+
+## Checklista promptu
+
+Pomocnicy nie widzą tej rozmowy, więc prompt musi wystarczyć sam:
+
+1. Cel w jednym zdaniu i dokładna lista plików (dla `--role task`: tylko te pliki wolno zmienić).
+2. Ograniczenia: czego nie ruszać, czego nie uruchamiać.
+3. Format odpowiedzi: „przeszło" albo lista `plik:linia + przyczyna`; zakończenie `GOTOWE: …` / `UTKNĄŁEM: …`.
+
+### Dodatkowo przy `--role task` dla cursora
+
+Composer 2.5 powtarzalnie psuje mechaniczne edycje tekstów (etap 4, PR języka PL/EN). Dopisz do promptu zakazy:
+
+- nie zmieniaj istniejących asercji testów ani ich nie luzuj (np. do regexa), żeby test przeszedł;
+- nie dodawaj zmiennych środowiskowych przed komendą (`VITEST_MAX_WORKERS=1 npx vitest…` wypada z listy zgód);
+- nie uruchamiaj `rm` ani `grep`, nie twórz plików pomocniczych, nie wychodź poza listę plików;
+- zachowuj znaki typograficzne (`„…"`, `”`) i polskie teksty dosłownie;
+- przy przenoszeniu tekstów do słownika: każdy literał też bez polskich liter (`Close`, `Ramka`) i tekst JSX w osobnej
+  linii; zdanie ze znacznikami (`<b>`, `<code>`) rozbij na osobne klucze; liczba mnoga przez `t(key, { count })`, nie
+  ręczny wybór `_one`/`_other`.
+
+## Sprawdzenie wyniku
+
+Po `--role task` sprawdź sam, zanim uznasz zadanie za zrobione:
+
+- `git diff --stat`: czy zmieniły się tylko zlecone pliki, bez plików pomocniczych;
+- testy (`/verify` albo wskazane ścieżki);
+- przy migracji tekstów: skrypt porównujący wartości słownika z wersją z `main` (`git show main:<plik>`), grep po
+  `>Tekst<`, po liniach z samym tekstem JSX i po `aria-label|title|placeholder="…"`; do tego review agy.
