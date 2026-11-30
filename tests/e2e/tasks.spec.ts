@@ -5,8 +5,12 @@ test.describe("Task Management", () => {
     await page.goto("/dashboard");
     await expect(page).toHaveURL(/\/dashboard/, { timeout: 20000 });
 
-    // Karta Zadania: skrót Alt+3 (pasek boczny zmienił układ, selektor po nazwie przestał pasować)
-    await page.keyboard.press("Alt+3");
+    // Karta Zadania z szyny kart. Nie skrót Alt+3: wciśnięty zaraz po wejściu bywa szybszy niż
+    // podpięcie obsługi skrótów (dev na Turbopacku) i strona zostaje na Kokpicie.
+    await page
+      .getByRole("navigation", { name: /^(Karty|Cards)$/ })
+      .getByRole("button", { name: /^(Zadania|Tasks)$/ })
+      .click();
     // Wait for the title input to appear
     await expect(page.getByPlaceholder(/nazwa zadania|task name/i)).toBeVisible({
       timeout: 15000,
