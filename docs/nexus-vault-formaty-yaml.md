@@ -182,9 +182,15 @@ Jeden plik na mapę; `id` (20 znaków alfanumerycznych) to nazwa pliku. JSON z w
 - Uszkodzony plik JSON jest pomijany na liście map, a przy otwarciu tej mapy aplikacja zgłasza błąd z nazwą pliku.
 - `id` z adresu spoza `[A-Za-z0-9_-]{1,64}` jest traktowany jak nieistniejący.
 
-## Tablica: `Board/board.json`
+## Tablica: `Board/<id>.json`
 
-Jeden plik: `{ "tiles": […], "frames": […], "edges": […], "updatedAt": "ISO" }`. Brak pliku to pusta tablica. Zapis zawsze nadpisuje plik (ostatni zapis wygrywa).
+Jeden plik na tablicę: `{ "title", "tiles": […], "frames": […], "edges": […], "createdAt": "ISO", "updatedAt": "ISO" }`. Zapis zawsze nadpisuje plik (ostatni zapis wygrywa), `title` i `createdAt` zostają.
+
+- `id` = nazwa pliku bez `.json`, wzorzec `[A-Za-z0-9_-]{1,64}`; `id` spoza wzorca jest traktowany jak nieistniejący.
+- `title` (wymagany, 1–100 znaków po przycięciu). Plik bez poprawnego `title` albo z błędnym JSON jest pomijany na liście tablic; jego otwarcie zwraca błąd z nazwą pliku.
+- Brak plików w `Board/` = brak tablic; aplikacja niczego sama nie tworzy.
+- Agent tworzy tablicę przez `POST /api/boards` z `{ "title" }` (zwraca `id`); zawartość zapisuje `PUT /api/boards/<id>`, nazwę zmienia `PATCH`, usuwa `DELETE`.
+- Stary `Board/board.json` bez `title` (sprzed wielu tablic) migruje jednorazowo `scripts/migrate-board-multi.ts`: dopisuje `title: "Tablica"` i `createdAt`, nazwa pliku zostaje (`id` = `board`).
 
 - Kafelek: `{ "id", "title" (≤ 200), "note" (≤ 10000, zwykły tekst), "label"?, "x", "y", "w" (≥ 160), "h" (≥ 72), "frame": id ramki | null }`. Współrzędne bezwzględne (także w ramce).
 - `label` (opcjonalne, ≤ 100 znaków): mała linia nad tytułem kafelka (np. nazwa węzła n8n). Zapisywane tylko, gdy niepuste; brak klucza = brak etykiety.

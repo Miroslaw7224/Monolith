@@ -91,16 +91,16 @@ dziennik decyzji (`devlog.md`, tylko dopisywanie na górze), `type` projektu (zm
 
 ## 6. Płótno
 
-| Funkcja                                  | Stan                                                            | Gdzie / uwagi                                       |
-| ---------------------------------------- | --------------------------------------------------------------- | --------------------------------------------------- |
-| Mapy myśli (drzewo)                      | JEST (main)                                                     | src/features/mind-maps/MindMapEditor.tsx            |
-| Lista map                                | JEST (main)                                                     | MindMapList.tsx                                     |
-| Zoom                                     | JEST (main)                                                     | MindMapEditorToolbar.tsx                            |
-| Eksport                                  | JEST (main)                                                     | MindMapEditor.tsx (HTML)                            |
-| Panel właściwości węzła                  | CZĘŚCIOWO                                                       | MindMapNotesPanel.tsx (notatka węzła)               |
-| Tablica (xyflow) z minimapą i zoomem     | JEST (zapis w vaulcie: `Board/board.json`, `contexts/bc_board`) | src/features/board/BoardCanvas.tsx                  |
-| Kafelki, ramki, strzałki, pasek narzędzi | CZĘŚCIOWO                                                       | boardActions.ts, BoardCanvas.tsx (addTile/addFrame) |
-| Wiele tablic, pełny pasek narzędzi       | BRAK                                                            | BoardList.tsx to lista kafelków, nie tablic         |
+| Funkcja                                  | Stan                                                                                        | Gdzie / uwagi                                       |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| Mapy myśli (drzewo)                      | JEST (main)                                                                                 | src/features/mind-maps/MindMapEditor.tsx            |
+| Lista map                                | JEST (main)                                                                                 | MindMapList.tsx                                     |
+| Zoom                                     | JEST (main)                                                                                 | MindMapEditorToolbar.tsx                            |
+| Eksport                                  | JEST (main)                                                                                 | MindMapEditor.tsx (HTML)                            |
+| Panel właściwości węzła                  | CZĘŚCIOWO                                                                                   | MindMapNotesPanel.tsx (notatka węzła)               |
+| Tablica (xyflow) z minimapą i zoomem     | JEST (zapis w vaulcie: `Board/<id>.json`, wiele tablic, `/api/boards`, `contexts/bc_board`) | src/features/board/BoardCanvas.tsx                  |
+| Kafelki, ramki, strzałki, pasek narzędzi | CZĘŚCIOWO                                                                                   | boardActions.ts, BoardCanvas.tsx (addTile/addFrame) |
+| Wiele tablic, pełny pasek narzędzi       | BRAK                                                                                        | BoardList.tsx to lista kafelków, nie tablic         |
 
 ## 7. Arsenał
 
