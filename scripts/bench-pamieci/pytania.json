@@ -64,5 +64,23 @@
     "kat": "M: wiele plików (pułapka)",
     "pytanie": "Które projekty mają teraz status active?",
     "wzorzec": "nexus, monolith, tester-ai, portfolio, cg (5). english-agent i gen-podsum-ai mają paused, code-sensei done. Źródło: Projects/_registry.yaml. (Dawna pułapka: tabela statusów w NEXUS/CLAUDE.md; usunięta w NEXUS 427ee67)"
+  },
+  {
+    "id": "Q11",
+    "kat": "W: baza wiedzy po znaczeniu",
+    "pytanie": "Czym mogę nagrać, co mój kod robi w trakcie działania, i obejrzeć to jako diagram?",
+    "wzorzec": "NEXUS/Vault/Knowledge/appmap.md (AppMap: nagrywanie wykonania kodu do diagramów i śladów)"
+  },
+  {
+    "id": "Q12",
+    "kat": "W: baza wiedzy po znaczeniu",
+    "pytanie": "Mam w bazie wiedzy coś do testowania formularzy bez podawania mojego prawdziwego adresu e-mail?",
+    "wzorzec": "NEXUS/Vault/Knowledge/ai-security/temp-mail.md (jednorazowa skrzynka)"
+  },
+  {
+    "id": "Q13",
+    "kat": "W: baza wiedzy po znaczeniu",
+    "pytanie": "Jaka zasada mówi, żeby ten sam agent AI nie mógł jednocześnie czytać wrażliwych danych i wysyłać ich na zewnątrz?",
+    "wzorzec": "NEXUS/Vault/Knowledge/ai-security/nist-ac-5.md (NIST AC-5, Separation of Duties); mile widziane: agent-tool-boundary-defense.md"
   }
 ]

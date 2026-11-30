@@ -6,7 +6,8 @@ z narzędziami tylko do odczytu, bez podagentów i bez zapisu historii sesji. Po
 (albo agent) według pola `wzorzec`; skrypt mierzy tury, czas, tokeny i koszt.
 
 Użycie:  python3 scripts/bench-pamieci/run.py [ID ...]     (bez ID: wszystkie pytania)
-Wyniki:  $XDG_STATE_HOME/bench-pamieci/<data-godzina>/ (surowy JSON na pytanie + summary.tsv)
+Wyniki:  $XDG_STATE_HOME/bench-pamieci/<data-godzina>/ (surowy strumień <ID>.jsonl na pytanie + summary.tsv;
+         kolumna `narzedzia` to wywołania narzędzi w kolejności, np. „Read(_index.md) → Grep(email)”)
 
 Jak czytać: miarą jest koszt ($), nie suma tokenów (kolejne tury czytają kontekst z cache po ~10% ceny).
 Kiedy budować wyszukiwarkę po vaulcie: gdy pytania z grup P/W/M mają średnio > 6 tur albo > 20 s,
@@ -27,6 +28,35 @@ SUFFIX = "\n\nOdpowiedz krótko (do 5 zdań) i podaj, z którego pliku to wiesz.
 ALLOWED = "Read,Grep,Glob,Bash(ls:*),Bash(grep:*),Bash(head:*),Bash(wc:*)"
 DENIED = "Edit,Write,NotebookEdit,Agent"
 
+
+
+def short_call(block):
+    """Jedno wywołanie narzędzia jako „Nazwa(argument)”: dla plików sama nazwa pliku, reszta przycięta."""
+    inp = block.get("input") or {}
+    arg = inp.get("file_path") or inp.get("pattern") or inp.get("command") or inp.get("path") or ""
+    if inp.get("file_path"):
+        arg = pathlib.Path(arg).name
+    arg = " ".join(str(arg).split())
+    return f"{block.get('name')}({arg[:60]})"
+
+
+def parse_stream(stdout):
+    """Zdarzenie `result` (te same pola co --output-format json) i lista wywołań narzędzi z wiadomości asystenta."""
+    result, tools = None, []
+    for line in stdout.splitlines():
+        try:
+            ev = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if ev.get("type") == "assistant":
+            for block in (ev.get("message") or {}).get("content") or []:
+                if block.get("type") == "tool_use":
+                    tools.append(short_call(block))
+        elif ev.get("type") == "result":
+            result = ev
+    return result, tools
+
+
 state = pathlib.Path(os.environ.get("XDG_STATE_HOME") or pathlib.Path.home() / ".local/state")
 out_dir = state / "bench-pamieci" / datetime.datetime.now().strftime("%Y-%m-%d_%H%M")
 out_dir.mkdir(parents=True, exist_ok=True)
@@ -39,17 +69,16 @@ for q in questions:
         continue
     prompt = q["pytanie"] + ("" if q["id"] == "Q0" else SUFFIX)
     cmd = [
-        "claude", "-p", prompt, "--model", "sonnet", "--output-format", "json",
+        "claude", "-p", prompt, "--model", "sonnet", "--output-format", "stream-json", "--verbose",
         "--permission-mode", "default", "--no-session-persistence", "--max-turns", "25",
         "--allowedTools", ALLOWED, "--disallowedTools", DENIED,
     ]
     t0 = time.monotonic()
     proc = subprocess.run(cmd, cwd=MONOLITH, capture_output=True, text=True, timeout=600)
     wall = time.monotonic() - t0
-    (out_dir / f"{q['id']}.json").write_text(proc.stdout or proc.stderr, encoding="utf-8")
-    try:
-        data = json.loads(proc.stdout)
-    except json.JSONDecodeError:
+    (out_dir / f"{q['id']}.jsonl").write_text(proc.stdout or proc.stderr, encoding="utf-8")
+    data, tools = parse_stream(proc.stdout)
+    if data is None:
         print(q["id"], "BŁĄD", proc.stderr[:300], flush=True)
         continue
     u = data.get("usage", {})
@@ -57,12 +86,13 @@ for q in questions:
     row = {
         "id": q["id"], "kat": q["kat"][0], "tury": data.get("num_turns") or 0, "czas_s": round(wall),
         "tokeny_wej": tokens, "koszt_usd": round(data.get("total_cost_usd", 0), 4),
-        "odpowiedz": (data.get("result") or "").replace("\n", " ⏎ "),
+        "narzedzia": " → ".join(tools), "odpowiedz": (data.get("result") or "").replace("\n", " ⏎ "),
     }
     rows.append(row)
     print(f"{row['id']}\t{row['tury']} tur\t{row['czas_s']} s\t{row['tokeny_wej']} tok\t${row['koszt_usd']}", flush=True)
+    print(f"\t{row['narzedzia'] or '(bez narzędzi)'}", flush=True)
 
-cols = ["id", "kat", "tury", "czas_s", "tokeny_wej", "koszt_usd", "odpowiedz"]
+cols = ["id", "kat", "tury", "czas_s", "tokeny_wej", "koszt_usd", "narzedzia", "odpowiedz"]
 (out_dir / "summary.tsv").write_text(
     "\n".join(["\t".join(cols)] + ["\t".join(str(r[c]) for c in cols) for r in rows]) + "\n", encoding="utf-8"
 )
