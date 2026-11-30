@@ -1,36 +1,59 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { ARC_LIFT_RING, ARC_LIFT_SPHERE, arcControl3d } from "@/src/features/map/orb/scene/arcs";
+import { RING_BEND, arcControlRing, arcControlSphere } from "@/src/features/map/orb/scene/arcs";
 
 const v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
-describe("arcControl3d", () => {
-  it("kula: nad środkiem cięciwy, wysokość max(|a|,|b|)·(1 + 0,45·kąt)", () => {
-    const c = arcControl3d(v(1, 0, 0), v(0, 1, 0), ARC_LIFT_SPHERE, new THREE.Vector3());
-    expect(c.clone().normalize().toArray()).toEqual([
-      expect.closeTo(Math.SQRT1_2, 6),
-      expect.closeTo(Math.SQRT1_2, 6),
-      expect.closeTo(0, 6),
-    ]);
+/** Punkty kwadratowej krzywej Béziera. */
+function curve(a: THREE.Vector3, c: THREE.Vector3, b: THREE.Vector3): THREE.Vector3[] {
+  return Array.from({ length: 41 }, (_, s) => {
+    const u = s / 40;
+    const w = 1 - u;
+    return a
+      .clone()
+      .multiplyScalar(w * w)
+      .addScaledVector(c, 2 * w * u)
+      .addScaledVector(b, u * u);
+  });
+}
+
+describe("arcControlSphere", () => {
+  it("nad środkiem cięciwy, wysokość max(|a|,|b|)·(1 + 0,45·kąt)", () => {
+    const c = arcControlSphere(v(1, 0, 0), v(0, 1, 0), new THREE.Vector3());
+    expect(c.x).toBeCloseTo(c.y, 6);
+    expect(c.z).toBeCloseTo(0, 6);
     expect(c.length()).toBeCloseTo(1 + 0.45 * (Math.PI / 2), 6);
   });
+});
 
-  it("heksy naprzeciw siebie: łuk w stronę kamery (+z), nie w losowym kierunku", () => {
-    const c = arcControl3d(v(1.6, 0, 0), v(-1.6, 0, 0.001), ARC_LIFT_RING, new THREE.Vector3());
-    expect(c.z).toBeGreaterThan(0);
-    expect(Math.abs(c.x)).toBeLessThan(0.1);
-    expect(Math.abs(c.y)).toBeLessThan(0.1);
+describe("arcControlRing", () => {
+  it("środek cięciwy przesunięty od środka kuli o RING_BEND·|cięciwa|", () => {
+    const a = v(1.6, 0, 0);
+    const b = v(0, 0, 1.6);
+    const c = arcControlRing(a, b, new THREE.Vector3());
+    const mid = v(0.8, 0, 0.8);
+    expect(c.distanceTo(mid)).toBeCloseTo(RING_BEND * a.distanceTo(b), 6);
+    expect(c.length()).toBeGreaterThan(mid.length());
   });
 
-  it("pierścień: wierzchołek łuku (t = 0,5) nie wychodzi poza 1,25 promienia pierścienia", () => {
-    const r = 1.62;
-    for (const deg of [30, 90, 150, 179]) {
-      const a = (deg * Math.PI) / 180;
-      const from = v(r, 0, 0);
-      const to = v(r * Math.cos(a), r * Math.sin(a) * 0.3, r * Math.sin(a));
-      const c = arcControl3d(from, to, ARC_LIFT_RING, new THREE.Vector3());
-      const peak = from.clone().add(to).multiplyScalar(0.25).addScaledVector(c, 0.5);
-      expect(peak.length()).toBeLessThanOrEqual(1.25 * r);
+  it("heksy naprzeciw siebie: wygięcie w płaszczyźnie ekranu (z ≈ 0), prostopadle do cięciwy", () => {
+    const c = arcControlRing(v(1.6, 0, 0), v(-1.6, 0, 0), new THREE.Vector3());
+    expect(c.z).toBeCloseTo(0, 6);
+    expect(Math.abs(c.y)).toBeCloseTo(RING_BEND * 3.2, 6);
+  });
+
+  it("łuk nie wychodzi dalej od środka ani bliżej kamery niż o 0,35 poza końce, przy dowolnym obrocie", () => {
+    let seed = 7;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647) * Math.PI * 2;
+    for (let r = 0; r < 200; r += 1) {
+      const rot = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rnd(), rnd(), rnd()));
+      const a = v(1.62 * Math.cos(rnd()), 0, 1.62 * Math.sin(rnd())).applyMatrix4(rot);
+      const b = v(1.45 * Math.cos(rnd()), 0.2, 1.45 * Math.sin(rnd())).applyMatrix4(rot);
+      const pts = curve(a, arcControlRing(a, b, new THREE.Vector3()), b);
+      const maxR = Math.max(...pts.map((p) => p.length()));
+      const maxZ = Math.max(...pts.map((p) => p.z));
+      expect(maxR).toBeLessThanOrEqual(Math.max(a.length(), b.length()) + 0.35);
+      expect(maxZ).toBeLessThanOrEqual(Math.max(a.z, b.z) + 0.35);
     }
   });
 });

@@ -27,35 +27,51 @@ void main() {
 }
 `;
 
-/** Wysokość łuku nad punktami na kuli (r = 1), jak dotąd. */
-export const ARC_LIFT_SPHERE = 0.45;
-/** Łuki heks ↔ heks (r ≈ 1,45–1,75): niżej, żeby nie wychodziły daleko poza pierścienie. */
-export const ARC_LIFT_RING = 0.3;
+/** `ring`: łuk heks ↔ heks; biegnie blisko cięciwy, zamiast okrążać kulę. */
+export type ArcTarget = { pos: THREE.Vector3; color: THREE.Color; ring?: boolean };
 
-/** `lift`: wysokość łuku, domyślnie `ARC_LIFT_SPHERE`. */
-export type ArcTarget = { pos: THREE.Vector3; color: THREE.Color; lift?: number };
+/** Wygięcie łuku heks ↔ heks jako ułamek długości cięciwy. */
+export const RING_BEND = 0.2;
 
-const TOWARD_CAMERA = new THREE.Vector3(0, 0, 1);
-const FALLBACK_UP = new THREE.Vector3(0, 1, 0);
-
-/**
- * Punkt kontrolny łuku 3D: nad środkiem cięciwy, na wysokości `max(|from|,|to|)·(1 + lift·kąt)`. Przy końcach
- * prawie naprzeciw siebie kierunek `from + to` jest nieokreślony, więc łuk wygina się w stronę kamery (+z).
- */
-export function arcControl3d(
+/** Łuk nad kulą: punkt kontrolny nad środkiem cięciwy, tym wyżej, im dalej końce. */
+export function arcControlSphere(
   from: THREE.Vector3,
   to: THREE.Vector3,
-  lift: number,
   out: THREE.Vector3
 ): THREE.Vector3 {
-  const r = Math.max(from.length(), to.length());
-  const height = r * (1 + lift * from.angleTo(to));
-  out.copy(from).add(to);
-  if (out.length() >= 0.25 * r && Number.isFinite(out.x))
-    return out.normalize().multiplyScalar(height);
-  const chord = new THREE.Vector3().subVectors(to, from).normalize();
-  const base = Math.abs(chord.dot(TOWARD_CAMERA)) > 0.9 ? FALLBACK_UP : TOWARD_CAMERA;
-  return out.copy(base).addScaledVector(chord, -base.dot(chord)).normalize().multiplyScalar(height);
+  const angle = from.angleTo(to);
+  out
+    .copy(from)
+    .add(to)
+    .normalize()
+    .multiplyScalar(Math.max(from.length(), to.length()) * (1 + 0.45 * angle));
+  if (!Number.isFinite(out.x)) out.copy(from).add(to).multiplyScalar(0.5);
+  return out;
+}
+
+const SCREEN_Z = new THREE.Vector3(0, 0, 1);
+const SCREEN_Y = new THREE.Vector3(0, 1, 0);
+
+/**
+ * Łuk heks ↔ heks: środek cięciwy przesunięty o `RING_BEND · |cięciwa|` od środka kuli. Łuk zostaje w obrębie
+ * trójkąta z końców i tego punktu, więc nie wychodzi daleko poza pierścienie. Przy końcach naprzeciw siebie
+ * (środek cięciwy ≈ środek kuli) wygięcie idzie w płaszczyźnie ekranu, prostopadle do cięciwy.
+ */
+export function arcControlRing(
+  from: THREE.Vector3,
+  to: THREE.Vector3,
+  out: THREE.Vector3
+): THREE.Vector3 {
+  const chord = new THREE.Vector3().subVectors(to, from);
+  const len = chord.length();
+  out.copy(from).add(to).multiplyScalar(0.5);
+  const dir = out.clone();
+  if (dir.length() < 0.05 * len) {
+    dir.crossVectors(chord, SCREEN_Z);
+    if (dir.lengthSq() < 1e-12) dir.crossVectors(chord, SCREEN_Y);
+  }
+  if (dir.lengthSq() < 1e-12) return out;
+  return out.addScaledVector(dir.normalize(), RING_BEND * len);
 }
 
 /**
@@ -104,8 +120,8 @@ export class Arcs {
     for (let k = 0; k < n; k += 1) {
       const to = targets[k].pos;
       // 3D: punkt kontrolny nad środkiem cięciwy, tym wyżej, im dalej końce.
-      arcControl3d(from, to, targets[k].lift ?? ARC_LIFT_SPHERE, ctrl3);
-      if (!Number.isFinite(ctrl3.x)) ctrl3.copy(from).add(to).multiplyScalar(0.5);
+      if (targets[k].ring) arcControlRing(from, to, ctrl3);
+      else arcControlSphere(from, to, ctrl3);
       // 2D: łuk w bok od cięciwy.
       const dx = to.x - from.x;
       const dy = to.y - from.y;
