@@ -18,6 +18,8 @@
     "incremental": true,
     "esModuleInterop": true,
     "resolveJsonModule": true,
+    "types": ["node"],
+    "noUncheckedSideEffectImports": false,
     "plugins": [{ "name": "next" }]
   },
   "include": ["next-env.d.ts", ".next/types/**/*.ts", "**/*.ts", "**/*.tsx"],
