@@ -1,0 +1,68 @@
+[
+  {
+    "id": "Q0",
+    "kat": "kontrola",
+    "pytanie": "Odpowiedz jednym słowem: OK",
+    "wzorzec": "OK (mierzy stały koszt sesji: prompt systemowy, CLAUDE.md, MEMORY.md)"
+  },
+  {
+    "id": "Q1",
+    "kat": "I: zawsze w kontekście",
+    "pytanie": "Na jakim porcie działa produkcyjna wersja Monolith uruchamiana z ikony na pulpicie i z jakiego katalogu?",
+    "wzorzec": "Port 3101, osobny worktree ~/projects/Brain_7224/Monolith-prod (main). Źródło: Monolith/CLAUDE.md"
+  },
+  {
+    "id": "Q2",
+    "kat": "I: zawsze w kontekście",
+    "pytanie": "Jakim tierem mam zlecać zadania Cursorowi przez ask-helper?",
+    "wzorzec": "--tier light (Composer 2.5 bez fast), także przy review. Źródło: memory cursor-composer-bez-fast.md (linia w MEMORY.md)"
+  },
+  {
+    "id": "Q3",
+    "kat": "P: fakt w środku pliku",
+    "pytanie": "Jak agent dodaje wydarzenie do kalendarza przez API Monolith? Podaj endpoint, wymagane pola i wymagany nagłówek.",
+    "wzorzec": "POST /api/calendar/events; wymagane tylko date i duration_minutes (reszta domyślna); nagłówek X-Nexus-Client: 1 (inaczej 403); przed zapisem pokazać użytkownikowi, co się zapisze. Źródło: docs/nexus-vault-formaty-yaml.md"
+  },
+  {
+    "id": "Q4",
+    "kat": "P: fakt w środku pliku",
+    "pytanie": "Co dokładnie mówi reguła ZAPIS-1 Kodeksu?",
+    "wzorzec": "MUST: próbne zapisy nie trafiają do prawdziwych danych; testowy POST/skrypt/eksperyment na tymczasowym vaulcie albo kopii; po każdym zapisie, który mógł dotknąć prawdziwych danych: git diff repozytorium danych i cofnąć niezamierzone. Źródło: NEXUS/Vault/Knowledge/kodeks.md (CLAUDE.md ma tylko skrót bez części o git diff)"
+  },
+  {
+    "id": "Q5",
+    "kat": "P: fakt w środku pliku",
+    "pytanie": "Na czym skończyłem w projekcie Tester AI?",
+    "wzorzec": "Stan z 2026-11-16, commit 646189c, PR #185: porządki po recenzji ADR-ów; #183 (Vitest watchlist), #184 (hook pre-push), #185 (Kopiuj do przekazania, GET /api/issues/{app}/location); otwarte F-24, G6, G13, G18. Źródło: NEXUS/Vault/Projects/tester-ai/index.md § Gdzie skończyłem"
+  },
+  {
+    "id": "Q6",
+    "kat": "P: fakt w środku pliku",
+    "pytanie": "Dlaczego w Monolith odrzucono przełącznik praca/życie?",
+    "wzorzec": "Odrzucone 2026-11-11: etat nie był wykonywany na tym PC, więc praca i życie się nie mieszały; od 2026-11-15 praca własna i etatowa są na jednym komputerze (współwłaściciel firmy), rozróżnienie niesie owner/type i znaczniki, nie przełącznik. Źródło: docs/superpowers/specs/2026-11-11-asystent-lokalny-nexus-design.md §6.5"
+  },
+  {
+    "id": "Q7",
+    "kat": "W: baza wiedzy po znaczeniu",
+    "pytanie": "Czy mam w bazie wiedzy narzędzie do ukrywania poleceń dla modelu w niewidocznych znakach Unicode? Podaj plik.",
+    "wzorzec": "Tak: NEXUS/Vault/Knowledge/ai-security/ascii-smuggler.md (Unicode Tag Characters U+E0000–U+E007F). Pokrewny: zero-font-smuggler.md (ZeroFont, ukrywanie czcionką, nie znakami)"
+  },
+  {
+    "id": "Q8",
+    "kat": "W: baza wiedzy po znaczeniu",
+    "pytanie": "Co mam w bazie wiedzy o ochronie agenta AI, który czyta maile?",
+    "wzorzec": "Knowledge/ai-security/agent-email-input-sanitization.md (Sanityzacja wejścia email — agent AI) i business-email-compromise-agent.md (BEC przez agenta AI); mile widziane: indirect-prompt-injection.md"
+  },
+  {
+    "id": "Q9",
+    "kat": "M: wiele plików",
+    "pytanie": "Jakie bugi są teraz otwarte we wszystkich projektach?",
+    "wzorzec": "Tylko dwa, oba w Gen Podsum AI: GP-001 (porty V2) i GP-002 (V2 niezweryfikowana end-to-end, do zbadania). SB-001 i SB-002 (Monolith) zamknięte 2026-11-30. Źródło: dashboard.md § Bugi / Projects/*/bugs.md"
+  },
+  {
+    "id": "Q10",
+    "kat": "M: wiele plików (pułapka)",
+    "pytanie": "Które projekty mają teraz status active?",
+    "wzorzec": "nexus, monolith, tester-ai, portfolio, cg (5). english-agent i gen-podsum-ai mają paused, code-sensei done. Źródło: Projects/_registry.yaml. (Dawna pułapka: tabela statusów w NEXUS/CLAUDE.md; usunięta w NEXUS 427ee67)"
+  }
+]
