@@ -10,6 +10,7 @@ Testy i próbne zapisy (POST, skrypty, eksperymenty) idą do jednorazowej kopii 
 Kod, który woła model (LLM) lub daje mu narzędzia, podlega sekcji 6 Kodeksu (BEZP-1..10); przy takim PR odhacz checklistę BEZP w opisie.
 Formaty plików vaulta (kalendarz, zadania, notatki, tagi…), to, jak agent ma dodawać wydarzenia kalendarza przez API, oraz przepis dodawania i zamykania bugów (`bugs.md`, skill `bug-projektu`):
 `docs/nexus-vault-formaty-yaml.md`; czytaj ten plik zamiast wnioskować format z kodu.
+Pytania o bazę wiedzy (narzędzia, technologie): zacznij od `../NEXUS/Vault/Knowledge/_index.md` (kolumna „Opis”), grep w treści wpisów dopiero potem.
 Nowe skille i zmiany istniejących skilli robię skillem `skill-creator` (Anthropic): krótko, z uzasadnieniem zamiast wielkich liter.
 
 ## Uruchamianie z pulpitu

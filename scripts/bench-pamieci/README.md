@@ -14,12 +14,17 @@ gdy vault się zmieni. Każde uruchomienie zużywa limit konta Claude (11 sesji 
 
 ## Historia wyników (n=1 na pytanie, Sonnet)
 
-| Data       | Stan vaulta                                                | P/W/M: średnio tury | czas   | koszt  | Poprawne                 |
-| ---------- | ---------------------------------------------------------- | ------------------- | ------ | ------ | ------------------------ |
-| 2026-11-30 | przed porządkami                                           | 4,0                 | 9,5 s  | $0.115 | 9 + 1 częściowa (Q5)     |
-| 2026-11-30 | po: jedno źródło danych projektu, `summary` w bazie wiedzy | 4,5                 | 10,1 s | $0.117 | 7 + 1 częściowa (Q5) z 8 |
+| Data       | Stan vaulta                                                                                      | P/W/M: średnio tury | czas   | koszt  | Poprawne                 |
+| ---------- | ------------------------------------------------------------------------------------------------ | ------------------- | ------ | ------ | ------------------------ |
+| 2026-11-30 | przed porządkami                                                                                 | 4,0                 | 9,5 s  | $0.115 | 9 + 1 częściowa (Q5)     |
+| 2026-11-30 | po: jedno źródło danych projektu, `summary` w bazie wiedzy                                       | 4,5                 | 10,1 s | $0.117 | 7 + 1 częściowa (Q5) z 8 |
+| 2026-11-30 | + w `Monolith/CLAUDE.md` wskazówka „baza wiedzy → najpierw `Knowledge/_index.md`” (tylko Q7, Q8) | 7,0 (Q7: 3, Q8: 11) | 14,0 s | $0.139 | 2 z 2                    |
 
 Wnioski z 2026-11-30: przy n=1 różnice mieszczą się w szumie (Q8: 8 → 6 tur, Q9: 4 → 8 tur). Agent szuka
 w treści plików (`grep`), a nie w `Knowledge/_index.md`, bo routing „baza wiedzy → najpierw indeks” jest tylko
 w `NEXUS/CLAUDE.md`, którego sesje Monolith nie ładują. Próg budowy wyszukiwarki (> 6 tur albo > 20 s dla P/W/M,
 albo błędna odpowiedź z braku trafienia) nie został przekroczony.
+
+Po dodaniu wskazówki (Q7, Q8): Q7 sam podaje, że odpowiedział z kolumny „Opis” w `_index.md` (3 tury). Q8 czyta
+kilka wpisów i składa pełniejszą odpowiedź (6 plików, 11 tur, 20 s). Zapis wyniku nie zawiera listy użytych
+narzędzi, więc nie wiadomo, czy Q8 zaczął od indeksu. Przy n=1 wynik nie przesądza o budowie wyszukiwarki.
