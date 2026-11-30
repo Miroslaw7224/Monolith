@@ -26,7 +26,7 @@ describe("ProjectBugs", () => {
     expect(screen.getByText("Brak bugów")).toBeInTheDocument();
   });
 
-  it("wiek: zwykły znaczek, a przy stale ostrzegawczy; bez Otwarto brak znaczka", () => {
+  it("wiek: stary bug ma w tekście znaczka słowo „stary”, świeży nie; bez Otwarto brak znaczka", () => {
     render(
       <ProjectBugs
         bugs={[
@@ -36,10 +36,10 @@ describe("ProjectBugs", () => {
         ]}
       />
     );
-    // Znaczek ostrzegawczy to nazwany kontrakt wizualny (`prj-badge--warn`): tekst znaczka jest ten sam.
-    expect(screen.getByText("otwarty 3 d")).not.toHaveClass("prj-badge--warn");
-    expect(screen.getByText("otwarty 23 d")).toHaveClass("prj-badge--warn");
-    expect(screen.getAllByText(/^otwarty \d+ d$/)).toHaveLength(2);
+    // „Stary” musi być w tekście (czytnik ekranu, osoba nierozróżniająca kolorów), nie tylko w kolorze.
+    expect(screen.getByText("otwarty 3 d")).toBeInTheDocument();
+    expect(screen.getByText("otwarty 23 d · stary")).toBeInTheDocument();
+    expect(screen.getAllByText(/^otwarty \d+ d/)).toHaveLength(2);
   });
 
   it("szczegóły ukryte do kliknięcia", async () => {

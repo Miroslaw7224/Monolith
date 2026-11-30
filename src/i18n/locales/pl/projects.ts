@@ -213,6 +213,7 @@ export const projects = {
     hintOpenDone: "zadanie zrobione, bug nadal otwarty",
     hintInTasks: "w zadaniach: {{column}}",
     openDays: "otwarty {{days}} d",
+    openDaysStale: "otwarty {{days}} d · stary",
     closedOn: "zamknięto {{date}}",
     detailsAria: "Szczegóły {{id}}",
     collapse: "Zwiń",

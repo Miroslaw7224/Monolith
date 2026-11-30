@@ -28,7 +28,9 @@ function BugRow(props: { bug: BugEntryDto; isClosed: boolean }): React.JSX.Eleme
         {bug.status ? <span className="prj-badge">{bug.status}</span> : null}
         {!isClosed && bug.ageDays !== undefined ? (
           <span className={bug.stale ? "prj-badge prj-badge--warn" : "prj-badge"}>
-            {t("projects:bugs.openDays", { days: bug.ageDays })}
+            {t(bug.stale ? "projects:bugs.openDaysStale" : "projects:bugs.openDays", {
+              days: bug.ageDays,
+            })}
           </span>
         ) : null}
         {isClosed && bug.closedOn ? (
