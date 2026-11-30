@@ -73,6 +73,15 @@ test.describe("Mapa: nowy widok (Orb)", () => {
     await page.locator(".orb").screenshot({ path: `${SHOTS}/04-circle.png` });
   });
 
+  test("2D force po animowanym przejściu", async ({ page }) => {
+    await openOrb(page);
+    await page.getByRole("button", { name: "2D Map" }).click();
+    await page.waitForTimeout(1400);
+    await page.getByRole("button", { name: "Force" }).click();
+    await page.waitForTimeout(2500);
+    await page.locator(".orb").screenshot({ path: `${SHOTS}/05-force.png` });
+  });
+
   test("pomiar klatek (tylko log)", async ({ page }) => {
     await openOrb(page);
     const fps = await page.evaluate(

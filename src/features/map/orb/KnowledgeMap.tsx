@@ -3,7 +3,8 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import type { MapGraphDto } from "@/contexts/bc_map/schemas";
 import { useT } from "@/src/i18n/useT";
-import { LAYOUTS } from "./layouts";
+import { computeForce } from "./forceAsync";
+import { LAYOUTS, type LayoutResult } from "./layouts";
 import { makeMockGraph } from "./mockGraph";
 import { toOrbGraph } from "./model";
 import { OrbToolbar, type Layout2d } from "./OrbToolbar";
@@ -35,6 +36,7 @@ export function KnowledgeMap({ graph, onDisable }: KnowledgeMapProps) {
   const [mode, setMode] = useState<SceneMode>("3d");
   const [layout2d, setLayout2d] = useState<Layout2d>("circle");
   const [motion, setMotion] = useState(true);
+  const forceRef = useRef<{ orb: unknown; result: Promise<LayoutResult> } | null>(null);
 
   const dto = useMemo(() => {
     const n = mockSize();
@@ -129,7 +131,19 @@ export function KnowledgeMap({ graph, onDisable }: KnowledgeMapProps) {
         }}
         onLayout2d={(l) => {
           setLayout2d(l);
-          if (l === "circle") sceneRef.current?.setLayout2d(layouts.circle, 1, true);
+          if (l === "circle") {
+            sceneRef.current?.setLayout2d(layouts.circle, 1, true);
+            return;
+          }
+          // Force liczy się raz na graf, przy pierwszym wyborze (worker).
+          if (forceRef.current?.orb !== orb) {
+            forceRef.current = { orb, result: computeForce(orb) };
+          }
+          void forceRef.current.result.then((r) => {
+            if (sceneRef.current && forceRef.current?.orb === orb) {
+              sceneRef.current.setLayout2d(r, 1, false);
+            }
+          });
         }}
         onMotion={(on) => {
           setMotion(on);

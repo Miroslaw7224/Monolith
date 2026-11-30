@@ -1,3 +1,4 @@
+import { force2dLayout } from "./force2d";
 import { pack2dLayout } from "./pack2d";
 import { sphereLayout } from "./sphere";
 import type { Layout } from "./types";
@@ -6,6 +7,7 @@ import type { Layout } from "./types";
 export const LAYOUTS = {
   sphere: sphereLayout,
   circle: pack2dLayout,
+  force: force2dLayout,
 } satisfies Record<string, Layout>;
 
 export type LayoutName = keyof typeof LAYOUTS;
