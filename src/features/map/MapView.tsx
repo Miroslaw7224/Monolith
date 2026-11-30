@@ -143,12 +143,20 @@ export function MapView({
 
       <div className="map-layout">
         {orb ? (
-          <KnowledgeMap
-            graph={data}
-            apiFetch={apiFetch}
-            onOpenProject={onOpenProject}
-            onDisable={() => setOrb(false)}
-          />
+          <div className="map-stage">
+            <KnowledgeMap
+              graph={data}
+              apiFetch={apiFetch}
+              onOpenProject={onOpenProject}
+              onDisable={() => setOrb(false)}
+            />
+            {/* §6.6: lista skupisk zostaje pod sceną jako alternatywa z klawiatury. */}
+            <MapNodeList
+              clusters={data.clusters}
+              selectedId={selection?.kind === "cluster" ? selection.id : null}
+              onSelect={(id) => activate({ kind: "cluster", id })}
+            />
+          </div>
         ) : (
           <div
             className="map-stage"

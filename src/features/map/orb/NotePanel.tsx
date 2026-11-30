@@ -106,6 +106,14 @@ function NoteBody({
   );
 }
 
+function hostOf(url: string): string {
+  try {
+    return new URL(url).hostname;
+  } catch {
+    return url;
+  }
+}
+
 /** Panel boczny: notatka, projekt, narzędzie albo lista z zakładek (Projekty, Skille). */
 export function NotePanel(p: NotePanelProps) {
   const t = useT();
@@ -141,7 +149,7 @@ export function NotePanel(p: NotePanelProps) {
     body = tool ? (
       <>
         <h2 className="orb-panel__title">{tool.label}</h2>
-        <p className="orb-panel__meta">{new URL(tool.url).hostname}</p>
+        <p className="orb-panel__meta">{hostOf(tool.url)}</p>
         <a className="orb-panel__primary" href={tool.url} target="_blank" rel="noopener noreferrer">
           {t("map:orbOpenTool")}
         </a>

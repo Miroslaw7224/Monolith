@@ -30,6 +30,8 @@ export type OrbSceneOptions = {
 };
 
 type Tween = {
+  /** Animacje z tym samym kluczem zastępują się (bez dwóch tweenów piszących do tej samej wartości). */
+  key: string;
   start: number;
   ms: number;
   from: number;
@@ -194,29 +196,40 @@ export class OrbScene {
     return this.points.material.uniforms.uMix.value as number;
   }
 
+  /** Ruch na żądanie użytkownika działa także przy `prefers-reduced-motion` (system wyłącza go tylko na starcie). */
   setMotion(on: boolean): void {
-    this.motion = on && !this.reduced;
+    this.motion = on;
   }
 
   /** Animacja liczby (albo skok przy ograniczonym ruchu). */
-  animate(from: number, to: number, ms: number, apply: (v: number) => void, done?: () => void) {
+  animate(
+    key: string,
+    from: number,
+    to: number,
+    ms: number,
+    apply: (v: number) => void,
+    done?: () => void
+  ) {
+    this.tweens = this.tweens.filter((t) => t.key !== key);
     if (this.reduced || ms <= 0) {
       apply(to);
       done?.();
       return;
     }
-    this.tweens.push({ start: performance.now(), ms, from, to, apply, done });
+    this.tweens.push({ key, start: performance.now(), ms, from, to, apply, done });
   }
 
   private intro(): void {
     const u = this.points.material.uniforms;
     this.animate(
+      "intro",
       0,
       1,
       1500,
       (v) => (u.uIntro.value = easeOutCubic(v)),
       () =>
         this.animate(
+          "rings",
           0,
           1,
           600,
@@ -237,7 +250,7 @@ export class OrbScene {
     const from = u.uMix.value as number;
     const to = mode === "2d" ? 1 : 0;
     if (mode === "2d") this.fit();
-    this.animate(0, 1, 1200, (v) => (u.uMix.value = from + (to - from) * easeInOutCubic(v)));
+    this.animate("mix", 0, 1, 1200, (v) => (u.uMix.value = from + (to - from) * easeInOutCubic(v)));
   }
 
   /** Nowy układ 2D z animowanym przejściem 600 ms (O12). */
@@ -257,7 +270,7 @@ export class OrbScene {
     this.bubblesTo = bubbles ? 1 : 0;
     this.bubbles = bubbles;
     const r0 = this.radius2d;
-    this.animate(0, 1, 600, (v) => {
+    this.animate("tween2d", 0, 1, 600, (v) => {
       const e = easeInOutCubic(v);
       u.uTween.value = e;
       this.radius2d = r0 + (radius2d - r0) * e;
@@ -324,7 +337,13 @@ export class OrbScene {
   fit(): void {
     if (this.mode === "3d") {
       const d0 = this.dist;
-      this.animate(0, 1, 600, (v) => (this.dist = d0 + (DIST_3D - d0) * easeInOutCubic(v)));
+      this.animate(
+        "camera3d",
+        0,
+        1,
+        600,
+        (v) => (this.dist = d0 + (DIST_3D - d0) * easeInOutCubic(v))
+      );
     } else {
       const fitR = this.radius2d * 1.72;
       const aspect = Math.min(1, this.camera.aspect);
@@ -341,7 +360,7 @@ export class OrbScene {
     const y1 = nearestAngle(this.yaw + this.autoYaw, yawTotal) - this.autoYaw;
     const p0 = this.pitch;
     const d0 = this.dist;
-    this.animate(0, 1, 800, (v) => {
+    this.animate("camera3d", 0, 1, 800, (v) => {
       const e = easeInOutCubic(v);
       this.yaw = y0 + (y1 - y0) * e;
       this.pitch = p0 + (pitch - p0) * e;
@@ -354,7 +373,7 @@ export class OrbScene {
     const y0 = this.pan.y;
     const d0 = this.dist2d;
     const d1 = Math.max(0.3, Math.min(12, dist));
-    this.animate(0, 1, 800, (v) => {
+    this.animate("camera2d", 0, 1, 800, (v) => {
       const e = easeInOutCubic(v);
       this.pan.set(x0 + (x - x0) * e, y0 + (y - y0) * e);
       this.dist2d = d0 + (d1 - d0) * e;
@@ -459,6 +478,11 @@ export class OrbScene {
         this.onClick?.(p.x, p.y);
       }
     };
+    /** Gest przerwany przez system: bez kliknięcia, ale przeciąganie musi się skończyć. */
+    const cancel = (e: PointerEvent) => {
+      this.dragging = null;
+      if (c.hasPointerCapture(e.pointerId)) c.releasePointerCapture(e.pointerId);
+    };
     const wheel = (e: WheelEvent) => {
       e.preventDefault();
       const f = Math.exp(e.deltaY * 0.0012);
@@ -480,11 +504,13 @@ export class OrbScene {
     c.addEventListener("pointerdown", down);
     c.addEventListener("pointermove", move);
     c.addEventListener("pointerup", up);
+    c.addEventListener("pointercancel", cancel);
     c.addEventListener("wheel", wheel, { passive: false });
     this.cleanup.push(() => {
       c.removeEventListener("pointerdown", down);
       c.removeEventListener("pointermove", move);
       c.removeEventListener("pointerup", up);
+      c.removeEventListener("pointercancel", cancel);
       c.removeEventListener("wheel", wheel);
     });
   }

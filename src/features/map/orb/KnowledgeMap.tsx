@@ -5,8 +5,8 @@ import { MapNoteDtoSchema, type MapGraphDto } from "@/contexts/bc_map/schemas";
 import { useT } from "@/src/i18n/useT";
 import { CategoryLegend } from "./CategoryLegend";
 import { computeDim } from "./dim";
-import { computeForce } from "./forceAsync";
-import { LAYOUTS, type LayoutResult } from "./layouts";
+import { computeForce, type ForceJob } from "./forceAsync";
+import { LAYOUTS } from "./layouts";
 import { makeMockGraph, mockExcerpt } from "./mockGraph";
 import { toOrbGraph } from "./model";
 import { NotePanel, type Excerpt, type PanelTarget } from "./NotePanel";
@@ -62,7 +62,9 @@ export function KnowledgeMap({ graph, apiFetch, onOpenProject, onDisable }: Know
   const [isolated, setIsolated] = useState<number | null>(null);
   const [hits, setHits] = useState<SearchHit[] | null>(null);
   const [panel, setPanel] = useState<PanelTarget | null>(null);
-  const forceRef = useRef<{ orb: unknown; result: Promise<LayoutResult> } | null>(null);
+  const forceRef = useRef<(ForceJob & { orb: unknown }) | null>(null);
+  /** Bieżący wybór układu 2D: spóźniony wynik workera nie nadpisze powrotu do Circle. */
+  const layout2dRef = useRef<Layout2d>("circle");
   const excerptCache = useRef(new Map<string, Promise<Excerpt>>());
 
   const mock = useMemo(() => mockSize(), []);
@@ -111,6 +113,9 @@ export function KnowledgeMap({ graph, apiFetch, onOpenProject, onDisable }: Know
   );
   const pickRef = useRef(handlePick);
   pickRef.current = handlePick;
+  /** Klik etykiety płatu na scenie = klik w legendzie (§6.2). */
+  const labelClickRef = useRef((c: number) => isolate(isolated === c ? null : c));
+  labelClickRef.current = (c: number) => isolate(isolated === c ? null : c);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -124,7 +129,7 @@ export function KnowledgeMap({ graph, apiFetch, onOpenProject, onDisable }: Know
         radius2d: 1,
         bubbles: true,
         labelLayer,
-        onLabelClick: (c) => setIsolated((cur) => (cur === c ? null : c)),
+        onLabelClick: (c) => labelClickRef.current(c),
         rings: {
           projects: orb.projects.map((p) => ({
             id: p.id,
@@ -144,6 +149,13 @@ export function KnowledgeMap({ graph, apiFetch, onOpenProject, onDisable }: Know
       return;
     }
     sceneRef.current = scene;
+    // Nowa scena startuje w 3D z Circle: stan UI wraca do tego samego punktu.
+    setMode("3d");
+    setLayout2d("circle");
+    layout2dRef.current = "circle";
+    setPanel(null);
+    setIsolated(null);
+    excerptCache.current.clear();
     scene.onHover = (x, y) => {
       const hit = scene.pickAt(x, y);
       canvas.style.cursor = hit ? "pointer" : "grab";
@@ -157,6 +169,8 @@ export function KnowledgeMap({ graph, apiFetch, onOpenProject, onDisable }: Know
     scene.onClick = (x, y) => pickRef.current(scene.pickAt(x, y));
     return () => {
       sceneRef.current = null;
+      forceRef.current?.cancel();
+      forceRef.current = null;
       scene.dispose();
     };
     // `t` zmienia się tylko przy zmianie języka; wtedy scena i tak powstaje od nowa przez `orb`.
@@ -180,6 +194,7 @@ export function KnowledgeMap({ graph, apiFetch, onOpenProject, onDisable }: Know
       if (e.key !== "Escape") return;
       setPanel(null);
       sceneRef.current?.setFocus(null);
+      sceneRef.current?.setFocusHex(null);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -241,16 +256,22 @@ export function KnowledgeMap({ graph, apiFetch, onOpenProject, onDisable }: Know
         }}
         onLayout2d={(l) => {
           setLayout2d(l);
+          layout2dRef.current = l;
           if (l === "circle") {
             sceneRef.current?.setLayout2d(layouts.circle, 1, true);
             return;
           }
           // Force liczy się raz na graf, przy pierwszym wyborze (worker).
           if (forceRef.current?.orb !== orb) {
-            forceRef.current = { orb, result: computeForce(orb) };
+            forceRef.current?.cancel();
+            forceRef.current = { orb, ...computeForce(orb) };
           }
           void forceRef.current.result.then((r) => {
-            if (sceneRef.current && forceRef.current?.orb === orb) {
+            if (
+              sceneRef.current &&
+              forceRef.current?.orb === orb &&
+              layout2dRef.current === "force"
+            ) {
               sceneRef.current.setLayout2d(r, 1, false);
             }
           });
