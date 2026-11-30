@@ -4,7 +4,7 @@ import type { OrbGraph } from "../model";
 import { BACKGROUND } from "../palette";
 import { pick, type PickResult, type PickTargets, type RingKind } from "../picking";
 import { groupArcs, projectSkillArcs } from "../skillArcs";
-import { Arcs, type ArcTarget } from "./arcs";
+import { ARC_LIFT_RING, Arcs, type ArcTarget } from "./arcs";
 import { createAtmosphere } from "./atmosphere";
 import { createBubbles } from "./bubbles";
 import { createDust } from "./dust";
@@ -563,6 +563,7 @@ export class OrbScene {
               targets.push({
                 pos: to.clone(),
                 color: PROJECT_ARC.clone().multiplyScalar(a.brightness),
+                lift: ARC_LIFT_RING,
               });
           }
         } else if (this.focusRing === "projects") {
@@ -580,6 +581,7 @@ export class OrbScene {
               targets.push({
                 pos: to.clone(),
                 color: SKILL_ARC.clone().multiplyScalar(a.brightness),
+                lift: ARC_LIFT_RING,
               });
           }
         }
