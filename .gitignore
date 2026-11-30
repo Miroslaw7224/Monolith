@@ -3,6 +3,8 @@ build/
 dist/
 .next/
 .next-*/
+# Generowany przez Next 16 (inne importy w dev i w buildzie)
+next-env.d.ts
 .monolith-start.lock
 coverage/
 .DS_Store
