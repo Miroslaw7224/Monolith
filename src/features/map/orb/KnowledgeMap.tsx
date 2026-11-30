@@ -1,8 +1,12 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import type { MapGraphDto } from "@/contexts/bc_map/schemas";
 import { useT } from "@/src/i18n/useT";
+import { LAYOUTS } from "./layouts";
+import { makeMockGraph } from "./mockGraph";
+import { toOrbGraph } from "./model";
+import { OrbScene } from "./scene/OrbScene";
 import "./orb.css";
 
 type ApiFetch = (url: string, options?: RequestInit) => Promise<Response>;
@@ -14,12 +18,74 @@ export type KnowledgeMapProps = {
   onDisable: () => void;
 };
 
-/** Nowa mapa (spec 2026-11-30-mapa-orb): na razie pusta powłoka. */
-export function KnowledgeMap({ graph }: KnowledgeMapProps) {
+/** `?mapMock=N` (1–5000): graf z generatora zamiast danych z vaulta (O3). */
+function mockSize(): number | null {
+  const raw = new URLSearchParams(window.location.search).get("mapMock");
+  const n = raw === null ? NaN : Number(raw);
+  return Number.isInteger(n) && n >= 1 && n <= 5000 ? n : null;
+}
+
+/** Płaszczyzna zastępcza do czasu układów 2D: rzut kuli na z = 0. */
+function flatten(sphere: Float32Array): Float32Array {
+  const out = sphere.slice();
+  for (let i = 2; i < out.length; i += 3) out[i] = 0;
+  return out;
+}
+
+export function KnowledgeMap({ graph, onDisable }: KnowledgeMapProps) {
   const t = useT();
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [failed, setFailed] = useState(false);
+
+  const dto = useMemo(() => {
+    const n = mockSize();
+    return n === null ? graph : makeMockGraph(n, 1);
+  }, [graph]);
+  const orb = useMemo(() => toOrbGraph(dto), [dto]);
+  const sphere = useMemo(() => LAYOUTS.sphere(orb), [orb]);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+    let scene: OrbScene;
+    try {
+      scene = new OrbScene(canvas, orb, {
+        sphere: sphere.positions,
+        centers: sphere.centers,
+        radii: sphere.radii,
+        plane: flatten(sphere.positions),
+        reducedMotion: reduced,
+        motion: true,
+      });
+    } catch {
+      setFailed(true);
+      return;
+    }
+    return () => scene.dispose();
+  }, [orb, sphere]);
+
+  if (failed) {
+    return (
+      <div className="orb orb__fallback" role="alert">
+        <p>{t("map:orbNoWebgl")}</p>
+        <button type="button" onClick={onDisable}>
+          {t("map:orbBackToOld")}
+        </button>
+      </div>
+    );
+  }
+
   return (
-    <div className="orb" data-state="loading">
-      {t("map:orbSceneAria", { notes: graph.nodes.length, clusters: graph.clusters.length })}
+    <div className="orb">
+      <canvas
+        ref={canvasRef}
+        className="orb__canvas"
+        data-state="loading"
+        data-testid="orb-canvas"
+        aria-label={t("map:orbSceneAria", { notes: orb.ids.length, clusters: orb.clusters.length })}
+        role="img"
+      />
     </div>
   );
 }

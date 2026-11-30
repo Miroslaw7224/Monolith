@@ -1,0 +1,54 @@
+import { test, expect, type Page } from "@playwright/test";
+
+/**
+ * Nowa mapa (spec 2026-11-30-mapa-orb §8): zrzuty do oceny wyglądu, nie snapshoty porównawcze.
+ * Vault e2e jest pusty, więc graf idzie z mocka (`?mapMock=1000`).
+ */
+const SHOTS = "test-results/orb";
+
+async function openOrb(page: Page, mock = 1000): Promise<void> {
+  await page.addInitScript(() => window.localStorage.setItem("monolith.map.orb", "1"));
+  await page.setViewportSize({ width: 1600, height: 1000 });
+  await page.goto(`/dashboard?mapMock=${mock}`);
+  await expect(page).toHaveURL(/\/dashboard/, { timeout: 20000 });
+  // Skróty kart działają dopiero po hydratacji: ponawiamy Alt+8, aż płótno się pojawi.
+  await expect(async () => {
+    await page.keyboard.press("Alt+8");
+    await expect(page.locator('[data-testid="orb-canvas"]')).toBeAttached({ timeout: 2000 });
+  }).toPass({ timeout: 30000 });
+  await expect(page.locator('[data-testid="orb-canvas"][data-state="ready"]')).toBeVisible({
+    timeout: 30000,
+  });
+}
+
+test.describe("Mapa: nowy widok (Orb)", () => {
+  test("kula po intro", async ({ page }) => {
+    await openOrb(page);
+    await page.waitForTimeout(400);
+    await page.locator(".orb").screenshot({ path: `${SHOTS}/01-orb.png` });
+  });
+
+  test("kula przy małym vaulcie (pył wypełnia)", async ({ page }) => {
+    await openOrb(page, 260);
+    await page.waitForTimeout(400);
+    await page.locator(".orb").screenshot({ path: `${SHOTS}/01b-orb-small.png` });
+  });
+
+  test("pomiar klatek (tylko log)", async ({ page }) => {
+    await openOrb(page);
+    const fps = await page.evaluate(
+      () =>
+        new Promise<number>((resolve) => {
+          let frames = 0;
+          const start = performance.now();
+          const tick = (now: number) => {
+            frames += 1;
+            if (now - start < 3000) requestAnimationFrame(tick);
+            else resolve((frames * 1000) / (now - start));
+          };
+          requestAnimationFrame(tick);
+        })
+    );
+    console.log(`[orb] FPS (headless, niemiarodajne): ${fps.toFixed(1)}`);
+  });
+});
