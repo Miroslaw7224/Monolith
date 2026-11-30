@@ -2,7 +2,7 @@ import * as THREE from "three";
 import type { PickTargets, RingKind } from "../picking";
 import { hexPositions2d, ringRadii2d } from "../rings2d";
 
-/** Element pierścienia: projekt albo narzędzie (heks z monogramem). */
+/** Element pierścienia: projekt, kategoria skilli albo narzędzie (heks z monogramem). */
 export type RingItem = {
   id: string;
   label: string;
@@ -14,6 +14,7 @@ export type RingItem = {
 
 export type RingsInput = {
   projects: RingItem[];
+  skills: RingItem[];
   tools: RingItem[];
   skillsLabel: string;
   workLabel: string;
@@ -154,7 +155,7 @@ export class Rings {
   constructor(input: RingsInput) {
     const items: Record<RingKind, RingItem[]> = {
       projects: input.projects,
-      skills: [],
+      skills: input.skills,
       tools: input.tools,
     };
     for (const kind of ["projects", "skills", "tools"] as RingKind[]) {

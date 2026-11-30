@@ -2,7 +2,8 @@ import * as THREE from "three";
 import type { LayoutResult } from "../layouts/types";
 import type { OrbGraph } from "../model";
 import { BACKGROUND } from "../palette";
-import { pick, type PickResult, type PickTargets } from "../picking";
+import { pick, type PickResult, type PickTargets, type RingKind } from "../picking";
+import { groupArcs, projectSkillArcs } from "../skillArcs";
 import { Arcs, type ArcTarget } from "./arcs";
 import { createAtmosphere } from "./atmosphere";
 import { createBubbles } from "./bubbles";
@@ -52,6 +53,7 @@ const DIST_MIN = 1.6;
 const DIST_MAX = 7;
 const HALF_FOV_TAN = Math.tan((45 * Math.PI) / 360);
 const PROJECT_ARC = new THREE.Color("#8fb3ff");
+const SKILL_ARC = new THREE.Color("#9aa3c7");
 
 /** Najbliższy kąt równoważny `target` względem `from` (bez obrotu o pełne koło). */
 function nearestAngle(from: number, target: number): number {
@@ -107,6 +109,7 @@ export class OrbScene {
   private bubbles: boolean;
   private focus: number | null = null;
   private focusHex: string | null = null;
+  private focusRing: RingKind = "projects";
   private isolated: number | null = null;
   /** Klik bez przeciągania: współrzędne w pikselach płótna. */
   onClick: ((x: number, y: number) => void) | null = null;
@@ -301,11 +304,12 @@ export class OrbScene {
     this.focusHex = null;
   }
 
-  /** Heks projektu, którego notatki pokazują łuki. */
-  setFocusHex(projectId: string | null): void {
-    this.focusHex = projectId;
+  /** Heks (projekt albo kategoria skilli), którego połączenia pokazują łuki. */
+  setFocusHex(id: string | null, ring: RingKind = "projects"): void {
+    this.focusHex = id;
+    this.focusRing = ring;
     this.focus = null;
-    this.rings.setHighlight(projectId);
+    this.rings.setHighlight(id);
   }
 
   /** Kamera do węzła: w 3D obrót kuli tak, by węzeł był z przodu; w 2D przesunięcie i zbliżenie. */
@@ -547,17 +551,38 @@ export class OrbScene {
         if (hex) targets.push({ pos: hex.clone(), color: PROJECT_ARC });
       }
     } else if (this.focusHex !== null) {
-      const hex = this.rings.worldPosition(this.focusHex);
+      const id = this.focusHex;
+      const hex = this.rings.worldPosition(id, this.focusRing);
       if (hex) {
         from = hex.clone();
-        this.graph.nodeProjects.forEach((ps, i) => {
-          if (!ps.includes(this.focusHex as string)) return;
-          const c = this.graph.clusters[this.graph.clusterOf[i]];
-          targets.push({
-            pos: this.points.positionOf(i, new THREE.Vector3()),
-            color: new THREE.Color(c?.color ?? "#ffffff"),
+        // Blending addytywny: ciemniejszy kolor = słabszy łuk (waga skilli, S4).
+        if (this.focusRing === "skills") {
+          for (const a of groupArcs(this.graph.skills, id)) {
+            const to = this.rings.worldPosition(a.id, "projects");
+            if (to)
+              targets.push({
+                pos: to.clone(),
+                color: PROJECT_ARC.clone().multiplyScalar(a.brightness),
+              });
+          }
+        } else if (this.focusRing === "projects") {
+          this.graph.nodeProjects.forEach((ps, i) => {
+            if (!ps.includes(id)) return;
+            const c = this.graph.clusters[this.graph.clusterOf[i]];
+            targets.push({
+              pos: this.points.positionOf(i, new THREE.Vector3()),
+              color: new THREE.Color(c?.color ?? "#ffffff"),
+            });
           });
-        });
+          for (const a of projectSkillArcs(this.graph.skills, id)) {
+            const to = this.rings.worldPosition(a.id, "skills");
+            if (to)
+              targets.push({
+                pos: to.clone(),
+                color: SKILL_ARC.clone().multiplyScalar(a.brightness),
+              });
+          }
+        }
       }
     }
     this.arcs.set(from, targets, mix, this.time);

@@ -1,4 +1,10 @@
-import type { MapClusterDto, MapEdgeDto, MapGraphDto, MapNodeDto } from "@/contexts/bc_map/schemas";
+import type {
+  MapClusterDto,
+  MapEdgeDto,
+  MapGraphDto,
+  MapNodeDto,
+  MapSkillGroupDto,
+} from "@/contexts/bc_map/schemas";
 import { hashString } from "./palette";
 import { rng } from "./random";
 
@@ -74,10 +80,42 @@ function apportion(total: number, weights: number[]): number[] {
   return out;
 }
 
+const SKILL_CATEGORIES = [
+  "planowanie",
+  "review",
+  "testy",
+  "wykonanie",
+  "wiedza",
+  "meta",
+  "git",
+  "dokumenty",
+  "architektura",
+];
+
+/** Kategorie skilli mocka: stałe, kategoria `k` ma `k % 4 + 2` skilli, wagi jak w `buildSkillGroups`. */
+function mockSkills(): MapSkillGroupDto[] {
+  return SKILL_CATEGORIES.map((cat, k) => {
+    const skills = Array.from({ length: (k % 4) + 2 }, (_, j) => ({
+      slug: `mock-${cat}-${j}`,
+      name: `${cat[0].toUpperCase()}${cat.slice(1)} ${j}`,
+      summary: "Skill przykładowy",
+      projects: [PROJECTS[(k + j) % PROJECTS.length].id],
+    }));
+    const weights = new Map<string, number>();
+    for (const sk of skills)
+      for (const id of sk.projects) weights.set(id, (weights.get(id) ?? 0) + 1);
+    const projects = [...weights]
+      .map(([id, weight]) => ({ id, weight }))
+      .sort((a, b) => b.weight - a.weight || (a.id < b.id ? -1 : 1));
+    return { id: `skill:${cat}`, label: cat, skills, projects };
+  });
+}
+
 export function makeMockGraph(n: number, seed: number): MapGraphDto {
   const rand = rng(seed);
   const pick = <T>(xs: T[]): T => xs[Math.floor(rand() * xs.length)];
   const projectFiles = PROJECTS.length * FILES_PER_PROJECT;
+  const skills = mockSkills();
   const sphereCount = Math.max(CATEGORIES.length + 1, n - projectFiles);
   const counts = apportion(sphereCount, [...CATEGORIES.map(([, w]) => w), AI2030_WEIGHT]);
 
@@ -176,7 +214,8 @@ export function makeMockGraph(n: number, seed: number): MapGraphDto {
       })
     ),
     { id: "ai-2030", label: "AI-2030", group: "ai2030", size: sizeOf("ai-2030") },
-    { id: "skille", label: "Skille", group: "skills", size: 0, soon: true },
+    // Mock pilnuje „size = liczba węzłów skupiska”; Skille nie mają węzłów, pierścień czyta `skills`.
+    { id: "skille", label: "Skille", group: "skills", size: 0 },
   ];
 
   const inGroup = (g: string) =>
@@ -201,6 +240,7 @@ export function makeMockGraph(n: number, seed: number): MapGraphDto {
       label,
       url: `https://${label.toLowerCase()}.example.com/`,
     })),
+    skills,
     warnings: [],
   };
 }

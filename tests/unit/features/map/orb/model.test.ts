@@ -64,6 +64,19 @@ const dto: MapGraphDto = {
 describe("toOrbGraph", () => {
   const g = toOrbGraph(dto);
 
+  it("skille: przepisane z DTO, bez pola → []", () => {
+    expect(g.skills).toEqual([]);
+    const skills = [
+      {
+        id: "skill:git",
+        label: "git",
+        skills: [{ slug: "a", name: "A", summary: "s", projects: ["nexus"] }],
+        projects: [{ id: "nexus", weight: 1 }],
+      },
+    ];
+    expect(toOrbGraph({ ...dto, skills }).skills).toEqual(skills);
+  });
+
   it("na kuli tylko Wiedza i AI-2030, w kolejności id", () => {
     expect(g.ids).toEqual(["AI-2030/x", "Knowledge/a", "Knowledge/b"]);
     expect(g.index.get("Knowledge/b")).toBe(2);
