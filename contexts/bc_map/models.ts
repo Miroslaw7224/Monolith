@@ -64,6 +64,12 @@ export type RawNote = {
   projects: string[];
   /** Cele wikilinków z treści, z duplikatami. */
   links: string[];
+  /** Tylko Wiedza: wszystkie kategorie (małe litery), pierwsza = `category`; poza Wiedzą []. */
+  categories: string[];
+  /** Pole `type:` z frontmattera. */
+  type?: string;
+  /** Liczba słów treści bez frontmattera. */
+  words: number;
 };
 
 /** Surowe dane z vaulta, przed złożeniem grafu. */

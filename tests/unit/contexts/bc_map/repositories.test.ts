@@ -2,10 +2,13 @@
 import { describe, expect, it } from "vitest";
 import {
   extractWikiLinks,
+  listMapNotePaths,
+  parseCategories,
   parseNoteProjects,
   parseSharedSections,
   primaryCategory,
   readMapSources,
+  readNoteBody,
 } from "@/contexts/bc_map/repositories";
 import { setupTempVault } from "../../helpers/tempVault";
 
@@ -135,5 +138,75 @@ describe("readMapSources", () => {
     expect(sources.sharedSections).toEqual([]);
     expect(sources.notes).toEqual([]);
     expect(sources.warnings.join(" ")).toMatch(/tech-stack-wspolny\.md/);
+  });
+});
+
+describe("parseCategories", () => {
+  it("lista: małe litery, bez pustych", () => {
+    expect(parseCategories({ categories: ["Dev-Tools", " ai-tools ", ""] })).toEqual([
+      "dev-tools",
+      "ai-tools",
+    ]);
+  });
+  it("tekst rozdzielony przecinkami", () => {
+    expect(parseCategories({ categories: "a, b" })).toEqual(["a", "b"]);
+  });
+  it("brak pola albo zły typ daje []", () => {
+    expect(parseCategories({})).toEqual([]);
+    expect(parseCategories({ categories: 3 })).toEqual([]);
+  });
+});
+
+describe("readMapSources: pola dla nowej mapy", () => {
+  const vault = setupTempVault();
+
+  it("czyta wszystkie kategorie, typ i liczbę słów", () => {
+    vault.write(
+      "Knowledge/a.md",
+      "---\nname: A\ncategories: [Dev-Tools, ai-tools]\ntype: tool\n---\njeden dwa\n\ntrzy\n"
+    );
+    const note = readMapSources().notes.find((n) => n.path === "Knowledge/a");
+    expect(note?.categories).toEqual(["dev-tools", "ai-tools"]);
+    expect(note?.category).toBe("dev-tools");
+    expect(note?.type).toBe("tool");
+    expect(note?.words).toBe(3);
+  });
+
+  it("notatka bez frontmattera: brak kategorii i typu", () => {
+    vault.write("AI-2030/x.md", "raz dwa");
+    const note = readMapSources().notes.find((n) => n.path === "AI-2030/x");
+    expect(note?.categories).toEqual([]);
+    expect(note?.type).toBeUndefined();
+    expect(note?.words).toBe(2);
+  });
+});
+
+describe("listMapNotePaths", () => {
+  const vault = setupTempVault();
+
+  it("zwraca te same pliki, które trafiają do mapy, bez rozszerzenia", () => {
+    vault.write("Knowledge/a.md", "a");
+    vault.write("Knowledge/_index.md", "i");
+    vault.write("Knowledge/attachments/z.md", "z");
+    vault.write("Projects/nexus/index.md", "i");
+    vault.write("Projects/nexus/tasks.md", "t");
+    vault.write("Projects/readme.md", "r");
+    vault.write("AI-2030/x.md", "x");
+    vault.write("Notes/n.md", "n");
+    expect(listMapNotePaths()).toEqual(
+      new Set(["Knowledge/a", "Projects/nexus/index", "AI-2030/x"])
+    );
+  });
+});
+
+describe("readNoteBody", () => {
+  const vault = setupTempVault();
+
+  it("zwraca treść bez frontmattera albo null", () => {
+    vault.write("Knowledge/a.md", "---\nname: A\n---\nTreść\n");
+    vault.write("Knowledge/b.md", "Sama treść");
+    expect(readNoteBody("Knowledge/a")).toBe("Treść\n");
+    expect(readNoteBody("Knowledge/b")).toBe("Sama treść");
+    expect(readNoteBody("Knowledge/brak")).toBeNull();
   });
 });
