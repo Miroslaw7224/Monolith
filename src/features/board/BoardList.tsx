@@ -41,7 +41,8 @@ export function BoardList({
           <ul className="plo-boards">
             {section.tiles.map((tile) => (
               <li key={tile.id} className="plo-board-item">
-                {tile.label ? <span className="plo-board-item__label">{tile.label}</span> : null}
+                {/* trzy komórki zawsze, także puste: kolumny siatki zostają wyrównane we wszystkich wierszach */}
+                <span className="plo-board-item__label">{tile.label ?? ""}</span>
                 <button
                   type="button"
                   className="plo-board-item__btn"
@@ -49,7 +50,7 @@ export function BoardList({
                 >
                   {tile.title}
                 </button>
-                {tile.note ? <span className="plo-board-item__note">{tile.note}</span> : null}
+                <span className="plo-board-item__note">{tile.note}</span>
               </li>
             ))}
           </ul>
