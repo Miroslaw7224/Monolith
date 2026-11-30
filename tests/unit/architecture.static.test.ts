@@ -428,7 +428,7 @@ describe("reguły na danych testowych", () => {
 // ─── część B: skan prawdziwego repo ──────────────────────────────────────────
 
 const ROOT = process.cwd();
-const SCAN = ["app", "contexts", "lib", "src"]; // + plik middleware.ts
+const SCAN = ["app", "contexts", "lib", "src"]; // + plik proxy.ts (dawniej middleware.ts, Next 16)
 
 function scanFiles(): string[] {
   const files: string[] = [];
@@ -443,7 +443,7 @@ function scanFiles(): string[] {
     }
   };
   for (const dir of SCAN) walk(dir);
-  if (fs.existsSync(path.join(ROOT, "middleware.ts"))) files.push("middleware.ts");
+  if (fs.existsSync(path.join(ROOT, "proxy.ts"))) files.push("proxy.ts");
   return files.sort();
 }
 
@@ -471,7 +471,7 @@ describe("repo", () => {
 
   it("skanuje kod źródłowy", () => {
     expect(files.length).toBeGreaterThan(100);
-    expect(files).toContain("middleware.ts");
+    expect(files).toContain("proxy.ts");
     expect(files).toContain("lib/http/apiError.ts");
   });
 
