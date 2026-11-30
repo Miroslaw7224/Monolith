@@ -77,6 +77,35 @@ describe("parseBoard", () => {
   });
 });
 
+describe("parseBoard: tile label", () => {
+  function parsedTile(extra: Record<string, unknown>) {
+    const result = parseBoard({ tiles: [{ ...tile, ...extra }], frames: [], edges: [] });
+    if (result.success === false) throw new Error(result.message);
+    return result.board.tiles[0];
+  }
+
+  it("has no label key when the tile has no label", () => {
+    expect("label" in parsedTile({})).toBe(false);
+  });
+
+  it("trims the label", () => {
+    expect(parsedTile({ label: "  Switch " }).label).toBe("Switch");
+  });
+
+  it("drops a blank label", () => {
+    expect("label" in parsedTile({ label: "   " })).toBe(false);
+  });
+
+  it("rejects a label longer than 100 characters", () => {
+    const result = parseBoard({
+      tiles: [{ ...tile, label: "x".repeat(101) }],
+      frames: [],
+      edges: [],
+    });
+    expect(result.success).toBe(false);
+  });
+});
+
 describe("normalizeBoard", () => {
   it("trims tile titles and keeps frames and edges as they are", () => {
     const body = BoardBodySchema.parse({

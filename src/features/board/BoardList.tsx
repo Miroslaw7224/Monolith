@@ -41,6 +41,7 @@ export function BoardList({
           <ul className="plo-boards">
             {section.tiles.map((tile) => (
               <li key={tile.id} className="plo-board-item">
+                {tile.label ? <span className="plo-board-item__label">{tile.label}</span> : null}
                 <button
                   type="button"
                   className="plo-board-item__btn"

@@ -10,6 +10,7 @@ export const BoardBodySchema = z
         id: z.string().min(1),
         title: z.string().max(200),
         note: z.string().max(10000),
+        label: z.string().max(100).optional(),
         x: z.number().finite(),
         y: z.number().finite(),
         w: z.number().finite().min(160),
@@ -59,14 +60,18 @@ export const BoardBodySchema = z
 
 export type BoardBody = z.infer<typeof BoardBodySchema>;
 
-/** Normalizacja zwalidowanego body: przycina tytuły kafelków (tytuły ramek przycina sam schemat). */
+/** Normalizacja zwalidowanego body: przycina tytuły i etykiety kafelków, pustą etykietę usuwa (tytuły ramek przycina sam schemat). */
 export function normalizeBoard(body: BoardBody): Board {
   return {
-    tiles: body.tiles.map((tile) => ({
-      ...tile,
-      title: tile.title.trim(),
-      frame: tile.frame ?? null,
-    })),
+    tiles: body.tiles.map(({ label, ...tile }) => {
+      const trimmedLabel = label?.trim();
+      return {
+        ...tile,
+        title: tile.title.trim(),
+        frame: tile.frame ?? null,
+        ...(trimmedLabel ? { label: trimmedLabel } : {}),
+      };
+    }),
     frames: body.frames,
     edges: body.edges,
   };
@@ -97,6 +102,7 @@ export type BoardTileDto = {
   id: string;
   title: string;
   note: string;
+  label?: string;
   x: number;
   y: number;
   w: number;

@@ -2,6 +2,8 @@ export interface BoardTile {
   id: string;
   title: string;
   note: string;
+  /** Mała linia nad tytułem (np. nazwa węzła n8n); brak klucza = brak etykiety. */
+  label?: string;
   x: number;
   y: number;
   w: number;
