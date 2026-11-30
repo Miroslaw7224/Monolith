@@ -48,4 +48,17 @@ describe("BoardList", () => {
     await user.click(screen.getByRole("button", { name: "Płatności" }));
     expect(onOpen).toHaveBeenCalledWith("t1");
   });
+
+  it("renders every row as three aligned cells, also without a label or note", () => {
+    render(<BoardList board={board} outsideLabel="Poza ramkami" onOpen={vi.fn()} />);
+    const rows = document.querySelectorAll(".plo-board-item");
+    expect(rows).toHaveLength(2);
+    for (const row of rows) {
+      expect(Array.from(row.children).map((cell) => cell.className)).toEqual([
+        "plo-board-item__label",
+        "plo-board-item__btn",
+        "plo-board-item__note",
+      ]);
+    }
+  });
 });
