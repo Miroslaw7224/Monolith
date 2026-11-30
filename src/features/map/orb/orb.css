@@ -1,0 +1,21 @@
+/* Nowa mapa (Orb / Map). Kolory kategorii są w palette.ts, nie tutaj. */
+.orb {
+  position: relative;
+  min-height: 640px;
+  height: calc(100vh - 220px);
+  border-radius: 14px;
+  overflow: hidden;
+  background: #07080c;
+  color: #e8ecff;
+}
+.orb__canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+}
+.orb__fallback {
+  padding: 24px;
+}

@@ -298,3 +298,25 @@
     cursor: default;
   }
 }
+
+/* Przełącznik nowej mapy (flaga „Nowa mapa (beta)”). */
+.map-head {
+  position: relative;
+}
+.map-head__toggle {
+  position: absolute;
+  top: 0;
+  right: 0;
+  padding: 6px 12px;
+  border: 1px solid var(--border, #333);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  cursor: pointer;
+}
+.map-head__toggle[aria-pressed="true"] {
+  border-color: #6c8cff;
+  color: #cfd8ff;
+  background: rgba(108, 140, 255, 0.12);
+}

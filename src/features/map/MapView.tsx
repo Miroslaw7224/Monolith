@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import "./map.css";
 import { EDGE_CLASSES } from "./edgeColors";
 import { Globe } from "./Globe";
@@ -16,6 +17,35 @@ import { useT } from "@/src/i18n/useT";
 
 type ApiFetch = (url: string, options?: RequestInit) => Promise<Response>;
 
+/** Nowa mapa (three.js) tylko po stronie klienta i tylko po włączeniu flagi. */
+const KnowledgeMap = dynamic(() => import("./orb/KnowledgeMap").then((m) => m.KnowledgeMap), {
+  ssr: false,
+});
+
+/** Flaga „Nowa mapa (beta)” (O3), domyślnie wyłączona. */
+const ORB_FLAG_KEY = "monolith.map.orb";
+
+function useOrbFlag(): [boolean, (on: boolean) => void] {
+  const [orb, setOrbState] = useState(false);
+  useEffect(() => {
+    try {
+      setOrbState(window.localStorage.getItem(ORB_FLAG_KEY) === "1");
+    } catch {
+      // brak localStorage: zostaje stara mapa
+    }
+  }, []);
+  const setOrb = useCallback((on: boolean) => {
+    setOrbState(on);
+    try {
+      if (on) window.localStorage.setItem(ORB_FLAG_KEY, "1");
+      else window.localStorage.removeItem(ORB_FLAG_KEY);
+    } catch {
+      // brak localStorage: przełącznik działa do odświeżenia
+    }
+  }, []);
+  return [orb, setOrb];
+}
+
 export function MapView({
   apiFetch,
   onOpenProject,
@@ -29,6 +59,7 @@ export function MapView({
   const [selection, setSelection] = useState<MapSelection | null>(null);
   const [focus, setFocus] = useState<{ id: string; tick: number } | null>(null);
   const [listFocused, setListFocused] = useState(false);
+  const [orb, setOrb] = useOrbFlag();
 
   const clusters = useMemo(() => graph.graph?.clusters ?? [], [graph.graph]);
   const projectNames = useMemo(
@@ -90,6 +121,14 @@ export function MapView({
           {t("map:mapTitle")}
         </h1>
         <p className="map-head__sub">{t("map:mapSubtitle")}</p>
+        <button
+          type="button"
+          className="map-head__toggle"
+          aria-pressed={orb}
+          onClick={() => setOrb(!orb)}
+        >
+          {t("map:orbToggle")}
+        </button>
       </header>
 
       <div className="map-tiles">
@@ -103,48 +142,57 @@ export function MapView({
       </div>
 
       <div className="map-layout">
-        <div
-          className="map-stage"
-          onFocusCapture={() => setListFocused(true)}
-          onBlurCapture={() => setListFocused(false)}
-        >
-          <div className="map-canvas">
-            <Globe
-              clusters={data.clusters}
-              nodes={data.nodes}
-              edges={data.edges}
-              clusterEdges={data.clusterEdges}
-              selection={selection}
-              focus={focus}
-              paused={listFocused}
-              onSelect={activate}
-              ariaLabel={t("map:mapGlobeSummaryAria", {
-                clusters: data.clusters.length,
-                notes: data.nodes.length,
-                edges: data.edges.length,
-              })}
-            />
-            {caption ? (
-              <div className="map-caption" aria-live="polite">
-                {caption}
-              </div>
-            ) : null}
-          </div>
-          <ul className="map-legend" aria-label={t("map:mapLegendAria")}>
-            {EDGE_CLASSES.map((cls) => (
-              <li key={cls.id} className="map-legend-item">
-                <span className="map-legend-line" style={{ borderTopColor: cls.color }} />
-                {t(cls.labelKey)}
-              </li>
-            ))}
-          </ul>
-          <p className="map-legend-note">{t("map:mapLegendNote")}</p>
-          <MapNodeList
-            clusters={data.clusters}
-            selectedId={selection?.kind === "cluster" ? selection.id : null}
-            onSelect={(id) => activate({ kind: "cluster", id })}
+        {orb ? (
+          <KnowledgeMap
+            graph={data}
+            apiFetch={apiFetch}
+            onOpenProject={onOpenProject}
+            onDisable={() => setOrb(false)}
           />
-        </div>
+        ) : (
+          <div
+            className="map-stage"
+            onFocusCapture={() => setListFocused(true)}
+            onBlurCapture={() => setListFocused(false)}
+          >
+            <div className="map-canvas">
+              <Globe
+                clusters={data.clusters}
+                nodes={data.nodes}
+                edges={data.edges}
+                clusterEdges={data.clusterEdges}
+                selection={selection}
+                focus={focus}
+                paused={listFocused}
+                onSelect={activate}
+                ariaLabel={t("map:mapGlobeSummaryAria", {
+                  clusters: data.clusters.length,
+                  notes: data.nodes.length,
+                  edges: data.edges.length,
+                })}
+              />
+              {caption ? (
+                <div className="map-caption" aria-live="polite">
+                  {caption}
+                </div>
+              ) : null}
+            </div>
+            <ul className="map-legend" aria-label={t("map:mapLegendAria")}>
+              {EDGE_CLASSES.map((cls) => (
+                <li key={cls.id} className="map-legend-item">
+                  <span className="map-legend-line" style={{ borderTopColor: cls.color }} />
+                  {t(cls.labelKey)}
+                </li>
+              ))}
+            </ul>
+            <p className="map-legend-note">{t("map:mapLegendNote")}</p>
+            <MapNodeList
+              clusters={data.clusters}
+              selectedId={selection?.kind === "cluster" ? selection.id : null}
+              onSelect={(id) => activate({ kind: "cluster", id })}
+            />
+          </div>
+        )}
 
         <aside className="map-sidebar">
           <MapClusterPanel
