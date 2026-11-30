@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { checkRequest } from "@/lib/http/localGuard";
 
-export function middleware(request: NextRequest) {
+export function proxy(request: NextRequest) {
   const result = checkRequest({
     method: request.method,
     host: request.headers.get("host"),
