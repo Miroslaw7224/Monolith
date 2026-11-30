@@ -7,6 +7,10 @@ import { test, expect, type Page } from "@playwright/test";
 const SHOTS = "test-results/orb";
 
 async function openOrb(page: Page, mock = 1000): Promise<void> {
+  page.on("pageerror", (err) => console.log(`[orb] pageerror: ${err.message}`));
+  page.on("console", (msg) => {
+    if (msg.type() === "error") console.log(`[orb] console: ${msg.text()}`);
+  });
   await page.addInitScript(() => window.localStorage.setItem("monolith.map.orb", "1"));
   await page.setViewportSize({ width: 1600, height: 1000 });
   await page.goto(`/dashboard?mapMock=${mock}`);
@@ -26,6 +30,9 @@ test.describe("Mapa: nowy widok (Orb)", () => {
     await openOrb(page);
     await page.waitForTimeout(400);
     await page.locator(".orb").screenshot({ path: `${SHOTS}/01-orb.png` });
+    // Kursor nad heksem projektu na pierścieniu (picking).
+    await page.waitForTimeout(1500);
+    await page.locator(".orb").screenshot({ path: `${SHOTS}/02-rings.png` });
   });
 
   test("kula przy małym vaulcie (pył wypełnia)", async ({ page }) => {

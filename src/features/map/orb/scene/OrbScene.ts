@@ -1,8 +1,10 @@
 import * as THREE from "three";
 import type { OrbGraph } from "../model";
 import { BACKGROUND } from "../palette";
+import { pick, type PickResult, type PickTargets } from "../picking";
 import { createDust } from "./dust";
 import { createPoints, type PointsLayer } from "./points";
+import { Rings, type RingsInput } from "./rings";
 
 export type SceneMode = "3d" | "2d";
 
@@ -11,6 +13,9 @@ export type OrbSceneOptions = {
   centers: Float32Array;
   radii: Float32Array;
   plane: Float32Array;
+  /** Promień układu 2D (do pierścieni 2D). */
+  radius2d: number;
+  rings: RingsInput;
   reducedMotion: boolean;
   motion: boolean;
 };
@@ -30,7 +35,7 @@ export const easeOutCubic = (t: number): number => 1 - Math.pow(1 - t, 3);
 
 const AUTO_SPEED = 0.08;
 const PITCH_LIMIT = 1.2;
-const DIST_3D = 3.4;
+const DIST_3D = 4.4;
 const DIST_MIN = 1.6;
 const DIST_MAX = 7;
 
@@ -44,9 +49,14 @@ export class OrbScene {
   readonly camera = new THREE.PerspectiveCamera(45, 1, 0.01, 200);
   readonly points: PointsLayer;
   private readonly dust: ReturnType<typeof createDust>;
+  readonly rings: Rings;
   private readonly rot = new THREE.Matrix3();
+  private readonly userRot = new THREE.Matrix3();
   private yaw = 0.4;
-  private pitch = 0.25;
+  private autoYaw = 0;
+  private radius2d: number;
+  private bubbles2d: { centers: Float32Array; radii: Float32Array } | null = null;
+  private pitch = 0.18;
   private dist = DIST_3D;
   private pan = new THREE.Vector2();
   private dist2d = 2.8;
@@ -90,7 +100,9 @@ export class OrbScene {
 
     this.points = createPoints(graph, opts.sphere, opts.plane, pr);
     this.dust = createDust(graph, opts.centers, opts.radii, pr);
-    this.scene.add(this.dust.object, this.points.object);
+    this.rings = new Rings(opts.rings);
+    this.radius2d = opts.radius2d;
+    this.scene.add(this.dust.object, this.points.object, this.rings.group);
 
     this.resizeObserver = new ResizeObserver(() => this.resize());
     this.resizeObserver.observe(canvas.parentElement ?? canvas);
@@ -149,10 +161,17 @@ export class OrbScene {
       1,
       1500,
       (v) => (u.uIntro.value = easeOutCubic(v)),
-      () => {
-        this.canvas.dataset.state = "ready";
-        this.onReady?.();
-      }
+      () =>
+        this.animate(
+          0,
+          1,
+          600,
+          (v) => this.rings.setAppear(easeOutCubic(v)),
+          () => {
+            this.canvas.dataset.state = "ready";
+            this.onReady?.();
+          }
+        )
     );
   }
 
@@ -257,19 +276,27 @@ export class OrbScene {
     const dt = Math.min(0.1, (now - this.last) / 1000);
     this.last = now;
     this.time += dt;
-    if (this.motion && !this.dragging && this.mode === "3d") this.yaw += AUTO_SPEED * dt;
+    if (this.motion && !this.dragging && this.mode === "3d") this.autoYaw += AUTO_SPEED * dt;
 
+    // `done` może dodać kolejną animację, więc wołamy je dopiero po podmianie listy.
+    const finished: Tween[] = [];
     this.tweens = this.tweens.filter((t) => {
       const k = Math.min(1, (now - t.start) / t.ms);
       t.apply(t.from + (t.to - t.from) * k);
-      if (k >= 1) t.done?.();
+      if (k >= 1) finished.push(t);
       return k < 1;
     });
+    for (const t of finished) t.done?.();
 
-    const rot4 = new THREE.Matrix4().makeRotationFromEuler(
-      new THREE.Euler(this.pitch, this.yaw, 0, "XYZ")
+    this.rot.setFromMatrix4(
+      new THREE.Matrix4().makeRotationFromEuler(
+        new THREE.Euler(this.pitch, this.yaw + this.autoYaw, 0, "XYZ")
+      )
     );
-    this.rot.setFromMatrix4(rot4);
+    this.userRot.setFromMatrix4(
+      new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(this.pitch, this.yaw, 0, "XYZ"))
+    );
+    this.rings.update(dt, this.motion, this.userRot, this.mix, this.radius2d);
     const u = this.points.material.uniforms;
     u.uTime.value = this.time;
     (u.uRot.value as THREE.Matrix3).copy(this.rot);
@@ -289,12 +316,62 @@ export class OrbScene {
     this.renderer.render(this.scene, this.camera);
   }
 
+  /** Ile pikseli ekranu ma jednostka świata w odległości punktu `p` od kamery. */
+  pxPerUnitAt(p: THREE.Vector3): number {
+    const d = Math.max(0.01, this.camera.position.distanceTo(p));
+    return this.size.h / (2 * d * Math.tan((this.camera.fov * Math.PI) / 360));
+  }
+
+  /** Bąble kategorii 2D (Circle) do pickingu; `null` = brak bąbli (Force). */
+  setBubbles2d(b: { centers: Float32Array; radii: Float32Array } | null): void {
+    this.bubbles2d = b;
+  }
+
+  setRadius2d(r: number): void {
+    this.radius2d = r;
+  }
+
+  /** Cele trafienia w bieżącej klatce. W 3D tylna półkula kuli nie jest klikalna. */
+  targets(): PickTargets {
+    const project = (p: THREE.Vector3, out: THREE.Vector3) => this.project(p, out);
+    const v = new THREE.Vector3();
+    const s = new THREE.Vector3();
+    const points: PickTargets["points"] = [];
+    const in3d = this.mix < 0.5;
+    for (let i = 0; i < this.graph.ids.length; i += 1) {
+      this.points.positionOf(i, v);
+      if (in3d && v.z < -0.1) continue;
+      project(v, s);
+      if (s.z > 1) continue;
+      points.push({ x: s.x, y: s.y, i, z: s.z });
+    }
+    const bubbles: PickTargets["bubbles"] = [];
+    if (!in3d && this.bubbles2d) {
+      const { centers, radii } = this.bubbles2d;
+      for (let c = 0; c < radii.length; c += 1) {
+        v.set(centers[c * 3], centers[c * 3 + 1], 0);
+        project(v, s);
+        bubbles.push({ x: s.x, y: s.y, r: radii[c] * this.pxPerUnitAt(v), cluster: c });
+      }
+    }
+    return {
+      points,
+      hexes: this.rings.screenTargets(project, (p) => this.pxPerUnitAt(p)),
+      bubbles,
+    };
+  }
+
+  pickAt(x: number, y: number): PickResult {
+    return pick(this.targets(), x, y);
+  }
+
   dispose(): void {
     cancelAnimationFrame(this.raf);
     this.resizeObserver.disconnect();
     for (const f of this.cleanup) f();
     this.points.dispose();
     this.dust.dispose();
+    this.rings.dispose();
     this.renderer.dispose();
   }
 }

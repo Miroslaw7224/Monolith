@@ -55,6 +55,18 @@ export function KnowledgeMap({ graph, onDisable }: KnowledgeMapProps) {
         centers: sphere.centers,
         radii: sphere.radii,
         plane: flatten(sphere.positions),
+        radius2d: 1,
+        rings: {
+          projects: orb.projects.map((p) => ({
+            id: p.id,
+            label: p.label,
+            work: p.owner === "work",
+            files: p.files.length,
+          })),
+          tools: orb.tools.map((tool) => ({ id: tool.id, label: tool.label })),
+          skillsLabel: `${t("map:orbSkills")} · ${t("map:orbSoon")}`,
+          workLabel: t("map:orbWork"),
+        },
         reducedMotion: reduced,
         motion: true,
       });
@@ -62,7 +74,12 @@ export function KnowledgeMap({ graph, onDisable }: KnowledgeMapProps) {
       setFailed(true);
       return;
     }
+    scene.onHover = (x, y) => {
+      canvas.style.cursor = scene.pickAt(x, y) ? "pointer" : "grab";
+    };
     return () => scene.dispose();
+    // `t` zmienia się tylko przy zmianie języka; wtedy scena i tak powstaje od nowa przez `orb`.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [orb, sphere]);
 
   if (failed) {
