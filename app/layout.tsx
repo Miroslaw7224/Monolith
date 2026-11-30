@@ -17,7 +17,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="pl" suppressHydrationWarning>
+    <html lang="pl" data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
         <meta
           key="coop"
