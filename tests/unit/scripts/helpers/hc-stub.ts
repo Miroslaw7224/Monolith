@@ -10,6 +10,11 @@ export type HcFixtures = {
   get?: Record<string, unknown>;
   /** Ekran z `hc read X [--lines N]`; klucz = adres albo nazwa. `{{NONCE}}` zastępuje ostatni nonce z wywołań `hc send`. */
   read?: Record<string, string>;
+  /**
+   * Ekran zależny od wcześniejszych wywołań: dla `hc read X` wygrywa ostatnia (w kolejności listy) reguła,
+   * której `after` występuje w którymś zarejestrowanym wywołaniu (argv złączone spacjami); bez trafienia zostaje `read[X]`.
+   */
+  readAfter?: Record<string, { after: string; screen: string }[]>;
   /** Błąd `hc run` (stderr + kod 1). Gdy `failRunFor` podane, tylko dla wywołań, których argv go zawiera. */
   failRun?: string;
   failRunFor?: string;
@@ -44,6 +49,15 @@ elif cmd == "get":
 elif cmd == "read":
     pos = [x for x in a[1:] if not x.startswith("--") and not x.isdigit()]
     text = fx.get("read", {}).get(pos[0], "") if pos else ""
+    rules = fx.get("readAfter", {}).get(pos[0], []) if pos else []
+    if rules:
+        try:
+            log = [" ".join(json.loads(l)) for l in open(os.path.join(d, "calls.log"))]
+        except OSError:
+            log = []
+        for r in rules:
+            if any(r["after"] in c for c in log):
+                text = r["screen"]
     if "{{NONCE}}" in text:
         import re
         nonce = ""

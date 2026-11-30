@@ -22,7 +22,7 @@ poniżej się nie zmieniły. Mapa i Kodeks mają już własne widoki (Mapa: `src
 | Szybki inbox                      | JEST          | bc_inbox, InboxPanel.tsx, Inbox/inbox.md, Alt+I (K3, 2026-11-13)                                                                          |
 | Historia commitów (dzień po dniu) | JEST          | CommitHistory.tsx, GET /api/cockpit/commits (K8, 2026-11-13)                                                                              |
 | Rytuał zamknięcia dnia / zaczep   | JEST          | ClosingAnchor.tsx, CloseDayDialog.tsx, Cockpit/closing.yaml (K6, 2026-11-13)                                                              |
-| Przełącznik praca / życie         | POZA ZAKRESEM | decyzja 2026-11-11: etat nie na tym PC, praca i życie się nie mieszają                                                                    |
+| Przełącznik praca / życie         | POZA ZAKRESEM | decyzja 2026-11-11 (etat nie na tym PC); od 2026-11-15 jeden komputer, rozróżnienie niesie owner/type, nie przełącznik                    |
 | Ctrl+K i Alt+1…9                  | JEST          | src/features/cards/ (pasek kart, skróty, paleta); gałąź feat/karty-szkielet; Alt+9 = Kodeks (własny widok)                                |
 
 ## 2. Kalendarz (`src/features/calendar/CalendarView.tsx`)
