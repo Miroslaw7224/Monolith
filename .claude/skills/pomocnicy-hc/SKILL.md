@@ -33,6 +33,10 @@ zlecić zadanie, żeby wróciło krótkie i poprawne, bez drugiej rundy.
 - `ask-helper.sh` dobiera tier sam (`--role review` → deep, reszta → light) i wysyła `/model` tylko, gdy pasek
   pomocnika pokazuje inny model. `--tier none` zostawia model bez zmian.
 - Cursor: zawsze `--tier light`, także przy review (pamięć „Cursor: Composer 2.5 bez fast"; sprawdź pasek panelu).
+- `--tier grok` (tylko cursor) = Grok 4.7 High bez fast, gdy użytkownik prosi o Groka, np. o drugą opinię w dyskusji.
+  W panelu Cursora `/model` przyjmuje tylko podstawowe ID z okna wyboru (`grok-4.7`, `composer-2.5`); warianty
+  z `cursor-agent models` (`grok-4.7-high`) zostawiają otwarte okno wyboru, które połknęłoby zadanie. Skrypt wtedy
+  zamyka je `esc` i kończy kodem 1 bez wysłania zadania; inny model ustawisz przez `CURSOR_GROK=<ID z okna wyboru>`.
 - Ciężkie review można zlecić `agy` z modelem Claude (np. `AGY_DEEP=claude-opus-5-5-medium`): liczy się do limitu
   Google, nie Claude Pro. Stan limitów agy (Argon/Hydrogen) jest w pamięci.
 
@@ -49,7 +53,7 @@ zlecić zadanie, żeby wróciło krótkie i poprawne, bez drugiej rundy.
 ## Wywołanie i kody wyjścia
 
 ```bash
-scripts/ask-helper.sh [--role advice|review|task] [--tier light|deep|none] [--fresh|--keep] [--timeout S] <agy|cursor> "prompt"
+scripts/ask-helper.sh [--role advice|review|task] [--tier light|deep|grok|none] [--fresh|--keep] [--timeout S] <agy|cursor> "prompt"
 ```
 
 - `--role advice` (domyślnie) i `review`: pomocnik tylko czyta i odpowiada. `--role task`: może edytować pliki.

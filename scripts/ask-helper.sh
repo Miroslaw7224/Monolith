@@ -16,9 +16,9 @@
 #   --approve-allowed     zatwierdzaj (jednorazowo, klawisz y) dialogi "Run this command?" WYŁĄCZNIE dla poleceń z listy zgód z CLAUDE.md
 #                         (npx tsc --noEmit, npx vitest run [ścieżki], npm run lint, npm run build; opcjonalnie `cd <Monolith> && ` i ` 2>&1`);
 #                         decyzję podejmuje scripts/approve-check.py; wszystko inne kończy się kodem 2. Log: $STATE_DIR/approvals.log
-#   --tier light|deep|none  model pomocnika: light = tani/szybki (agy: Gemini Flash, cursor: Composer),
-#                         deep = mocniejszy (agy: Gemini Argon, cursor: Auto), none = nie zmieniaj.
-#                         Domyślnie auto: review -> deep, advice/task -> light.
+#   --tier light|deep|grok|none  model pomocnika: light = tani/szybki (agy: Gemini Flash, cursor: Composer),
+#                         deep = mocniejszy (agy: Gemini Argon, cursor: Auto), grok = tylko cursor: Grok 4.7 (High, bez fast),
+#                         none = nie zmieniaj. Domyślnie auto: review -> deep, advice/task -> light.
 #   --collect             nie wysyła promptu: czeka na wynik OSTATNIEGO zadania (nonce z $STATE_DIR/last-<nazwa>.json) i wypisuje go.
 #                         Po kodzie 3 wywołuj --collect ponownie (nigdy nie wysyłaj tego samego zadania drugi raz). Skrypt sam zlicza próby:
 #                         po trzech próbach, przy spokojnym ekranie, wysyła raz zapytanie kontrolne o wynik; potem kod 4 (raport).
@@ -48,6 +48,11 @@ WHO="${1:?Podaj pomocnika: agy lub cursor}"
 if [[ $COLLECT -eq 1 ]]; then PROMPT=""; else PROMPT="${2:?Podaj prompt}"; fi
 case "$WHO" in agy|cursor) ;; *) echo "Pomocnik musi być: agy | cursor" >&2; exit 1 ;; esac
 case "$ROLE" in review|advice|task) ;; *) echo "Rola musi być: review | advice | task" >&2; exit 1 ;; esac
+case "$TIER" in
+  auto|light|deep|none) ;;
+  grok) [[ "$WHO" == "cursor" ]] || { echo "Tier grok jest tylko dla cursora (agy: light | deep | none)." >&2; exit 1; } ;;
+  *) echo "Tier musi być: light | deep | grok | none (podano: $TIER)" >&2; exit 1 ;;
+esac
 
 # Gniazda core nie ustawiamy na sztywno: położenie zależy od XDG_RUNTIME_DIR i zmienia się po restarcie core.
 # hc sam znajduje właściwe (HC_TERMINAL_SOCKET w terminalu hc); HC_SOCKET z otoczenia nadal działa jako nadpisanie.
@@ -57,6 +62,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"; ROOT="$(cd "$SCRIPT_
 command -v hc >/dev/null || { echo "Brak hc w PATH" >&2; exit 1; }
 STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/ask-helper"; mkdir -p "$STATE_DIR"
 START_WAIT="${ASK_HELPER_START_WAIT:-3}"; POLL_SEC="${ASK_HELPER_POLL_SEC:-2}"  # testy skracają czekanie
+UI_WAIT="${ASK_HELPER_UI_WAIT:-3}"  # czas na przerysowanie paska po /model
 
 # --- znajdź terminal pomocnika ---
 if [[ -z "$TARGET" ]]; then
@@ -178,6 +184,9 @@ AGY_LIGHT="${AGY_LIGHT:-gemini-3.8-flash-medium}";   AGY_LIGHT_TAG="${AGY_LIGHT_
 AGY_DEEP="${AGY_DEEP:-gemini-4-argon-medium}";       AGY_DEEP_TAG="${AGY_DEEP_TAG:-Argon}"
 CURSOR_LIGHT="${CURSOR_LIGHT:-composer-2.5}";        CURSOR_LIGHT_TAG="${CURSOR_LIGHT_TAG:-Composer}"
 CURSOR_DEEP="${CURSOR_DEEP:-auto}";                  CURSOR_DEEP_TAG="${CURSOR_DEEP_TAG:-Auto}"
+# /model w panelu Cursora przyjmuje tylko podstawowe ID z okna wyboru (grok-4.7 -> „Grok 4.7 256K High”);
+# warianty z `cursor-agent models` (grok-4.7-medium, grok-4.7[effort=…]) otwierają okno wyboru bez trafień.
+CURSOR_GROK="${CURSOR_GROK:-grok-4.7}";              CURSOR_GROK_TAG="${CURSOR_GROK_TAG:-Grok 4.7}"
 if [[ "$TIER" == "auto" ]]; then [[ "$ROLE" == "review" ]] && TIER=deep || TIER=light; fi
 if [[ "$TIER" != "none" ]]; then
   key="$(tr a-z A-Z <<<"${WHO}_${TIER}")"; model_var="$key"; tag_var="${key}_TAG"
@@ -190,8 +199,18 @@ if [[ "$TIER" != "none" ]]; then
     else
       hc send "$TARGET" "/model $model" >/dev/null
     fi
-    sleep 3
+    sleep "$UI_WAIT"
     echo "[ask-helper] /model $model w $WHO ($TIER)" >&2
+    if [[ "$WHO" == "cursor" ]]; then
+      # nieznane ID zostawia otwarte okno wyboru, które połknęłoby zadanie; zamknij je i nie wysyłaj
+      picker="$(hc read "$TARGET" 2>/dev/null | tail -n 15 || true)"
+      if [[ "$picker" == *"Models matching"* ]]; then
+        hc keys "$TARGET" esc >/dev/null
+        echo "[ask-helper] cursor nie przełączył się na '$model': zostało otwarte okno wyboru modelu (zamknięte esc), zadania nie wysłano." \
+          "/model przyjmuje tylko podstawowe ID z okna wyboru (np. composer-2.5, grok-4.7), nie warianty z 'cursor-agent models'." >&2
+        exit 1
+      fi
+    fi
     hc read "$TARGET" 2>/dev/null | tail -n 6 | grep -q "$tag" \
       || echo "[ask-helper] UWAGA: pasek $WHO nie pokazuje '$tag'; model mógł się nie zmienić" >&2
   fi
