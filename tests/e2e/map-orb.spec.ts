@@ -25,6 +25,24 @@ async function openOrb(page: Page, mock = 1000): Promise<void> {
   });
 }
 
+/** Szuka kursorem punktu-notatki wokół środka płótna (kursor zmienia się na pointer). */
+async function hoverSomeNote(page: Page): Promise<boolean> {
+  const box = await page.locator('[data-testid="orb-canvas"]').boundingBox();
+  if (!box) return false;
+  const cx = box.x + box.width / 2;
+  const cy = box.y + box.height / 2;
+  for (let r = 0; r < 160; r += 6) {
+    for (let a = 0; a < Math.PI * 2; a += Math.PI / 6) {
+      await page.mouse.move(cx + r * Math.cos(a), cy + r * Math.sin(a));
+      const cursor = await page
+        .locator('[data-testid="orb-canvas"]')
+        .evaluate((el) => (el as HTMLElement).style.cursor);
+      if (cursor === "pointer") return true;
+    }
+  }
+  return false;
+}
+
 test.describe("Mapa: nowy widok (Orb)", () => {
   test("kula po intro", async ({ page }) => {
     await openOrb(page);
@@ -33,6 +51,13 @@ test.describe("Mapa: nowy widok (Orb)", () => {
     // Kursor nad heksem projektu na pierścieniu (picking).
     await page.waitForTimeout(1500);
     await page.locator(".orb").screenshot({ path: `${SHOTS}/02-rings.png` });
+  });
+
+  test("hover pokazuje łuki połączeń", async ({ page }) => {
+    await openOrb(page);
+    expect(await hoverSomeNote(page)).toBe(true);
+    await page.waitForTimeout(300);
+    await page.locator(".orb").screenshot({ path: `${SHOTS}/03-effects-hover.png` });
   });
 
   test("kula przy małym vaulcie (pył wypełnia)", async ({ page }) => {

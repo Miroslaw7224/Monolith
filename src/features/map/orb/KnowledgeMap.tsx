@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import type { MapGraphDto } from "@/contexts/bc_map/schemas";
 import { useT } from "@/src/i18n/useT";
-import { LAYOUTS } from "./layouts";
+import { LAYOUTS, type LayoutResult } from "./layouts";
 import { makeMockGraph } from "./mockGraph";
 import { toOrbGraph } from "./model";
 import { OrbScene } from "./scene/OrbScene";
@@ -26,15 +26,18 @@ function mockSize(): number | null {
 }
 
 /** Płaszczyzna zastępcza do czasu układów 2D: rzut kuli na z = 0. */
-function flatten(sphere: Float32Array): Float32Array {
-  const out = sphere.slice();
-  for (let i = 2; i < out.length; i += 3) out[i] = 0;
-  return out;
+function flatten(r: LayoutResult): LayoutResult {
+  const positions = r.positions.slice();
+  for (let i = 2; i < positions.length; i += 3) positions[i] = 0;
+  const centers = r.centers.slice();
+  for (let i = 2; i < centers.length; i += 3) centers[i] = 0;
+  return { positions, centers, radii: r.radii.map(() => 0.2) };
 }
 
 export function KnowledgeMap({ graph, onDisable }: KnowledgeMapProps) {
   const t = useT();
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const labelsRef = useRef<HTMLDivElement>(null);
   const [failed, setFailed] = useState(false);
 
   const dto = useMemo(() => {
@@ -46,16 +49,18 @@ export function KnowledgeMap({ graph, onDisable }: KnowledgeMapProps) {
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    const labelLayer = labelsRef.current;
+    if (!canvas || !labelLayer) return;
     const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
     let scene: OrbScene;
     try {
       scene = new OrbScene(canvas, orb, {
-        sphere: sphere.positions,
-        centers: sphere.centers,
-        radii: sphere.radii,
-        plane: flatten(sphere.positions),
+        sphere,
+        plane: flatten(sphere),
         radius2d: 1,
+        bubbles: false,
+        labelLayer,
+        onLabelClick: (c) => scene.zoomToCluster(c),
         rings: {
           projects: orb.projects.map((p) => ({
             id: p.id,
@@ -75,7 +80,14 @@ export function KnowledgeMap({ graph, onDisable }: KnowledgeMapProps) {
       return;
     }
     scene.onHover = (x, y) => {
-      canvas.style.cursor = scene.pickAt(x, y) ? "pointer" : "grab";
+      const hit = scene.pickAt(x, y);
+      canvas.style.cursor = hit ? "pointer" : "grab";
+      if (hit?.kind === "note") scene.setFocus(hit.index);
+      else if (hit?.kind === "hex" && hit.ring === "projects") scene.setFocusHex(hit.id);
+      else {
+        scene.setFocus(null);
+        scene.setFocusHex(null);
+      }
     };
     return () => scene.dispose();
     // `t` zmienia się tylko przy zmianie języka; wtedy scena i tak powstaje od nowa przez `orb`.
@@ -103,6 +115,7 @@ export function KnowledgeMap({ graph, onDisable }: KnowledgeMapProps) {
         aria-label={t("map:orbSceneAria", { notes: orb.ids.length, clusters: orb.clusters.length })}
         role="img"
       />
+      <div ref={labelsRef} className="orb__labels" />
     </div>
   );
 }

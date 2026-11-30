@@ -36,7 +36,8 @@ void main() {
   vec3 toCam = normalize(cameraPosition - pos);
   float facing = smoothstep(-0.35, 0.45, dot(normalize(p3), toCam));
   float depth = mix(mix(0.28, 1.0, facing), 1.0, uMix);
-  vColor = aColor;
+  // Paleta jest w sRGB, a potok renderowania liniowy (bloom): przeliczenie, żeby kolory nie były wyprane.
+  vColor = pow(aColor, vec3(2.2));
   vAlpha = aDim * depth;
 }
 `;

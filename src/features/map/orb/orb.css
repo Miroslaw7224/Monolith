@@ -19,3 +19,33 @@
 .orb__fallback {
   padding: 24px;
 }
+.orb__labels {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.orb-label {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 2px 8px;
+  border: 1px solid color-mix(in srgb, var(--c) 45%, transparent);
+  border-radius: 999px;
+  background: rgba(7, 8, 12, 0.55);
+  color: var(--c);
+  font:
+    600 11px/1.4 ui-sans-serif,
+    system-ui,
+    sans-serif;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: opacity 0.2s;
+  text-shadow: 0 0 8px color-mix(in srgb, var(--c) 70%, transparent);
+}
+.orb-label:focus-visible {
+  outline: 2px solid var(--c);
+  outline-offset: 2px;
+}
