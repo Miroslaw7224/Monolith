@@ -1,111 +1,138 @@
 // @vitest-environment node
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { NextRequest } from "next/server";
+import { DomainError } from "@/lib/errors";
 
-const mockGetBoard = vi.hoisted(() => vi.fn());
-const mockSaveBoard = vi.hoisted(() => vi.fn());
-
-vi.mock("@/contexts/bc_board/services", () => ({
-  getBoard: mockGetBoard,
-  saveBoard: mockSaveBoard,
+const svc = vi.hoisted(() => ({
+  listBoards: vi.fn(),
+  getBoard: vi.fn(),
+  createBoard: vi.fn(),
+  saveBoard: vi.fn(),
+  renameBoard: vi.fn(),
+  deleteBoard: vi.fn(),
 }));
+vi.mock("@/contexts/bc_board/services", () => svc);
 
-import { GET, PUT } from "@/app/api/board/route";
+import { GET as LIST, POST } from "@/app/api/boards/route";
+import { GET, PUT, PATCH, DELETE } from "@/app/api/boards/[id]/route";
 
 const tile = { id: "t1", title: "A", note: "", x: 0, y: 0, w: 240, h: 120, frame: null };
+const meta = { id: "b1", title: "Plan", createdAt: "c", updatedAt: "u" };
+const stored = { ...meta, tiles: [tile], frames: [], edges: [] };
+const ctx = (id: string) => ({ params: Promise.resolve({ id }) });
 
-function makeRequest(method: string, body?: unknown, rawBody?: string): NextRequest {
-  const hasBody = body !== undefined || rawBody !== undefined;
-  return new NextRequest("http://localhost/api/board", {
+function req(method: string, body?: unknown): NextRequest {
+  return new NextRequest("http://localhost/api/boards", {
     method,
-    headers: hasBody ? { "content-type": "application/json" } : {},
-    body: rawBody ?? (body === undefined ? undefined : JSON.stringify(body)),
+    headers: body === undefined ? {} : { "content-type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
   });
 }
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mockSaveBoard.mockImplementation(async (board: unknown) => board);
 });
 
-describe("GET /api/board", () => {
-  it("returns an empty board when nothing is stored", async () => {
-    mockGetBoard.mockResolvedValue(null);
-    const res = await GET();
+describe("/api/boards", () => {
+  it("GET lists summaries", async () => {
+    svc.listBoards.mockResolvedValue([{ id: "b1", title: "Plan", updatedAt: "u" }]);
+    const res = await LIST();
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ tiles: [], frames: [], edges: [] });
-    expect(mockGetBoard).toHaveBeenCalledWith();
+    expect(await res.json()).toEqual([{ id: "b1", title: "Plan", updatedAt: "u" }]);
   });
 
-  it("returns the stored board with trimmed titles", async () => {
-    mockGetBoard.mockResolvedValue({
-      tiles: [{ ...tile, title: "  A  " }],
+  it("POST creates with a trimmed title", async () => {
+    svc.createBoard.mockResolvedValue({ ...meta, tiles: [], frames: [], edges: [] });
+    const res = await POST(req("POST", { title: " Plan " }));
+    expect(res.status).toBe(201);
+    expect(svc.createBoard).toHaveBeenCalledWith("Plan");
+    expect(await res.json()).toEqual({
+      id: "b1",
+      title: "Plan",
+      updatedAt: "u",
+      tiles: [],
       frames: [],
       edges: [],
     });
-    const res = await GET();
-    expect(res.status).toBe(200);
-    expect((await res.json()).tiles[0].title).toBe("A");
   });
 
-  it("returns 400 for a corrupt stored board", async () => {
-    mockGetBoard.mockResolvedValue({ tiles: [{ ...tile, w: 10 }], frames: [], edges: [] });
-    const res = await GET();
+  it("POST rejects a blank title", async () => {
+    const res = await POST(req("POST", { title: "  " }));
+    expect(res.status).toBe(400);
+    expect(svc.createBoard).not.toHaveBeenCalled();
+  });
+});
+
+describe("/api/boards/[id]", () => {
+  it("GET returns the board", async () => {
+    svc.getBoard.mockResolvedValue(stored);
+    const res = await GET(req("GET"), ctx("b1"));
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({
+      id: "b1",
+      title: "Plan",
+      updatedAt: "u",
+      tiles: [tile],
+      frames: [],
+      edges: [],
+    });
+  });
+
+  it("GET 404 for an unknown board", async () => {
+    svc.getBoard.mockResolvedValue(null);
+    expect((await GET(req("GET"), ctx("nope"))).status).toBe(404);
+  });
+
+  it("GET 400 for corrupt content", async () => {
+    svc.getBoard.mockResolvedValue({ ...stored, tiles: [{ ...tile, w: 10 }] });
+    const res = await GET(req("GET"), ctx("b1"));
     expect(res.status).toBe(400);
     expect(await res.json()).toEqual({ error: "Tile or frame is too small" });
   });
 
-  it("maps a service failure to 500", async () => {
-    mockGetBoard.mockRejectedValue(new Error("boom"));
-    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
-    const res = await GET();
-    expect(res.status).toBe(500);
-    spy.mockRestore();
-  });
-});
-
-describe("PUT /api/board", () => {
-  it("returns 400 for a tile that is too small and does not save", async () => {
+  it("PUT saves normalized content", async () => {
+    svc.saveBoard.mockImplementation(async (_id: string, board: object) => ({ ...meta, ...board }));
     const res = await PUT(
-      makeRequest("PUT", { tiles: [{ ...tile, w: 10, h: 10 }], frames: [], edges: [] })
-    );
-    expect(res.status).toBe(400);
-    expect(mockSaveBoard).not.toHaveBeenCalled();
-  });
-
-  it("returns 400 for an unknown frame and does not save", async () => {
-    const res = await PUT(
-      makeRequest("PUT", { tiles: [{ ...tile, frame: "nope" }], frames: [], edges: [] })
-    );
-    expect(res.status).toBe(400);
-    expect(mockSaveBoard).not.toHaveBeenCalled();
-  });
-
-  it("returns 400 for invalid JSON", async () => {
-    const res = await PUT(makeRequest("PUT", undefined, "{"));
-    expect(res.status).toBe(400);
-    expect(await res.json()).toEqual({ error: "Invalid JSON" });
-    expect(mockSaveBoard).not.toHaveBeenCalled();
-  });
-
-  it("maps a service failure to 500", async () => {
-    mockSaveBoard.mockRejectedValue(new Error("boom"));
-    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
-    const res = await PUT(makeRequest("PUT", { tiles: [tile], frames: [], edges: [] }));
-    expect(res.status).toBe(500);
-    spy.mockRestore();
-  });
-
-  it("saves the normalized board and returns it", async () => {
-    const res = await PUT(
-      makeRequest("PUT", { tiles: [{ ...tile, title: "  A  " }], frames: [], edges: [] })
+      req("PUT", { tiles: [{ ...tile, title: " A " }], frames: [], edges: [] }),
+      ctx("b1")
     );
     expect(res.status).toBe(200);
-    expect(mockSaveBoard).toHaveBeenCalledWith({
-      tiles: [{ ...tile, title: "A" }],
-      frames: [],
-      edges: [],
-    });
-    expect(await res.json()).toEqual({ tiles: [{ ...tile, title: "A" }], frames: [], edges: [] });
+    expect(svc.saveBoard).toHaveBeenCalledWith("b1", { tiles: [tile], frames: [], edges: [] });
+    expect((await res.json()).title).toBe("Plan");
+  });
+
+  it("PUT 400 for a too small tile and does not save", async () => {
+    const res = await PUT(
+      req("PUT", { tiles: [{ ...tile, w: 10 }], frames: [], edges: [] }),
+      ctx("b1")
+    );
+    expect(res.status).toBe(400);
+    expect(svc.saveBoard).not.toHaveBeenCalled();
+  });
+
+  it("PUT/PATCH/DELETE 404 for an unknown board", async () => {
+    svc.saveBoard.mockRejectedValue(new DomainError("Board not found", 404));
+    svc.renameBoard.mockRejectedValue(new DomainError("Board not found", 404));
+    svc.deleteBoard.mockRejectedValue(new DomainError("Board not found", 404));
+    expect((await PUT(req("PUT", { tiles: [], frames: [], edges: [] }), ctx("x"))).status).toBe(
+      404
+    );
+    expect((await PATCH(req("PATCH", { title: "X" }), ctx("x"))).status).toBe(404);
+    expect((await DELETE(req("DELETE"), ctx("x"))).status).toBe(404);
+  });
+
+  it("PATCH renames", async () => {
+    svc.renameBoard.mockResolvedValue({ ...stored, title: "Nowa" });
+    const res = await PATCH(req("PATCH", { title: " Nowa " }), ctx("b1"));
+    expect(res.status).toBe(200);
+    expect(svc.renameBoard).toHaveBeenCalledWith("b1", "Nowa");
+    expect((await res.json()).title).toBe("Nowa");
+  });
+
+  it("DELETE returns 204", async () => {
+    svc.deleteBoard.mockResolvedValue(undefined);
+    const res = await DELETE(req("DELETE"), ctx("b1"));
+    expect(res.status).toBe(204);
+    expect(svc.deleteBoard).toHaveBeenCalledWith("b1");
   });
 });

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { Board } from "./models";
+import type { Board, BoardSummary } from "./models";
 
 // ── wejście (zod) ──────────────────────────────────────────────────────────────
 
@@ -59,6 +59,10 @@ export const BoardBodySchema = z
   });
 
 export type BoardBody = z.infer<typeof BoardBodySchema>;
+
+export const BoardTitleSchema = z.string().trim().min(1).max(100);
+export const CreateBoardBodySchema = z.object({ title: BoardTitleSchema });
+export const RenameBoardBodySchema = CreateBoardBodySchema;
 
 /** Normalizacja zwalidowanego body: przycina tytuły i etykiety kafelków, pustą etykietę usuwa (tytuły ramek przycina sam schemat). */
 export function normalizeBoard(body: BoardBody): Board {
@@ -139,4 +143,15 @@ export function toBoardDto(board: Board): BoardDto {
     frames: board.frames.map((frame) => ({ ...frame })),
     edges: board.edges.map((edge) => ({ ...edge })),
   };
+}
+
+export type BoardSummaryDto = { id: string; title: string; updatedAt: string };
+export type BoardDocDto = BoardDto & BoardSummaryDto;
+
+export function toBoardSummaryDto(summary: BoardSummary): BoardSummaryDto {
+  return { id: summary.id, title: summary.title, updatedAt: summary.updatedAt };
+}
+
+export function toBoardDocDto(meta: BoardSummary, board: Board): BoardDocDto {
+  return { ...toBoardSummaryDto(meta), ...toBoardDto(board) };
 }

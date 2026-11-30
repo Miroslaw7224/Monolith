@@ -163,6 +163,7 @@ function persistDraggedNodes(board: Board, dragged: Node[]): Board | null {
 }
 
 function CanvasInner({
+  boardId,
   board,
   labels,
   dialogOpen,
@@ -171,6 +172,7 @@ function CanvasInner({
   onTileAdded,
   onOpenTile,
 }: {
+  boardId: string;
   board: Board;
   labels: BoardCanvasLabels;
   dialogOpen: boolean;
@@ -189,7 +191,7 @@ function CanvasInner({
     copy: { title: string; lines: string[] };
     resolve: (ok: boolean) => void;
   } | null>(null);
-  const stored = readViewport();
+  const stored = readViewport(boardId);
   const confirmDelete = useCallback(
     (ids: string[]) => {
       const copy = deleteCopy(deletePlan(ids, board));
@@ -320,7 +322,7 @@ function CanvasInner({
           zoomOnDoubleClick={false}
           fitView={!stored}
           defaultViewport={stored ?? { x: 0, y: 0, zoom: 0.75 }}
-          onMoveEnd={(_event, viewport: BoardViewport) => storeViewport(viewport)}
+          onMoveEnd={(_event, viewport: BoardViewport) => storeViewport(boardId, viewport)}
           onBeforeDelete={onBeforeDelete}
           onNodesDelete={(deleted) => {
             const ids = deleteIdsFromNodes(deleted);

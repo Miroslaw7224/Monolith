@@ -855,3 +855,55 @@
   gap: var(--s-2);
   margin-top: var(--s-2);
 }
+
+/* Menu przełączania tablic (nagłówek karty) */
+.plo-switcher {
+  position: relative;
+  display: inline-block;
+}
+.plo-switcher__toggle {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+.plo-switcher__menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 20;
+  min-width: 220px;
+  max-height: 60vh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  padding: 4px;
+  font-size: 14px;
+  font-weight: 400;
+}
+.plo-switcher__item {
+  text-align: left;
+  background: none;
+  border: 0;
+  border-radius: var(--r-sm);
+  padding: 6px 10px;
+  color: inherit;
+  cursor: pointer;
+}
+.plo-switcher__item:hover,
+.plo-switcher__item:focus-visible {
+  background: var(--surface-2);
+}
+.plo-switcher__item--active {
+  font-weight: 700;
+}
+.plo-switcher__item--danger {
+  color: var(--danger);
+}
+.plo-switcher__sep {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 4px 0;
+}

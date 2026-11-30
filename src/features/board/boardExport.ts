@@ -177,8 +177,13 @@ export function boardToHtml(board: Board, labels: BoardExportLabels, exportedAt:
     .join("\n");
 }
 
-export function exportFileName(prefix: string, date: Date): string {
-  return `${prefix}-${localDate(date)}.html`;
+/** Nazwa pliku z tytułu tablicy (litery i cyfry, reszta to `-`); tytuł bez liter i cyfr daje `fallback`. */
+export function exportFileName(title: string, date: Date, fallback: string): string {
+  const slug = title
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, "-")
+    .replace(/^-+|-+$/g, "");
+  return `${slug || fallback}-${localDate(date)}.html`;
 }
 
 /** Pobranie pliku w przeglądarce: Blob + tymczasowy link `download`. */

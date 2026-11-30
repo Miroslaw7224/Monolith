@@ -24,6 +24,7 @@ function keepFocusInDialog(event: KeyboardEvent<HTMLDivElement>) {
 export function FrameNameDialog({
   title,
   initialTitle = "",
+  chip,
   submitLabel,
   cancelLabel,
   onSubmit,
@@ -31,6 +32,8 @@ export function FrameNameDialog({
 }: {
   title: string;
   initialTitle?: string;
+  /** Etykieta w nagłówku okna; domyślnie „Ramka”. */
+  chip?: string;
   submitLabel: string;
   cancelLabel: string;
   onSubmit: (title: string) => void;
@@ -65,7 +68,9 @@ export function FrameNameDialog({
           <h2 id="board-frame-title" className="panel__title plo-panel__title">
             <b>{title}</b>
           </h2>
-          <span className="chip chip--accent plo-chip">{t("planning:boardDialogChipFrame")}</span>
+          <span className="chip chip--accent plo-chip">
+            {chip ?? t("planning:boardDialogChipFrame")}
+          </span>
         </div>
 
         <label className="plo-field">
