@@ -11,8 +11,22 @@ const clusters = [
   { id: "skille", label: "Skille", group: "skills" as const, size: 0, soon: true },
 ];
 const nodes = [
-  { id: "Knowledge/a", label: "Alfa", cluster: "knowledge:tools", links: 5 },
-  { id: "Knowledge/b", label: "Beta", cluster: "knowledge:tools", links: 1 },
+  {
+    id: "Knowledge/a",
+    label: "Alfa",
+    cluster: "knowledge:tools",
+    links: 5,
+    categories: [],
+    words: 0,
+  },
+  {
+    id: "Knowledge/b",
+    label: "Beta",
+    cluster: "knowledge:tools",
+    links: 1,
+    categories: [],
+    words: 0,
+  },
 ];
 const edges = [{ from: "Knowledge/a", to: "Knowledge/b", weight: 2, type: "link" as const }];
 const base = { clusters, nodes, edges };

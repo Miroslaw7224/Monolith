@@ -16,7 +16,23 @@ export type MapCluster = {
 };
 
 /** Notatka = punkt na globusie. `id` to ścieżka względem Vault bez `.md`. */
-export type MapNode = { id: string; label: string; cluster: string; links: number };
+export type MapNode = {
+  id: string;
+  label: string;
+  cluster: string;
+  links: number;
+  /** Wszystkie kategorie notatki Wiedzy (pierwsza wyznacza skupisko); poza Wiedzą []. */
+  categories: string[];
+  type?: string;
+  /** Liczba słów treści (rozmiar punktu w nowej mapie). */
+  words: number;
+};
+
+/** Ulubiony zasób jako heks pierścienia Narzędzia (O7); `url` tylko http(s). */
+export type MapTool = { id: string; label: string; url: string };
+
+/** Fragment notatki dla panelu nowej mapy; plik projektu etatowego nie oddaje treści. */
+export type MapNotePreview = { id: string; excerpt: string | null; hidden?: "work" };
 
 /** `link`: notatka–notatka (para nieskierowana, `from` < `to`); `project`: notatka Wiedzy → id projektu. */
 export type MapEdge = { from: string; to: string; weight: number; type: "link" | "project" };
@@ -34,6 +50,7 @@ export type MapGraph = {
   edges: MapEdge[];
   clusterEdges: MapClusterEdge[];
   tiles: MapTiles;
+  tools: MapTool[];
   warnings: string[];
 };
 
@@ -64,6 +81,12 @@ export type RawNote = {
   projects: string[];
   /** Cele wikilinków z treści, z duplikatami. */
   links: string[];
+  /** Tylko Wiedza: wszystkie kategorie (małe litery), pierwsza = `category`; poza Wiedzą []. */
+  categories: string[];
+  /** Pole `type:` z frontmattera. */
+  type?: string;
+  /** Liczba słów treści bez frontmattera. */
+  words: number;
 };
 
 /** Surowe dane z vaulta, przed złożeniem grafu. */

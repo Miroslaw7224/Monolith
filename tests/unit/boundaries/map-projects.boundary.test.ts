@@ -64,8 +64,8 @@ describe("granica map ↔ projects", () => {
     });
   });
 
-  it("graf ma skupiska projektów z nazwą i owner z rejestru, bez ostrzeżeń", () => {
-    const graph = getGraph();
+  it("graf ma skupiska projektów z nazwą i owner z rejestru, bez ostrzeżeń", async () => {
+    const graph = await getGraph();
     expect(graph.clusters.filter((c) => c.group === "projects")).toEqual([
       {
         id: "alfa",

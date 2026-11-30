@@ -12,6 +12,7 @@ const graph: MapGraphDto = {
     dependencies: 12,
     blockers: null,
   },
+  tools: [],
   warnings: [],
 };
 

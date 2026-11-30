@@ -75,99 +75,12 @@
   }
 }
 
-.map-canvas {
-  position: relative;
-  height: max(420px, calc(100dvh - var(--map-above)));
-  min-height: 420px;
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: var(--r-lg);
-  overflow: hidden;
-}
-.map-canvas__el {
-  display: block;
-  width: 100%;
-  height: 100%;
-  cursor: grab;
-  touch-action: none;
-}
-.map-globe {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  outline: none;
-}
-.map-globe:focus-visible {
-  box-shadow: inset 0 0 0 2px var(--accent);
-  border-radius: var(--r-lg);
-}
-.map-zoom {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.map-zoom button {
-  padding: 4px 10px;
-  background: var(--surface-2);
-  color: var(--text);
-  border: 1px solid var(--line);
-  border-radius: var(--r-md);
-  font-size: 12px;
-  cursor: pointer;
-}
-.map-zoom button:focus-visible {
-  border-color: var(--accent);
-  outline: none;
-}
-.map-zoom span {
-  min-width: 40px;
-  color: var(--muted);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  text-align: right;
-}
-.map-caption {
-  position: absolute;
-  left: 12px;
-  bottom: 12px;
-  padding: 4px 10px;
-  background: var(--surface-2);
-  border: 1px solid var(--line);
-  border-radius: var(--r-md);
-  font-family: var(--font-mono);
-  font-size: 12px;
-}
-
-.map-legend,
 .map-nodelist,
 .map-warnings,
 .map-agents {
   margin: 12px 0 0;
   padding: 0;
   list-style: none;
-}
-.map-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 16px;
-  color: var(--muted);
-  font-size: 12px;
-}
-.map-legend-line {
-  display: inline-block;
-  width: 24px;
-  height: 0;
-  margin-right: 8px;
-  border-top: 3px solid var(--muted);
-  vertical-align: middle;
-}
-.map-legend-note {
-  margin: 8px 0 0;
-  color: var(--muted);
-  font-size: 12px;
 }
 .map-nodelist {
   display: flex;
@@ -291,10 +204,4 @@
 .map-warnings {
   color: var(--warn);
   font-size: 12px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .map-canvas__el {
-    cursor: default;
-  }
 }

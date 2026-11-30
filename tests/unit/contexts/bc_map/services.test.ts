@@ -23,6 +23,8 @@ const note = (path: string, o: Partial<RawNote> = {}): RawNote => ({
   title: path.split("/").pop() ?? path,
   projects: [],
   links: [],
+  categories: [],
+  words: 0,
   ...o,
 });
 

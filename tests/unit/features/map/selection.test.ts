@@ -6,6 +6,8 @@ const nodes = ["a", "b", "c", "d"].map((id) => ({
   label: id.toUpperCase(),
   cluster: "k",
   links: 0,
+  categories: [],
+  words: 0,
 }));
 
 describe("noteNeighbors", () => {
@@ -25,9 +27,9 @@ describe("noteNeighbors", () => {
 
 describe("selectionHighlight", () => {
   const hn = [
-    { id: "a", label: "A", cluster: "k", links: 0 },
-    { id: "b", label: "B", cluster: "k", links: 0 },
-    { id: "c", label: "C", cluster: "z", links: 0 },
+    { id: "a", label: "A", cluster: "k", links: 0, categories: [], words: 0 },
+    { id: "b", label: "B", cluster: "k", links: 0, categories: [], words: 0 },
+    { id: "c", label: "C", cluster: "z", links: 0, categories: [], words: 0 },
   ];
   const he = [
     { from: "b", to: "c", weight: 1, type: "link" as const },

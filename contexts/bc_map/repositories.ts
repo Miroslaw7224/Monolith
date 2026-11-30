@@ -39,16 +39,28 @@ export function extractWikiLinks(text: string): string[] {
   return out;
 }
 
-/** Pierwsza kategoria notatki (małe litery, trim); lista albo tekst rozdzielony przecinkami. */
-export function primaryCategory(meta: Frontmatter): string | undefined {
+/** Wszystkie kategorie notatki (małe litery, trim, bez pustych); lista albo tekst rozdzielony przecinkami. */
+export function parseCategories(meta: Frontmatter): string[] {
   const value = meta.categories;
   const items = Array.isArray(value) ? value : typeof value === "string" ? value.split(",") : [];
-  for (const item of items) {
-    if (typeof item !== "string") continue;
-    const cat = item.trim().toLowerCase();
-    if (cat !== "") return cat;
-  }
-  return undefined;
+  return items
+    .filter((x): x is string => typeof x === "string")
+    .map((x) => x.trim().toLowerCase())
+    .filter((x) => x !== "");
+}
+
+/** Pierwsza kategoria notatki (małe litery, trim); lista albo tekst rozdzielony przecinkami. */
+export function primaryCategory(meta: Frontmatter): string | undefined {
+  return parseCategories(meta)[0];
+}
+
+function noteType(meta: Frontmatter): string | undefined {
+  const v = meta.type;
+  return typeof v === "string" && v.trim() !== "" ? v.trim() : undefined;
+}
+
+function wordCount(text: string): number {
+  return text.split(/\s+/).filter(Boolean).length;
 }
 
 const AREAS = [
@@ -59,6 +71,35 @@ const AREAS = [
 
 /** Pliki robocze projektu (bezpośrednio w `Projects/<id>/`), niepotrzebne w grafie. */
 const PROJECT_WORK_FILES: readonly string[] = ["tasks.md", "devlog.md", "changelog.md"];
+
+/** Czy plik (ścieżka względem obszaru podzielona na segmenty, z `.md`) należy do mapy. */
+function isMapNoteFile(area: (typeof AREAS)[number]["area"], segments: string[]): boolean {
+  const file = segments[segments.length - 1];
+  if (file.startsWith("_") || segments.includes("attachments")) return false;
+  if (area === "project" && segments.length < 3) return false;
+  if (area === "project" && segments.length === 3 && PROJECT_WORK_FILES.includes(file)) {
+    return false;
+  }
+  return true;
+}
+
+/** Ścieżki (bez `.md`) wszystkich notatek mapy; sam listing, bez czytania plików. Biała lista dla `/api/map/note`. */
+export function listMapNotePaths(): Set<string> {
+  const out = new Set<string>();
+  for (const { dir, area } of AREAS) {
+    for (const rel of listVaultFilesRecursive(dir)) {
+      if (isMapNoteFile(area, rel.split("/"))) out.add(rel.replace(/\.md$/, ""));
+    }
+  }
+  return out;
+}
+
+/** Treść notatki `id` (bez `.md`, bez frontmattera); `null`, gdy pliku nie ma. Woła się tylko z `id` z białej listy. */
+export function readNoteBody(id: string): string | null {
+  const read = readVaultFile(`${id}.md`);
+  if (read === null) return null;
+  return parseFrontmatter(read.text)?.body ?? read.text;
+}
 
 function noteTitle(meta: Frontmatter, fallback: string): string {
   for (const key of ["name", "title"]) {
@@ -85,25 +126,26 @@ export function readMapSources(): MapSources {
     for (const rel of listVaultFilesRecursive(dir)) {
       const segments = rel.split("/");
       const file = segments[segments.length - 1];
-      if (file.startsWith("_") || segments.includes("attachments")) continue;
-      if (area === "project" && segments.length < 3) continue;
-      if (area === "project" && segments.length === 3 && PROJECT_WORK_FILES.includes(file)) {
-        continue;
-      }
+      if (!isMapNoteFile(area, segments)) continue;
       try {
         const read = readVaultFile(rel);
         if (read === null) continue;
         const parsed = parseFrontmatter(read.text);
         const meta = parsed?.meta ?? {};
         const path = rel.replace(/\.md$/, "");
+        const body = parsed ? parsed.body : read.text;
+        const type = noteType(meta);
         notes.push({
           path,
           area,
           ...(area === "project" ? { projectId: segments[1] } : {}),
           title: noteTitle(meta, file.replace(/\.md$/, "")),
           ...(area === "knowledge" ? { category: primaryCategory(meta) } : {}),
+          categories: area === "knowledge" ? parseCategories(meta) : [],
+          ...(type !== undefined ? { type } : {}),
+          words: wordCount(body),
           projects: area === "knowledge" ? parseNoteProjects(meta) : [],
-          links: extractWikiLinks(parsed ? parsed.body : read.text),
+          links: extractWikiLinks(body),
         });
       } catch {
         warnings.push(`Nie można odczytać notatki ${rel}`);
