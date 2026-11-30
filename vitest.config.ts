@@ -7,8 +7,9 @@ export default defineConfig({
       "@": path.resolve(import.meta.dirname, "."),
     },
   },
-  // tsconfig ma `jsx: "preserve"` (wymaga tego Next), a Vite 8 (oxc) bierze to z tsconfig
-  // i zostawia JSX w testach bez przekształcenia. Testy potrzebują zwykłego runtime'u React.
+  // Vite 8 (oxc) bierze ustawienie JSX z tsconfig, a to ustawienie zmienia Next (Next 14: `preserve`,
+  // przy którym JSX w testach zostawał nieprzekształcony; Next 16: `react-jsx`). Testy przypinają
+  // zwykły runtime React niezależnie od tego, co Next wpisze do tsconfig.
   oxc: {
     jsx: { runtime: "automatic" },
   },
