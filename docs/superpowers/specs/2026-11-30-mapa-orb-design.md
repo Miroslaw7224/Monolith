@@ -206,3 +206,11 @@ wynik niemiarodajny). 60 FPS (§9) sprawdzam ręcznie w zwykłej przeglądarce n
 8. Morfologia 2D ↔ 3D, reduced motion, prawdziwe dane jako domyślne źródło.
 
 Po każdym etapie: zrzut Playwrightem i ocena względem wizji („kula z klastrów, a nie hairball?”), poprawki przed kolejnym.
+
+## 11. Uzupełnienie (2026-11-30, po pierwszym przeglądzie użytkownika)
+
+- **Układ Rings (2D)**, trzeci obok Circle i Force (`layouts/radial.ts`): kategoria = sektor kątowy o szerokości
+  ∝ liczba^0,6, notatki w łukach od pustego rdzenia na zewnątrz (kolejność podobieństwa jak w płacie kuli), więc sektory
+  mają różne długości. Kropki ostre z cienkim halo (miękka poświata z 3D plus bloom je rozmywały).
+- **Poświata kuli** przygaszona i neutralna (`#9aa0b4`, alfa 0,14, fresnel ^7): niebiesko-fioletowa bryła dominowała
+  nad punktami.

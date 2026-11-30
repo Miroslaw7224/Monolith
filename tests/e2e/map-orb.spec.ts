@@ -132,6 +132,15 @@ test.describe("Mapa: nowy widok (Orb)", () => {
     );
   });
 
+  test("2D rings: sektory kategorii z łukami kropek", async ({ page }) => {
+    await openOrb(page);
+    await page.getByRole("button", { name: "2D Map" }).click();
+    await page.waitForTimeout(1400);
+    await page.getByRole("button", { name: "Rings" }).click();
+    await page.waitForTimeout(1500);
+    await page.locator(".orb").screenshot({ path: `${SHOTS}/09-rings.png` });
+  });
+
   test("pomiar klatek (tylko log)", async ({ page }) => {
     await openOrb(page);
     const fps = await page.evaluate(

@@ -71,7 +71,7 @@ export function KnowledgeMap({ graph, apiFetch, onOpenProject, onDisable }: Know
   const dto = useMemo(() => (mock === null ? graph : makeMockGraph(mock, 1)), [graph, mock]);
   const orb = useMemo(() => toOrbGraph(dto), [dto]);
   const layouts = useMemo(
-    () => ({ sphere: LAYOUTS.sphere(orb), circle: LAYOUTS.circle(orb) }),
+    () => ({ sphere: LAYOUTS.sphere(orb), circle: LAYOUTS.circle(orb), rings: LAYOUTS.rings(orb) }),
     [orb]
   );
   const searchItems = useMemo(
@@ -259,6 +259,10 @@ export function KnowledgeMap({ graph, apiFetch, onOpenProject, onDisable }: Know
           layout2dRef.current = l;
           if (l === "circle") {
             sceneRef.current?.setLayout2d(layouts.circle, 1, true);
+            return;
+          }
+          if (l === "rings") {
+            sceneRef.current?.setLayout2d(layouts.rings, 1, false, false);
             return;
           }
           // Force liczy się raz na graf, przy pierwszym wyborze (worker).

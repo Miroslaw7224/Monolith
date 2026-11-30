@@ -7,6 +7,7 @@ export const map = {
   orbMode2d: "2D Map",
   orbCircle: "Circle",
   orbForce: "Force",
+  orbRings: "Rings",
   orbMotion: "Motion",
   orbProjects: "Projects",
   orbSkills: "Skills",

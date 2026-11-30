@@ -15,7 +15,8 @@ attribute vec3 aColor;
 attribute float aSize;
 attribute float aDim;
 attribute float aPulse;
-attribute float aRadius2d;
+attribute float aR2From;
+attribute float aR2To;
 uniform float uIntro;
 uniform float uTween;
 uniform float uMix;
@@ -23,10 +24,12 @@ uniform float uTime;
 uniform float uPixelRatio;
 uniform float uPointScale;
 uniform float uViewportH;
+uniform float uDisk;
 uniform mat3 uRot;
 varying vec3 vColor;
 varying float vAlpha;
 varying float vMix;
+varying float vDisk;
 void main() {
   vec3 p3 = uRot * mix(aStart, aSphere, uIntro);
   vec3 p2 = mix(aFrom2d, aTo2d, uTween);
@@ -36,7 +39,11 @@ void main() {
   float pulse = 1.0 + aPulse * 0.7 * (0.5 + 0.5 * sin(uTime * 6.0));
   float size3 = aSize * uPointScale * uPixelRatio / -mv.z;
   // 2D: średnica bąbla notatki w pikselach (promień z circle packingu).
-  float size2 = 2.0 * aRadius2d * projectionMatrix[1][1] * 0.5 * uViewportH * uPixelRatio / -mv.z;
+  float r2 = mix(aR2From, aR2To, uTween);
+  float size2 = 2.0 * r2 * projectionMatrix[1][1] * 0.5 * uViewportH * uPixelRatio / -mv.z;
+  // Kropka świecąca (Rings) potrzebuje zapasu na poświatę.
+  size2 *= mix(1.7, 1.0, uDisk);
+  vDisk = uDisk;
   gl_PointSize = mix(size3, max(size2, 2.0 * uPixelRatio), uMix) * pulse;
   vMix = uMix;
   // Tylna strona kuli ciemniejsza (głębia), w 2D wszystko jednakowo.
@@ -53,6 +60,7 @@ const FRAGMENT = /* glsl */ `
 varying vec3 vColor;
 varying float vAlpha;
 varying float vMix;
+varying float vDisk;
 void main() {
   vec2 c = gl_PointCoord - 0.5;
   float d = length(c) * 2.0;
@@ -61,8 +69,15 @@ void main() {
   float core = exp(-d * d * 5.0);
   float glow = core + smoothstep(1.0, 0.6, d) * 0.25;
   float disk = smoothstep(1.0, 0.9, d) * (0.35 + 0.5 * smoothstep(0.55, 0.95, d));
-  float a = mix(glow, disk, vMix) * vAlpha;
-  vec3 col = mix(vColor * (0.55 + 0.9 * core), vColor * 0.9, vMix);
+  // 2D: bąbel (Circle, Force) albo ostra kropka z cienkim halo (Rings), zależnie od uDisk.
+  // Ostra krawędź jest celowa: miękka poświata z 3D plus bloom rozmywały Rings.
+  float dotCore = smoothstep(0.6, 0.52, d);
+  float dotHalo = smoothstep(1.0, 0.6, d) * 0.18;
+  float dotA = dotCore + dotHalo;
+  float flat2 = mix(dotA, disk, vDisk);
+  float a = mix(glow, flat2, vMix) * vAlpha;
+  vec3 dotCol = vColor * mix(0.5, 1.0, dotCore);
+  vec3 col = mix(vColor * (0.55 + 0.9 * core), mix(dotCol, vColor * 0.9, vDisk), vMix);
   gl_FragColor = vec4(col, a);
 }
 `;
@@ -74,8 +89,8 @@ export type PointsLayer = {
   setDim(dim: Float32Array): void;
   /** 1 = węzeł pulsuje (trafienie wyszukiwania). */
   setPulse(pulse: Float32Array): void;
-  /** Nowy układ 2D: obecny cel staje się startem tweenu. */
-  setTarget2d(next: Float32Array): void;
+  /** Nowy układ 2D (pozycje i promienie kropek): obecny stan staje się startem tweenu. */
+  setTarget2d(next: Float32Array, nextRadii: Float32Array): void;
   /** Bieżąca pozycja węzła `i` (jak w shaderze), do pickingu i łuków. */
   positionOf(i: number, out: THREE.Vector3): THREE.Vector3;
   dispose(): void;
@@ -118,7 +133,10 @@ export function createPoints(
   geo.setAttribute("aSize", new THREE.BufferAttribute(g.size, 1));
   geo.setAttribute("aDim", new THREE.BufferAttribute(dim, 1));
   geo.setAttribute("aPulse", new THREE.BufferAttribute(pulse, 1));
-  geo.setAttribute("aRadius2d", new THREE.BufferAttribute(radii2d, 1));
+  const r2From = radii2d.slice();
+  const r2To = radii2d.slice();
+  geo.setAttribute("aR2From", new THREE.BufferAttribute(r2From, 1));
+  geo.setAttribute("aR2To", new THREE.BufferAttribute(r2To, 1));
   geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 10);
 
   const material = new THREE.ShaderMaterial({
@@ -135,6 +153,7 @@ export function createPoints(
       uPixelRatio: { value: pixelRatio },
       uPointScale: { value: 14 },
       uViewportH: { value: 800 },
+      uDisk: { value: 1 },
       uRot: { value: new THREE.Matrix3() },
     },
   });
@@ -156,12 +175,16 @@ export function createPoints(
       pulse.set(values);
       attr("aPulse").needsUpdate = true;
     },
-    setTarget2d(next) {
+    setTarget2d(next, nextRadii) {
       const t = material.uniforms.uTween.value as number;
       for (let k = 0; k < from2d.length; k += 1) from2d[k] = from2d[k] + (to2d[k] - from2d[k]) * t;
+      for (let k = 0; k < r2From.length; k += 1) r2From[k] = r2From[k] + (r2To[k] - r2From[k]) * t;
       to2d.set(next);
+      r2To.set(nextRadii);
       attr("aFrom2d").needsUpdate = true;
       attr("aTo2d").needsUpdate = true;
+      attr("aR2From").needsUpdate = true;
+      attr("aR2To").needsUpdate = true;
       material.uniforms.uTween.value = 0;
     },
     positionOf(i, out) {

@@ -254,7 +254,7 @@ export class OrbScene {
   }
 
   /** Nowy układ 2D z animowanym przejściem 600 ms (O12). */
-  setLayout2d(layout: LayoutResult, radius2d: number, bubbles: boolean): void {
+  setLayout2d(layout: LayoutResult, radius2d: number, bubbles: boolean, disk = true): void {
     const u = this.points.material.uniforms;
     const t = u.uTween.value as number;
     for (let k = 0; k < this.centers2From.length; k += 1) {
@@ -265,7 +265,12 @@ export class OrbScene {
     }
     this.centers2To = layout.centers.slice();
     this.radii2To = layout.radii.slice();
-    this.points.setTarget2d(layout.positions);
+    this.points.setTarget2d(
+      layout.positions,
+      layout.nodeRadii ?? new Float32Array(this.graph.ids.length).fill(0.01)
+    );
+    const d0 = u.uDisk.value as number;
+    const d1 = disk ? 1 : 0;
     this.bubblesFrom = this.bubblesFrom + (this.bubblesTo - this.bubblesFrom) * t;
     this.bubblesTo = bubbles ? 1 : 0;
     this.bubbles = bubbles;
@@ -273,6 +278,7 @@ export class OrbScene {
     this.animate("tween2d", 0, 1, 600, (v) => {
       const e = easeInOutCubic(v);
       u.uTween.value = e;
+      u.uDisk.value = d0 + (d1 - d0) * e;
       this.radius2d = r0 + (radius2d - r0) * e;
     });
   }

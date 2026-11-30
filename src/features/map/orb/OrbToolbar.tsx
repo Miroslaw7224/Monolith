@@ -4,7 +4,7 @@ import React from "react";
 import { useT } from "@/src/i18n/useT";
 import type { SceneMode } from "./scene/OrbScene";
 
-export type Layout2d = "circle" | "force";
+export type Layout2d = "circle" | "force" | "rings";
 
 export type OrbToolbarProps = {
   mode: SceneMode;
@@ -59,6 +59,14 @@ export function OrbToolbar(p: OrbToolbarProps) {
             onClick={() => p.onLayout2d("force")}
           >
             {t("map:orbForce")}
+          </button>
+          <button
+            type="button"
+            className={seg(p.layout2d === "rings")}
+            aria-pressed={p.layout2d === "rings"}
+            onClick={() => p.onLayout2d("rings")}
+          >
+            {t("map:orbRings")}
           </button>
         </div>
       ) : null}
