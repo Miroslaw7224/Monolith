@@ -8,7 +8,14 @@ const clusters = [
   { id: "p2", label: "P2", group: "projects" as const, size: 1, projectId: "p2" },
   { id: "ai-2030", label: "AI-2030", group: "ai2030" as const, size: 2 },
 ];
-const note = (id: string, cluster: string) => ({ id, label: id, cluster, links: 0 });
+const note = (id: string, cluster: string) => ({
+  id,
+  label: id,
+  cluster,
+  links: 0,
+  categories: [],
+  words: 0,
+});
 const nodes = [
   note("n1", "knowledge:a"),
   note("n2", "knowledge:a"),

@@ -3,8 +3,11 @@ import type { Agent, MapGraph } from "@/contexts/bc_map/models";
 import {
   MapAgentsDtoSchema,
   MapGraphDtoSchema,
+  MapNoteDtoSchema,
+  MapNoteQuerySchema,
   toAgentsDto,
   toGraphDto,
+  toNoteDto,
 } from "@/contexts/bc_map/schemas";
 
 const graph: MapGraph = {
@@ -19,10 +22,20 @@ const graph: MapGraph = {
     },
     { id: "skille", label: "Skille", group: "skills", size: 0, soon: true },
   ],
-  nodes: [{ id: "Projects/nexus/nexus", label: "NEXUS", cluster: "nexus", links: 2 }],
+  nodes: [
+    {
+      id: "Projects/nexus/nexus",
+      label: "NEXUS",
+      cluster: "nexus",
+      links: 2,
+      categories: [],
+      words: 10,
+    },
+  ],
   edges: [{ from: "Knowledge/a", to: "nexus", weight: 1, type: "project" }],
   clusterEdges: [{ from: "knowledge:tools", to: "nexus", weight: 3 }],
   tiles: { neurons: { total: 1, knowledge: 0, ai2030: 0, projects: 1 }, dependencies: 1 },
+  tools: [{ id: "r1", label: "Supabase", url: "https://supabase.com/" }],
   warnings: ["w"],
 };
 
@@ -56,5 +69,34 @@ describe("toAgentsDto", () => {
     const dto = toAgentsDto({ available: true, agents: [leaky] });
     expect(JSON.stringify(dto)).not.toContain("secret");
     expect(MapAgentsDtoSchema.safeParse(dto).success).toBe(true);
+  });
+});
+
+describe("nowa mapa: pola węzła, narzędzia, podgląd notatki", () => {
+  it("toGraphDto kopiuje categories, words, type tylko gdy jest, i tools", () => {
+    const dto = toGraphDto({
+      ...graph,
+      nodes: [
+        { ...graph.nodes[0], categories: ["a", "b"], type: "tool" },
+        { ...graph.nodes[0], id: "x" },
+      ],
+    });
+    expect(dto.nodes[0]).toMatchObject({ categories: ["a", "b"], type: "tool", words: 10 });
+    expect(dto.nodes[1]).not.toHaveProperty("type");
+    expect(dto.tools).toEqual([{ id: "r1", label: "Supabase", url: "https://supabase.com/" }]);
+    expect(MapGraphDtoSchema.safeParse(dto).success).toBe(true);
+  });
+
+  it("MapNoteQuerySchema: id niepusty po trim, ≤ 300 znaków", () => {
+    expect(MapNoteQuerySchema.safeParse({ id: "Knowledge/a" }).success).toBe(true);
+    expect(MapNoteQuerySchema.safeParse({ id: "  " }).success).toBe(false);
+    expect(MapNoteQuerySchema.safeParse({ id: "x".repeat(301) }).success).toBe(false);
+  });
+
+  it("toNoteDto: hidden tylko gdy jest", () => {
+    expect(toNoteDto({ id: "a", excerpt: "t" })).toEqual({ id: "a", excerpt: "t" });
+    const hidden = toNoteDto({ id: "b", excerpt: null, hidden: "work" });
+    expect(hidden).toEqual({ id: "b", excerpt: null, hidden: "work" });
+    expect(MapNoteDtoSchema.safeParse(hidden).success).toBe(true);
   });
 });

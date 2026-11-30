@@ -1,6 +1,8 @@
 import os from "node:os";
 import path from "node:path";
 import { isWorkProject, listProjects } from "@/contexts/bc_projects/services";
+import { decodeHtmlEntities, getResources, hostTitle } from "@/contexts/bc_resources/services";
+import { NotFoundError } from "@/lib/errors";
 import type { HerdrTerminal } from "@/lib/herdr/hc-ls";
 import {
   AI2030_CLUSTER_ID,
@@ -16,11 +18,13 @@ import {
   type MapEdge,
   type MapGraph,
   type MapNode,
+  type MapNotePreview,
   type MapSources,
+  type MapTool,
   type ProjectRef,
   type RawNote,
 } from "./models";
-import { readMapSources, readTerminals } from "./repositories";
+import { listMapNotePaths, readMapSources, readNoteBody, readTerminals } from "./repositories";
 
 const cmp = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 const SEP = "\u0000";
@@ -152,7 +156,11 @@ export function aggregateEdges(
 }
 
 /** Czysta funkcja: składa skupiska, węzły-notatki, krawędzie, krawędzie zagregowane i kafle. */
-export function composeGraph(projects: ProjectRef[], sources: MapSources): MapGraph {
+export function composeGraph(
+  projects: ProjectRef[],
+  sources: MapSources,
+  tools: MapTool[] = []
+): MapGraph {
   const warnings = [...sources.warnings];
   const known = new Set(projects.map((p) => p.id));
   const { clusters, noteCluster, unknownProjects } = buildClusters(projects, sources.notes);
@@ -232,6 +240,9 @@ export function composeGraph(projects: ProjectRef[], sources: MapSources): MapGr
         label: n.title,
         cluster: noteCluster.get(n.path) ?? "",
         links: links.get(n.path) ?? 0,
+        categories: [...n.categories],
+        ...(n.type !== undefined ? { type: n.type } : {}),
+        words: n.words,
       })
     )
     .sort((a, b) => cmp(a.id, b.id));
@@ -254,6 +265,7 @@ export function composeGraph(projects: ProjectRef[], sources: MapSources): MapGr
       },
       dependencies: total,
     },
+    tools: tools.map((t) => ({ ...t })),
     warnings,
   };
 }
@@ -333,10 +345,91 @@ function projectRefs(): { refs: ProjectRef[]; warnings: string[] } {
   };
 }
 
-export function getGraph(): MapGraph {
+export async function getGraph(): Promise<MapGraph> {
   const { refs, warnings } = projectRefs();
-  const graph = composeGraph(refs, readMapSources());
-  return { ...graph, warnings: [...warnings, ...graph.warnings] };
+  const tools = await favoriteTools();
+  const graph = composeGraph(refs, readMapSources(), tools.tools);
+  return { ...graph, warnings: [...warnings, ...tools.warnings, ...graph.warnings] };
+}
+
+/** Adres narzędzia tylko `http:` / `https:` (O7); inne protokoły (np. `javascript:`) → `null`. */
+export function safeToolUrl(url: string): string | null {
+  try {
+    const u = new URL(url);
+    return u.protocol === "http:" || u.protocol === "https:" ? u.href : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Krótka etykieta heksu: tytuł zasobu do pierwszego separatora („ | ”, „: ”, „ – ”, „ - ”), inaczej host. */
+export function shortToolLabel(title: string, url: string): string {
+  const head = decodeHtmlEntities(title)
+    .split(/\s[|–-]\s|:\s/)[0]
+    .trim();
+  return head !== "" ? head : hostTitle(url);
+}
+
+async function favoriteTools(): Promise<{ tools: MapTool[]; warnings: string[] }> {
+  let resources;
+  try {
+    resources = await getResources();
+  } catch {
+    return {
+      tools: [],
+      warnings: ["Mapa: nie udało się odczytać zasobów (pierścień Narzędzia pusty)"],
+    };
+  }
+  const tools: MapTool[] = [];
+  const warnings: string[] = [];
+  for (const r of resources) {
+    if (!r.isFavorite) continue;
+    const url = safeToolUrl(r.url);
+    if (url === null) {
+      warnings.push(`Mapa: zasób „${r.id}” ma adres inny niż http(s) (pominięty)`);
+      continue;
+    }
+    tools.push({ id: r.id, label: shortToolLabel(r.title, r.url), url });
+  }
+  return { tools, warnings };
+}
+
+const EXCERPT_MAX = 400;
+
+/** Fragment notatki do panelu (§4): bez nagłówków, kodu i znaczników Markdown, ≤ 400 znaków + „…”. */
+export function toExcerpt(body: string): string {
+  const text = body
+    .replace(/```[\s\S]*?```/g, " ")
+    .split("\n")
+    .filter((line) => !/^\s*#{1,6}\s/.test(line))
+    .join("\n")
+    .replace(/\[\[([^\]|]+)\|([^\]]+)\]\]/g, "$2")
+    .replace(/\[\[([^\]]+)\]\]/g, (_m, target: string) => target.split("#")[0])
+    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/[*_`>]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (text.length <= EXCERPT_MAX) return text;
+  const cut = text.slice(0, EXCERPT_MAX);
+  const space = cut.lastIndexOf(" ");
+  return `${(space > 0 ? cut.slice(0, space) : cut).trimEnd()}…`;
+}
+
+/**
+ * Fragment notatki `id` dla panelu nowej mapy. `id` musi być na białej liście notatek mapy (inaczej `NotFoundError`);
+ * pliki projektów etatowych (`owner: work`) nie oddają treści.
+ */
+export function getNotePreview(id: string): MapNotePreview {
+  if (!listMapNotePaths().has(id)) throw new NotFoundError(`Nie ma takiej notatki na mapie: ${id}`);
+  const segments = id.split("/");
+  if (segments[0] === "Projects") {
+    const project = listProjects().projects.find((p) => p.id === segments[1]);
+    if (project !== undefined && isWorkProject(project))
+      return { id, excerpt: null, hidden: "work" };
+  }
+  const body = readNoteBody(id);
+  if (body === null) throw new NotFoundError(`Nie ma takiej notatki na mapie: ${id}`);
+  return { id, excerpt: toExcerpt(body) };
 }
 
 export function getAgents(): { available: boolean; agents: Agent[] } {

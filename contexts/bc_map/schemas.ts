@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { Agent, MapGraph } from "./models";
+import type { Agent, MapGraph, MapNotePreview } from "./models";
 
 const count = z.number().int().nonnegative();
 
@@ -18,6 +18,15 @@ export const MapNodeDtoSchema = z.object({
   label: z.string(),
   cluster: z.string(),
   links: count,
+  categories: z.array(z.string()),
+  type: z.string().optional(),
+  words: count,
+});
+
+export const MapToolDtoSchema = z.object({
+  id: z.string(),
+  label: z.string(),
+  url: z.string(),
 });
 
 export const MapEdgeDtoSchema = z.object({
@@ -44,7 +53,17 @@ export const MapGraphDtoSchema = z.object({
     /** D12: brak danych o blokerach. */
     blockers: z.null(),
   }),
+  tools: z.array(MapToolDtoSchema),
   warnings: z.array(z.string()),
+});
+
+/** `GET /api/map/note?id=`: id notatki mapy (ścieżka względem Vault bez `.md`). */
+export const MapNoteQuerySchema = z.object({ id: z.string().trim().min(1).max(300) });
+
+export const MapNoteDtoSchema = z.object({
+  id: z.string(),
+  excerpt: z.string().nullable(),
+  hidden: z.literal("work").optional(),
 });
 
 export const AgentDtoSchema = z.object({
@@ -66,6 +85,8 @@ export type MapNodeDto = z.infer<typeof MapNodeDtoSchema>;
 export type MapEdgeDto = z.infer<typeof MapEdgeDtoSchema>;
 export type MapClusterEdgeDto = z.infer<typeof MapClusterEdgeDtoSchema>;
 export type MapGraphDto = z.infer<typeof MapGraphDtoSchema>;
+export type MapToolDto = z.infer<typeof MapToolDtoSchema>;
+export type MapNoteDto = z.infer<typeof MapNoteDtoSchema>;
 export type AgentDto = z.infer<typeof AgentDtoSchema>;
 export type MapAgentsDto = z.infer<typeof MapAgentsDtoSchema>;
 
@@ -85,6 +106,9 @@ export function toGraphDto(graph: MapGraph): MapGraphDto {
       label: n.label,
       cluster: n.cluster,
       links: n.links,
+      categories: [...n.categories],
+      ...(n.type !== undefined ? { type: n.type } : {}),
+      words: n.words,
     })),
     edges: graph.edges.map((e) => ({ from: e.from, to: e.to, weight: e.weight, type: e.type })),
     clusterEdges: graph.clusterEdges.map((e) => ({ from: e.from, to: e.to, weight: e.weight })),
@@ -93,8 +117,13 @@ export function toGraphDto(graph: MapGraph): MapGraphDto {
       dependencies: graph.tiles.dependencies,
       blockers: null,
     },
+    tools: graph.tools.map((t) => ({ id: t.id, label: t.label, url: t.url })),
     warnings: [...graph.warnings],
   };
+}
+
+export function toNoteDto(p: MapNotePreview): MapNoteDto {
+  return { id: p.id, excerpt: p.excerpt, ...(p.hidden !== undefined ? { hidden: p.hidden } : {}) };
 }
 
 /** Jawne kopiowanie pól: żadne dodatkowe pole (np. `cwd`) nie przejdzie do odpowiedzi. */
