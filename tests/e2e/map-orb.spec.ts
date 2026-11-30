@@ -11,7 +11,6 @@ async function openOrb(page: Page, mock = 1000): Promise<void> {
   page.on("console", (msg) => {
     if (msg.type() === "error") console.log(`[orb] console: ${msg.text()}`);
   });
-  await page.addInitScript(() => window.localStorage.setItem("monolith.map.orb", "1"));
   await page.setViewportSize({ width: 1600, height: 1000 });
   await page.goto(`/dashboard?mapMock=${mock}`);
   await expect(page).toHaveURL(/\/dashboard/, { timeout: 20000 });

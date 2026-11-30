@@ -214,3 +214,10 @@ Po każdym etapie: zrzut Playwrightem i ocena względem wizji („kula z klastr�
   mają różne długości. Kropki ostre z cienkim halo (miękka poświata z 3D plus bloom je rozmywały).
 - **Poświata kuli** przygaszona i neutralna (`#9aa0b4`, alfa 0,14, fresnel ^7): niebiesko-fioletowa bryła dominowała
   nad punktami.
+
+## 12. Wyłączenie starej mapy (2026-11-30)
+
+Po akceptacji wyglądu i ręcznym pomiarze (ok. 240 FPS na danych i na `?mapMock=5000`, monitor 240 Hz) stara mapa
+została usunięta na tej samej gałęzi zamiast osobnym PR: `Globe` z modułami pomocniczymi i testami, przełącznik
+„Nowa mapa (beta)” z flagą `monolith.map.orb`, klucze tłumaczeń i style tylko starej mapy. Mapa three.js jest jedynym
+widokiem karty. Pola DTO używane wcześniej tylko przez `Globe` (`edges`, `clusterEdges`) zostają bez zmian.

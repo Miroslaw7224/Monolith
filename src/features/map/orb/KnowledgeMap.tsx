@@ -23,7 +23,6 @@ export type KnowledgeMapProps = {
   graph: MapGraphDto;
   apiFetch: ApiFetch;
   onOpenProject: (id: string) => void;
-  onDisable: () => void;
 };
 
 const MOTION_KEY = "monolith.map.motion";
@@ -50,7 +49,7 @@ function initialMotion(): boolean {
   return !prefersReducedMotion();
 }
 
-export function KnowledgeMap({ graph, apiFetch, onOpenProject, onDisable }: KnowledgeMapProps) {
+export function KnowledgeMap({ graph, apiFetch, onOpenProject }: KnowledgeMapProps) {
   const t = useT();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const labelsRef = useRef<HTMLDivElement>(null);
@@ -228,9 +227,6 @@ export function KnowledgeMap({ graph, apiFetch, onOpenProject, onDisable }: Know
     return (
       <div className="orb orb__fallback" role="alert">
         <p>{t("map:orbNoWebgl")}</p>
-        <button type="button" onClick={onDisable}>
-          {t("map:orbBackToOld")}
-        </button>
       </div>
     );
   }

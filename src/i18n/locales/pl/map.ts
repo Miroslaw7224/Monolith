@@ -1,7 +1,5 @@
 export const map = {
-  orbToggle: "Nowa mapa (beta)",
   orbNoWebgl: "Nowa mapa wymaga WebGL, a ta przeglądarka go nie udostępnia.",
-  orbBackToOld: "Wróć do starej mapy",
   orbToolbarAria: "Sterowanie mapą",
   orbMode3d: "3D Orb",
   orbMode2d: "2D Map",
@@ -49,19 +47,10 @@ export const map = {
   mapSoon: "wkrótce",
   mapClusterSoon: "{{label}} (wkrótce)",
   mapClusterListCount: "{{label}}, {{count}} notatek",
-  mapCaptionSoon: "{{label}}: wkrótce",
-  mapCaptionNotes: "{{label}}: {{count}} notatek",
-  mapGlobeSummaryAria:
-    "Globus sieci NEXUS: {{clusters}} skupisk, {{notes}} notatek, {{edges}} połączeń",
-  mapGlobeAria:
-    "Globus sieci NEXUS. Klawisze: plus i minus zmieniają powiększenie, zero dopasowuje do okna.",
-  mapLegendAria: "Legenda kolorów połączeń",
-  mapLegendNote:
-    "Najechanie lub klik na punkt albo skupisko podświetla jego połączenia. Skille: wkrótce, bez powiązań.",
   mapWarningsAria: "Ostrzeżenia",
   mapNodeListAria: "Skupiska sieci NEXUS",
   mapSelectionAria: "Zaznaczenie",
-  mapSelectClusterOrNode: "Wybierz skupisko lub punkt na globusie.",
+  mapSelectClusterOrNode: "Wybierz skupisko z listy pod mapą.",
   mapContinentSoon: "Kontynent wkrótce: bez notatek i powiązań.",
   mapClusterNoteCount: "{{count}} notatek",
   mapNoteCluster: "Skupisko: {{label}}",
@@ -73,24 +62,5 @@ export const map = {
   mapBlockersTitle: "Radar blokad",
   mapBlockersEmpty:
     "Blokery pojawią się, gdy pliki bugs.md dostaną pole blokera. Do tego czasu radar jest pusty.",
-  mapZoomGroupAria: "Powiększenie",
-  mapZoomInAria: "Przybliż",
-  mapZoomInTitle: "Przybliż (+)",
-  mapZoomOutAria: "Oddal",
-  mapZoomOutTitle: "Oddal (−)",
-  mapFitAria: "Dopasuj do okna",
-  mapFitTitle: "Dopasuj do okna (0)",
-  mapFitButton: "Dopasuj",
   mapInvalidResponse: "Nieprawidłowa odpowiedź {{path}}",
-  edge: {
-    kkSame: "Wiedza ↔ Wiedza, ta sama kategoria",
-    kkCross: "Wiedza ↔ Wiedza, różne kategorie",
-    kp: "Wiedza ↔ notatka projektu",
-    kField: "Wiedza → projekt (pole projects)",
-    ppSame: "w obrębie jednego projektu",
-    ppCross: "między projektami",
-    ka: "Wiedza ↔ AI-2030",
-    pa: "Projekt ↔ AI-2030",
-    aa: "w obrębie AI-2030",
-  },
 };
