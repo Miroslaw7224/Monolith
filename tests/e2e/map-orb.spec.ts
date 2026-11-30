@@ -112,6 +112,26 @@ test.describe("Mapa: nowy widok (Orb)", () => {
     await page.locator(".orb").screenshot({ path: `${SHOTS}/06b-isolate.png` });
   });
 
+  test("morfologia 3D → 2D: punkty przelatują z kuli na płaszczyznę", async ({ page }) => {
+    await openOrb(page);
+    await page.getByRole("button", { name: "2D Map" }).click();
+    await page.waitForTimeout(550);
+    await page.locator(".orb").screenshot({ path: `${SHOTS}/08-morph-mid.png` });
+    await page.waitForTimeout(1200);
+    await page.getByRole("button", { name: "3D Orb" }).click();
+    await page.waitForTimeout(1500);
+    await page.locator(".orb").screenshot({ path: `${SHOTS}/08-morph-back.png` });
+  });
+
+  test("ograniczony ruch: od razu gotowe, Ruch wyłączony", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await openOrb(page);
+    await expect(page.getByRole("button", { name: "Ruch" })).toHaveAttribute(
+      "aria-pressed",
+      "false"
+    );
+  });
+
   test("pomiar klatek (tylko log)", async ({ page }) => {
     await openOrb(page);
     const fps = await page.evaluate(

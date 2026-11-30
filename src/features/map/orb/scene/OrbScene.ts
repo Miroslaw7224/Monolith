@@ -44,6 +44,7 @@ export const easeOutCubic = (t: number): number => 1 - Math.pow(1 - t, 3);
 
 const AUTO_SPEED = 0.08;
 const PITCH_LIMIT = 1.2;
+const FLY_PITCH = 0.6;
 const DIST_3D = 4.4;
 const DIST_MIN = 1.6;
 const DIST_MAX = 7;
@@ -334,7 +335,8 @@ export class OrbScene {
   private rotateToFront(p: THREE.Vector3, dist: number): void {
     const yawTotal = Math.atan2(-p.x, p.z);
     const zr = Math.hypot(p.x, p.z);
-    const pitch = Math.max(-PITCH_LIMIT, Math.min(PITCH_LIMIT, Math.atan2(p.y, zr)));
+    // Przelot nie przechyla kuli mocniej niż ±0,6 rad: pierścienie zostają czytelne, punkt i tak jest z przodu.
+    const pitch = Math.max(-FLY_PITCH, Math.min(FLY_PITCH, Math.atan2(p.y, zr)));
     const y0 = this.yaw;
     const y1 = nearestAngle(this.yaw + this.autoYaw, yawTotal) - this.autoYaw;
     const p0 = this.pitch;

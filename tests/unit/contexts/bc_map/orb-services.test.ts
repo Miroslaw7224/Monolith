@@ -57,6 +57,11 @@ describe("shortToolLabel", () => {
       "DigitalOcean"
     );
   });
+  it("tytuł dłuższy niż 22 znaki → host (heks ma mało miejsca)", () => {
+    expect(shortToolLabel("The AI workspace that works for you.", "https://www.notion.com/")).toBe(
+      "notion.com"
+    );
+  });
   it("pusty tytuł → host", () => {
     expect(shortToolLabel("", "https://www.supabase.com/x")).toBe("supabase.com");
   });

@@ -362,12 +362,17 @@ export function safeToolUrl(url: string): string | null {
   }
 }
 
-/** Krótka etykieta heksu: tytuł zasobu do pierwszego separatora („ | ”, „: ”, „ – ”, „ - ”), inaczej host. */
+const TOOL_LABEL_MAX = 22;
+
+/**
+ * Krótka etykieta heksu: tytuł zasobu do pierwszego separatora („ | ”, „: ”, „ – ”, „ - ”); pusty albo dłuższy niż
+ * 22 znaki (tytuł strony zamiast nazwy) → host.
+ */
 export function shortToolLabel(title: string, url: string): string {
   const head = decodeHtmlEntities(title)
     .split(/\s[|–-]\s|:\s/)[0]
     .trim();
-  return head !== "" ? head : hostTitle(url);
+  return head !== "" && head.length <= TOOL_LABEL_MAX ? head : hostTitle(url);
 }
 
 async function favoriteTools(): Promise<{ tools: MapTool[]; warnings: string[] }> {

@@ -164,12 +164,14 @@
 .orb-legend {
   position: absolute;
   left: 12px;
-  bottom: 12px;
+  top: 64px;
   z-index: 2;
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  max-width: 60%;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  max-height: calc(100% - 80px);
+  overflow: auto;
   margin: 0;
   padding: 0;
   list-style: none;
