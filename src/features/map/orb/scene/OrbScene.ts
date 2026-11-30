@@ -5,6 +5,7 @@ import { BACKGROUND } from "../palette";
 import { pick, type PickResult, type PickTargets } from "../picking";
 import { Arcs, type ArcTarget } from "./arcs";
 import { createAtmosphere } from "./atmosphere";
+import { createBubbles } from "./bubbles";
 import { createDust } from "./dust";
 import { ClusterLabels } from "./labels";
 import { createPoints, type PointsLayer } from "./points";
@@ -69,6 +70,9 @@ export class OrbScene {
   private readonly stars = createStarfield();
   private readonly atmosphere = createAtmosphere();
   private readonly arcs = new Arcs();
+  private readonly bubbleLayer: ReturnType<typeof createBubbles>;
+  private bubblesFrom = 0;
+  private bubblesTo = 0;
   private readonly labels: ClusterLabels;
   private post: ReturnType<typeof createPost> | null = null;
   private readonly rot = new THREE.Matrix3();
@@ -139,13 +143,22 @@ export class OrbScene {
     this.radius2d = opts.radius2d;
     this.bubbles = opts.bubbles;
 
-    this.points = createPoints(graph, opts.sphere.positions, opts.plane.positions, pr);
+    this.bubblesFrom = this.bubblesTo = opts.bubbles ? 1 : 0;
+    this.points = createPoints(
+      graph,
+      opts.sphere.positions,
+      opts.plane.positions,
+      opts.plane.nodeRadii ?? new Float32Array(graph.ids.length).fill(0.01),
+      pr
+    );
+    this.bubbleLayer = createBubbles(graph);
     this.dust = createDust(graph, opts.sphere.centers, opts.sphere.radii, pr);
     this.rings = new Rings(opts.rings);
     this.labels = new ClusterLabels(opts.labelLayer, graph, opts.onLabelClick);
     this.scene.add(
       this.stars.object,
       this.atmosphere.object,
+      this.bubbleLayer.object,
       this.dust.object,
       this.points.object,
       this.arcs.object,
@@ -239,6 +252,8 @@ export class OrbScene {
     this.centers2To = layout.centers.slice();
     this.radii2To = layout.radii.slice();
     this.points.setTarget2d(layout.positions);
+    this.bubblesFrom = this.bubblesFrom + (this.bubblesTo - this.bubblesFrom) * t;
+    this.bubblesTo = bubbles ? 1 : 0;
     this.bubbles = bubbles;
     const r0 = this.radius2d;
     this.animate(0, 1, 600, (v) => {
@@ -310,7 +325,7 @@ export class OrbScene {
       const d0 = this.dist;
       this.animate(0, 1, 600, (v) => (this.dist = d0 + (DIST_3D - d0) * easeInOutCubic(v)));
     } else {
-      const fitR = this.radius2d * 1.55;
+      const fitR = this.radius2d * 1.72;
       const aspect = Math.min(1, this.camera.aspect);
       this.panTo(0, 0, fitR / (HALF_FOV_TAN * aspect));
     }
@@ -397,6 +412,7 @@ export class OrbScene {
     const h = Math.max(1, parent.clientHeight);
     this.renderer.setSize(w, h, false);
     this.post?.setSize(w, h);
+    this.points.material.uniforms.uViewportH.value = h;
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
   }
@@ -556,6 +572,11 @@ export class OrbScene {
       this.radii2Now[k] = this.radii2From[k] + (this.radii2To[k] - this.radii2From[k]) * tw;
     }
 
+    this.bubbleLayer.update(
+      this.centers2Now,
+      this.radii2Now,
+      mix * (this.bubblesFrom + (this.bubblesTo - this.bubblesFrom) * tw)
+    );
     this.rings.update(dt, this.motion, this.userRot, mix, this.radius2d);
     this.updateCamera();
     this.updateArcs();
@@ -585,6 +606,7 @@ export class OrbScene {
     this.stars.dispose();
     this.atmosphere.dispose();
     this.arcs.dispose();
+    this.bubbleLayer.dispose();
     this.labels.dispose();
     this.post?.dispose();
     this.renderer.dispose();

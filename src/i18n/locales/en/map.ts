@@ -2,6 +2,7 @@ export const map = {
   orbToggle: "New map (beta)",
   orbNoWebgl: "The new map needs WebGL, which this browser does not provide.",
   orbBackToOld: "Back to the old map",
+  orbToolbarAria: "Map controls",
   orbMode3d: "3D Orb",
   orbMode2d: "2D Map",
   orbCircle: "Circle",

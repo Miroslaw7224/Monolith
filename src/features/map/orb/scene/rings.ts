@@ -266,7 +266,7 @@ export class Rings {
           .multiplyScalar(grow)
           .applyMatrix4(tilt)
           .applyMatrix4(rot4);
-        p2.set(0, -r2, 0);
+        p2.set(r2 * Math.cos(-Math.PI / 3), r2 * Math.sin(-Math.PI / 3), 0);
         this.skillsLabel.position.copy(p3).lerp(p2, mix);
         this.skillsLabel.scale.set(0.9, 0.9 / 8, 1);
         this.skillsLabel.material.opacity = 0.8 * a;

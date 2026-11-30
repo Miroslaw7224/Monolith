@@ -3,10 +3,11 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import type { MapGraphDto } from "@/contexts/bc_map/schemas";
 import { useT } from "@/src/i18n/useT";
-import { LAYOUTS, type LayoutResult } from "./layouts";
+import { LAYOUTS } from "./layouts";
 import { makeMockGraph } from "./mockGraph";
 import { toOrbGraph } from "./model";
-import { OrbScene } from "./scene/OrbScene";
+import { OrbToolbar, type Layout2d } from "./OrbToolbar";
+import { OrbScene, type SceneMode } from "./scene/OrbScene";
 import "./orb.css";
 
 type ApiFetch = (url: string, options?: RequestInit) => Promise<Response>;
@@ -25,27 +26,25 @@ function mockSize(): number | null {
   return Number.isInteger(n) && n >= 1 && n <= 5000 ? n : null;
 }
 
-/** Płaszczyzna zastępcza do czasu układów 2D: rzut kuli na z = 0. */
-function flatten(r: LayoutResult): LayoutResult {
-  const positions = r.positions.slice();
-  for (let i = 2; i < positions.length; i += 3) positions[i] = 0;
-  const centers = r.centers.slice();
-  for (let i = 2; i < centers.length; i += 3) centers[i] = 0;
-  return { positions, centers, radii: r.radii.map(() => 0.2) };
-}
-
 export function KnowledgeMap({ graph, onDisable }: KnowledgeMapProps) {
   const t = useT();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const labelsRef = useRef<HTMLDivElement>(null);
+  const sceneRef = useRef<OrbScene | null>(null);
   const [failed, setFailed] = useState(false);
+  const [mode, setMode] = useState<SceneMode>("3d");
+  const [layout2d, setLayout2d] = useState<Layout2d>("circle");
+  const [motion, setMotion] = useState(true);
 
   const dto = useMemo(() => {
     const n = mockSize();
     return n === null ? graph : makeMockGraph(n, 1);
   }, [graph]);
   const orb = useMemo(() => toOrbGraph(dto), [dto]);
-  const sphere = useMemo(() => LAYOUTS.sphere(orb), [orb]);
+  const layouts = useMemo(
+    () => ({ sphere: LAYOUTS.sphere(orb), circle: LAYOUTS.circle(orb) }),
+    [orb]
+  );
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -55,10 +54,10 @@ export function KnowledgeMap({ graph, onDisable }: KnowledgeMapProps) {
     let scene: OrbScene;
     try {
       scene = new OrbScene(canvas, orb, {
-        sphere,
-        plane: flatten(sphere),
+        sphere: layouts.sphere,
+        plane: layouts.circle,
         radius2d: 1,
-        bubbles: false,
+        bubbles: true,
         labelLayer,
         onLabelClick: (c) => scene.zoomToCluster(c),
         rings: {
@@ -79,6 +78,7 @@ export function KnowledgeMap({ graph, onDisable }: KnowledgeMapProps) {
       setFailed(true);
       return;
     }
+    sceneRef.current = scene;
     scene.onHover = (x, y) => {
       const hit = scene.pickAt(x, y);
       canvas.style.cursor = hit ? "pointer" : "grab";
@@ -89,10 +89,13 @@ export function KnowledgeMap({ graph, onDisable }: KnowledgeMapProps) {
         scene.setFocusHex(null);
       }
     };
-    return () => scene.dispose();
+    return () => {
+      sceneRef.current = null;
+      scene.dispose();
+    };
     // `t` zmienia się tylko przy zmianie języka; wtedy scena i tak powstaje od nowa przez `orb`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [orb, sphere]);
+  }, [orb, layouts]);
 
   if (failed) {
     return (
@@ -106,7 +109,7 @@ export function KnowledgeMap({ graph, onDisable }: KnowledgeMapProps) {
   }
 
   return (
-    <div className="orb">
+    <div className="orb" data-mode={mode}>
       <canvas
         ref={canvasRef}
         className="orb__canvas"
@@ -116,6 +119,24 @@ export function KnowledgeMap({ graph, onDisable }: KnowledgeMapProps) {
         role="img"
       />
       <div ref={labelsRef} className="orb__labels" />
+      <OrbToolbar
+        mode={mode}
+        layout2d={layout2d}
+        motion={motion}
+        onMode={(m) => {
+          setMode(m);
+          sceneRef.current?.setMode(m);
+        }}
+        onLayout2d={(l) => {
+          setLayout2d(l);
+          if (l === "circle") sceneRef.current?.setLayout2d(layouts.circle, 1, true);
+        }}
+        onMotion={(on) => {
+          setMotion(on);
+          sceneRef.current?.setMotion(on);
+        }}
+        onFit={() => sceneRef.current?.fit()}
+      />
     </div>
   );
 }

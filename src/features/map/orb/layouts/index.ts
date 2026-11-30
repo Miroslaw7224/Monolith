@@ -1,9 +1,11 @@
+import { pack2dLayout } from "./pack2d";
 import { sphereLayout } from "./sphere";
 import type { Layout } from "./types";
 
 /** Rejestr układów: kolejny (np. Rings, Hex) to nowa funkcja `Layout` i wpis tutaj. */
 export const LAYOUTS = {
   sphere: sphereLayout,
+  circle: pack2dLayout,
 } satisfies Record<string, Layout>;
 
 export type LayoutName = keyof typeof LAYOUTS;

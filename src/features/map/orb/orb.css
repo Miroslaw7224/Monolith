@@ -49,3 +49,60 @@
   outline: 2px solid var(--c);
   outline-offset: 2px;
 }
+.orb-toolbar {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  right: 12px;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+.orb-toolbar > * {
+  pointer-events: auto;
+}
+.orb-seg {
+  display: inline-flex;
+  padding: 3px;
+  border: 1px solid rgba(143, 179, 255, 0.25);
+  border-radius: 999px;
+  background: rgba(10, 13, 22, 0.72);
+  backdrop-filter: blur(6px);
+}
+.orb-seg__btn,
+.orb-chip {
+  padding: 5px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #aab4d6;
+  font:
+    600 12px ui-sans-serif,
+    system-ui,
+    sans-serif;
+  cursor: pointer;
+}
+.orb-seg__btn.is-active {
+  background: rgba(143, 179, 255, 0.2);
+  color: #eef2ff;
+}
+.orb-chip {
+  border: 1px solid rgba(143, 179, 255, 0.25);
+  background: rgba(10, 13, 22, 0.72);
+}
+.orb-chip.is-active {
+  color: #eef2ff;
+  border-color: rgba(143, 179, 255, 0.6);
+}
+.orb-chip:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.orb-seg__btn:focus-visible,
+.orb-chip:focus-visible {
+  outline: 2px solid #8fb3ff;
+  outline-offset: 2px;
+}

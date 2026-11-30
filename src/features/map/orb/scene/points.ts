@@ -15,15 +15,18 @@ attribute vec3 aColor;
 attribute float aSize;
 attribute float aDim;
 attribute float aPulse;
+attribute float aRadius2d;
 uniform float uIntro;
 uniform float uTween;
 uniform float uMix;
 uniform float uTime;
 uniform float uPixelRatio;
 uniform float uPointScale;
+uniform float uViewportH;
 uniform mat3 uRot;
 varying vec3 vColor;
 varying float vAlpha;
+varying float vMix;
 void main() {
   vec3 p3 = uRot * mix(aStart, aSphere, uIntro);
   vec3 p2 = mix(aFrom2d, aTo2d, uTween);
@@ -31,7 +34,11 @@ void main() {
   vec4 mv = modelViewMatrix * vec4(pos, 1.0);
   gl_Position = projectionMatrix * mv;
   float pulse = 1.0 + aPulse * 0.7 * (0.5 + 0.5 * sin(uTime * 6.0));
-  gl_PointSize = aSize * uPointScale * uPixelRatio * pulse / -mv.z;
+  float size3 = aSize * uPointScale * uPixelRatio / -mv.z;
+  // 2D: średnica bąbla notatki w pikselach (promień z circle packingu).
+  float size2 = 2.0 * aRadius2d * projectionMatrix[1][1] * 0.5 * uViewportH * uPixelRatio / -mv.z;
+  gl_PointSize = mix(size3, max(size2, 2.0 * uPixelRatio), uMix) * pulse;
+  vMix = uMix;
   // Tylna strona kuli ciemniejsza (głębia), w 2D wszystko jednakowo.
   vec3 toCam = normalize(cameraPosition - pos);
   float facing = smoothstep(-0.35, 0.45, dot(normalize(p3), toCam));
@@ -45,14 +52,18 @@ void main() {
 const FRAGMENT = /* glsl */ `
 varying vec3 vColor;
 varying float vAlpha;
+varying float vMix;
 void main() {
   vec2 c = gl_PointCoord - 0.5;
   float d = length(c) * 2.0;
   if (d > 1.0) discard;
+  // 3D: świecący punkt; 2D: bąbel z jaśniejszym brzegiem.
   float core = exp(-d * d * 5.0);
-  float ring = smoothstep(1.0, 0.6, d) * 0.25;
-  float a = (core + ring) * vAlpha;
-  gl_FragColor = vec4(vColor * (0.55 + 0.9 * core), a);
+  float glow = core + smoothstep(1.0, 0.6, d) * 0.25;
+  float disk = smoothstep(1.0, 0.9, d) * (0.35 + 0.5 * smoothstep(0.55, 0.95, d));
+  float a = mix(glow, disk, vMix) * vAlpha;
+  vec3 col = mix(vColor * (0.55 + 0.9 * core), vColor * 0.9, vMix);
+  gl_FragColor = vec4(col, a);
 }
 `;
 
@@ -88,6 +99,7 @@ export function createPoints(
   g: OrbGraph,
   sphere: Float32Array,
   plane: Float32Array,
+  radii2d: Float32Array,
   pixelRatio: number
 ): PointsLayer {
   const n = g.ids.length;
@@ -106,6 +118,7 @@ export function createPoints(
   geo.setAttribute("aSize", new THREE.BufferAttribute(g.size, 1));
   geo.setAttribute("aDim", new THREE.BufferAttribute(dim, 1));
   geo.setAttribute("aPulse", new THREE.BufferAttribute(pulse, 1));
+  geo.setAttribute("aRadius2d", new THREE.BufferAttribute(radii2d, 1));
   geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 10);
 
   const material = new THREE.ShaderMaterial({
@@ -121,6 +134,7 @@ export function createPoints(
       uTime: { value: 0 },
       uPixelRatio: { value: pixelRatio },
       uPointScale: { value: 14 },
+      uViewportH: { value: 800 },
       uRot: { value: new THREE.Matrix3() },
     },
   });

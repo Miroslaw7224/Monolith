@@ -6,6 +6,8 @@ export type LayoutResult = {
   centers: Float32Array;
   /** 3D: promień kątowy czapy (rad); 2D: promień bąbla. */
   radii: Float32Array;
+  /** 2D: promień bąbla notatki (Circle liczy, Force przejmuje). */
+  nodeRadii?: Float32Array;
 };
 
 /** Układ to czysta funkcja: nowy układ = nowa funkcja + wpis w `layouts/index.ts`. */

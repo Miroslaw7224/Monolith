@@ -66,6 +66,13 @@ test.describe("Mapa: nowy widok (Orb)", () => {
     await page.locator(".orb").screenshot({ path: `${SHOTS}/01b-orb-small.png` });
   });
 
+  test("2D circle packing", async ({ page }) => {
+    await openOrb(page);
+    await page.getByRole("button", { name: "2D Map" }).click();
+    await page.waitForTimeout(1600);
+    await page.locator(".orb").screenshot({ path: `${SHOTS}/04-circle.png` });
+  });
+
   test("pomiar klatek (tylko log)", async ({ page }) => {
     await openOrb(page);
     const fps = await page.evaluate(
