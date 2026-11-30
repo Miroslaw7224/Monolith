@@ -1,5 +1,6 @@
 import os from "node:os";
 import path from "node:path";
+import { listArsenal } from "@/contexts/bc_arsenal/services";
 import { isWorkProject, listProjects } from "@/contexts/bc_projects/services";
 import { decodeHtmlEntities, getResources, hostTitle } from "@/contexts/bc_resources/services";
 import { NotFoundError } from "@/lib/errors";
@@ -9,8 +10,10 @@ import {
   MAX_CLUSTER_EDGES,
   MIN_CATEGORY_NOTES,
   OTHER_CATEGORY,
+  OTHER_SKILL_CATEGORY,
   SKILLS_CLUSTER_ID,
   knowledgeClusterId,
+  skillGroupId,
   type Agent,
   type ClusterGroup,
   type MapCluster,
@@ -19,10 +22,13 @@ import {
   type MapGraph,
   type MapNode,
   type MapNotePreview,
+  type MapSkill,
+  type MapSkillGroup,
   type MapSources,
   type MapTool,
   type ProjectRef,
   type RawNote,
+  type SkillSource,
 } from "./models";
 import { listMapNotePaths, readMapSources, readNoteBody, readTerminals } from "./repositories";
 
@@ -127,7 +133,7 @@ export function buildClusters(
       ),
     ...knowledgeClusters,
     { id: AI2030_CLUSTER_ID, label: "AI-2030", group: "ai2030", size: ai2030 },
-    { id: SKILLS_CLUSTER_ID, label: "Skille", group: "skills", size: 0, soon: true },
+    { id: SKILLS_CLUSTER_ID, label: "Skille", group: "skills", size: 0 },
   ];
   return { clusters, noteCluster, unknownProjects: [...unknown].sort(cmp) };
 }
@@ -155,11 +161,54 @@ export function aggregateEdges(
   return { edges: all.slice(0, limit), total: all.length };
 }
 
+/** S1, S3, S7: grupy kategorii skilli z wagami projektów; wdrożenia spoza rejestru pomijane z ostrzeżeniem. */
+export function buildSkillGroups(
+  skills: SkillSource[],
+  known: Set<string>
+): { groups: MapSkillGroup[]; warnings: string[] } {
+  const unknown = new Set<string>();
+  const byCategory = new Map<string, MapSkill[]>();
+  for (const s of skills) {
+    const projects = [...new Set(s.deployed.map((d) => d.project))]
+      .filter((id) => {
+        if (known.has(id)) return true;
+        unknown.add(id);
+        return false;
+      })
+      .sort(cmp);
+    const category = s.category ?? OTHER_SKILL_CATEGORY;
+    const list = byCategory.get(category) ?? [];
+    list.push({ slug: s.slug, name: s.name, summary: s.summary, projects });
+    byCategory.set(category, list);
+  }
+  const groups = [...byCategory]
+    .map(([category, list]): MapSkillGroup => {
+      list.sort((a, b) => cmp(a.name, b.name) || cmp(a.slug, b.slug));
+      const weights = new Map<string, number>();
+      for (const skill of list)
+        for (const id of skill.projects) weights.set(id, (weights.get(id) ?? 0) + 1);
+      const projects = [...weights]
+        .map(([id, weight]) => ({ id, weight }))
+        .sort((a, b) => b.weight - a.weight || cmp(a.id, b.id));
+      return { id: skillGroupId(category), label: category, skills: list, projects };
+    })
+    .sort((a, b) => {
+      if (a.label === OTHER_SKILL_CATEGORY) return 1;
+      if (b.label === OTHER_SKILL_CATEGORY) return -1;
+      return b.skills.length - a.skills.length || cmp(a.id, b.id);
+    });
+  const warnings = [...unknown]
+    .sort(cmp)
+    .map((id) => `Mapa: skille wdrożone w nieznanym projekcie „${id}” (pominięte)`);
+  return { groups, warnings };
+}
+
 /** Czysta funkcja: składa skupiska, węzły-notatki, krawędzie, krawędzie zagregowane i kafle. */
 export function composeGraph(
   projects: ProjectRef[],
   sources: MapSources,
-  tools: MapTool[] = []
+  tools: MapTool[] = [],
+  skills: SkillSource[] = []
 ): MapGraph {
   const warnings = [...sources.warnings];
   const known = new Set(projects.map((p) => p.id));
@@ -169,6 +218,8 @@ export function composeGraph(
       `Mapa: notatki w nieznanych projektach (pominięte): ${unknownProjects.join(", ")}`
     );
   }
+  const skillGroups = buildSkillGroups(skills, known);
+  warnings.push(...skillGroups.warnings);
   const assigned = sources.notes.filter((n) => noteCluster.has(n.path));
   const unknownIds = new Set<string>();
 
@@ -252,7 +303,7 @@ export function composeGraph(
     nodes.filter((n) => groupOf.get(n.cluster) === g).length;
 
   return {
-    clusters,
+    clusters: clusters.map((c) => (c.id === SKILLS_CLUSTER_ID ? { ...c, size: skills.length } : c)),
     nodes,
     edges,
     clusterEdges,
@@ -266,6 +317,7 @@ export function composeGraph(
       dependencies: total,
     },
     tools: tools.map((t) => ({ ...t })),
+    skills: skillGroups.groups,
     warnings,
   };
 }
@@ -345,11 +397,40 @@ function projectRefs(): { refs: ProjectRef[]; warnings: string[] } {
   };
 }
 
+/** S2, S8: skille z Arsenału jako `SkillSource`; błąd odczytu → pusty pierścień z ostrzeżeniem. */
+function skillSources(): { skills: SkillSource[]; warnings: string[] } {
+  try {
+    const skills = listArsenal().entries.flatMap((e): SkillSource[] =>
+      e.kind === "skill"
+        ? [
+            {
+              slug: e.slug,
+              name: e.name,
+              summary: e.summary,
+              ...(e.category !== undefined ? { category: e.category } : {}),
+              deployed: e.deployed.map((d) => ({ project: d.project })),
+            },
+          ]
+        : []
+    );
+    return { skills, warnings: [] };
+  } catch {
+    return {
+      skills: [],
+      warnings: ["Mapa: nie udało się odczytać skilli (pierścień Skille pusty)"],
+    };
+  }
+}
+
 export async function getGraph(): Promise<MapGraph> {
   const { refs, warnings } = projectRefs();
   const tools = await favoriteTools();
-  const graph = composeGraph(refs, readMapSources(), tools.tools);
-  return { ...graph, warnings: [...warnings, ...tools.warnings, ...graph.warnings] };
+  const skills = skillSources();
+  const graph = composeGraph(refs, readMapSources(), tools.tools, skills.skills);
+  return {
+    ...graph,
+    warnings: [...warnings, ...tools.warnings, ...skills.warnings, ...graph.warnings],
+  };
 }
 
 /** Adres narzędzia tylko `http:` / `https:` (O7); inne protokoły (np. `javascript:`) → `null`. */

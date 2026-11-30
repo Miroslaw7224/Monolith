@@ -29,6 +29,21 @@ export const MapToolDtoSchema = z.object({
   url: z.string(),
 });
 
+export const MapSkillDtoSchema = z.object({
+  slug: z.string(),
+  name: z.string(),
+  summary: z.string(),
+  projects: z.array(z.string()),
+});
+
+/** Heks pierścienia Skille (kategoria). Bez treści, szablonów i `description` skilli (S10). */
+export const MapSkillGroupDtoSchema = z.object({
+  id: z.string(),
+  label: z.string(),
+  skills: z.array(MapSkillDtoSchema),
+  projects: z.array(z.object({ id: z.string(), weight: z.number().int().positive() })),
+});
+
 export const MapEdgeDtoSchema = z.object({
   from: z.string(),
   to: z.string(),
@@ -54,6 +69,8 @@ export const MapGraphDtoSchema = z.object({
     blockers: z.null(),
   }),
   tools: z.array(MapToolDtoSchema),
+  /** Opcjonalne: starsze fixtury i mock nowej mapy mogą go nie mieć. */
+  skills: z.array(MapSkillGroupDtoSchema).optional(),
   warnings: z.array(z.string()),
 });
 
@@ -86,6 +103,7 @@ export type MapEdgeDto = z.infer<typeof MapEdgeDtoSchema>;
 export type MapClusterEdgeDto = z.infer<typeof MapClusterEdgeDtoSchema>;
 export type MapGraphDto = z.infer<typeof MapGraphDtoSchema>;
 export type MapToolDto = z.infer<typeof MapToolDtoSchema>;
+export type MapSkillGroupDto = z.infer<typeof MapSkillGroupDtoSchema>;
 export type MapNoteDto = z.infer<typeof MapNoteDtoSchema>;
 export type AgentDto = z.infer<typeof AgentDtoSchema>;
 export type MapAgentsDto = z.infer<typeof MapAgentsDtoSchema>;
@@ -118,6 +136,17 @@ export function toGraphDto(graph: MapGraph): MapGraphDto {
       blockers: null,
     },
     tools: graph.tools.map((t) => ({ id: t.id, label: t.label, url: t.url })),
+    skills: graph.skills.map((g) => ({
+      id: g.id,
+      label: g.label,
+      skills: g.skills.map((s) => ({
+        slug: s.slug,
+        name: s.name,
+        summary: s.summary,
+        projects: [...s.projects],
+      })),
+      projects: g.projects.map((p) => ({ id: p.id, weight: p.weight })),
+    })),
     warnings: [...graph.warnings],
   };
 }

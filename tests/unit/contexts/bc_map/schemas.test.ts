@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Agent, MapGraph } from "@/contexts/bc_map/models";
+import { composeGraph } from "@/contexts/bc_map/services";
 import {
   MapAgentsDtoSchema,
   MapGraphDtoSchema,
@@ -36,6 +37,7 @@ const graph: MapGraph = {
   clusterEdges: [{ from: "knowledge:tools", to: "nexus", weight: 3 }],
   tiles: { neurons: { total: 1, knowledge: 0, ai2030: 0, projects: 1 }, dependencies: 1 },
   tools: [{ id: "r1", label: "Supabase", url: "https://supabase.com/" }],
+  skills: [],
   warnings: ["w"],
 };
 
@@ -98,5 +100,26 @@ describe("nowa mapa: pola węzła, narzędzia, podgląd notatki", () => {
     const hidden = toNoteDto({ id: "b", excerpt: null, hidden: "work" });
     expect(hidden).toEqual({ id: "b", excerpt: null, hidden: "work" });
     expect(MapNoteDtoSchema.safeParse(hidden).success).toBe(true);
+  });
+});
+
+describe("DTO skilli", () => {
+  it("niesie grupy bez body/templates/description i przechodzi schemat", () => {
+    const g = composeGraph(
+      [{ id: "nexus", name: "NEXUS", localPath: "/tmp/n", owner: "personal" }],
+      { sharedSections: [], notes: [], warnings: [] },
+      [],
+      [{ slug: "a", name: "A", summary: "s", category: "git", deployed: [{ project: "nexus" }] }]
+    );
+    const dto = toGraphDto(g);
+    expect(dto.skills).toEqual([
+      {
+        id: "skill:git",
+        label: "git",
+        skills: [{ slug: "a", name: "A", summary: "s", projects: ["nexus"] }],
+        projects: [{ id: "nexus", weight: 1 }],
+      },
+    ]);
+    expect(MapGraphDtoSchema.parse(dto).skills).toEqual(dto.skills);
   });
 });

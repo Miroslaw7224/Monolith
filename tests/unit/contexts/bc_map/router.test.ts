@@ -42,6 +42,7 @@ describe("GET /api/map/graph", () => {
       clusterEdges: [],
       tiles: { neurons: { total: 1, knowledge: 0, ai2030: 0, projects: 1 }, dependencies: 0 },
       tools: [],
+      skills: [],
       warnings: [],
     });
     const res = await graphGET();
