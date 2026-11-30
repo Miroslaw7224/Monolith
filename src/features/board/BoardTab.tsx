@@ -1,11 +1,15 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useT } from "@/src/i18n/useT";
-import { EMPTY_BOARD, type BoardDto as Board } from "@/contexts/bc_board/schemas";
+import type { BoardDocDto, BoardDto as Board, BoardSummaryDto } from "@/contexts/bc_board/schemas";
 import { updateTileText } from "@/src/features/board/boardActions";
 import { BoardCanvas, type BoardCanvasLabels } from "@/src/features/board/BoardCanvas";
 import { BoardList } from "@/src/features/board/BoardList";
+import { BoardSwitcher } from "@/src/features/board/BoardSwitcher";
+import { ConfirmDeleteDialog } from "@/src/features/board/ConfirmDeleteDialog";
+import { FrameNameDialog } from "@/src/features/board/FrameNameDialog";
+import { readActiveBoardId, storeActiveBoardId } from "@/src/features/board/boardActive";
 import { boardToHtml, downloadBoardHtml, exportFileName } from "@/src/features/board/boardExport";
 import { currentLang } from "@/src/i18n";
 import { TileDialog } from "@/src/features/board/TileDialog";
@@ -23,6 +27,16 @@ export interface BoardTabLabels {
   close: string;
 }
 
+const JSON_HEADERS = { "content-type": "application/json" };
+
+function sortSummaries(boards: BoardSummaryDto[]): BoardSummaryDto[] {
+  return [...boards].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+}
+
+function summaryOf(doc: BoardDocDto): BoardSummaryDto {
+  return { id: doc.id, title: doc.title, updatedAt: doc.updatedAt };
+}
+
 export function BoardTab({
   apiFetch,
   labels,
@@ -33,64 +47,163 @@ export function BoardTab({
   canvasLabels: BoardCanvasLabels;
 }) {
   const t = useT();
-  const [board, setBoard] = useState<Board>(EMPTY_BOARD);
-  const [loaded, setLoaded] = useState(false);
+  const [boards, setBoards] = useState<BoardSummaryDto[] | null>(null);
+  const [board, setBoard] = useState<BoardDocDto | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [saveError, setSaveError] = useState(false);
   const [view, setView] = useState<"canvas" | "list">("canvas");
   const [openTileId, setOpenTileId] = useState<string | null>(null);
   const [canvasDialog, setCanvasDialog] = useState(false);
+  const [naming, setNaming] = useState<"create" | "rename" | null>(null);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  /** Tablica na ekranie; odpowiedzi dla innej tablicy (spóźnione po przełączeniu) nie trafiają do stanu. */
+  const activeIdRef = useRef<string | null>(null);
+
+  const upsertSummary = useCallback((doc: BoardDocDto) => {
+    setBoards((prev) =>
+      sortSummaries([summaryOf(doc), ...(prev ?? []).filter((b) => b.id !== doc.id)])
+    );
+  }, []);
+
+  const show = useCallback((doc: BoardDocDto | null) => {
+    activeIdRef.current = doc?.id ?? null;
+    if (doc) storeActiveBoardId(doc.id);
+    setBoard(doc);
+    setOpenTileId(null);
+    setCanvasDialog(false);
+    setSaveError(false);
+  }, []);
+
+  const open = useCallback(
+    async (id: string) => {
+      activeIdRef.current = id;
+      setLoadError(false);
+      const response = await apiFetch(`/api/boards/${encodeURIComponent(id)}`);
+      if (activeIdRef.current !== id) return;
+      if (!response.ok) {
+        setLoadError(true);
+        return;
+      }
+      show((await response.json()) as BoardDocDto);
+    },
+    [apiFetch, show]
+  );
 
   const load = useCallback(async () => {
     setLoadError(false);
-    const response = await apiFetch("/api/board");
+    const response = await apiFetch("/api/boards");
     if (!response.ok) {
-      setLoaded(false);
       setLoadError(true);
       return;
     }
-    setBoard((await response.json()) as Board);
-    setLoaded(true);
-  }, [apiFetch]);
+    const list = (await response.json()) as BoardSummaryDto[];
+    setBoards(list);
+    const remembered = readActiveBoardId();
+    const target = list.find((b) => b.id === remembered) ?? list[0];
+    if (target) await open(target.id);
+    else show(null);
+  }, [apiFetch, open, show]);
 
   useEffect(() => {
     void load();
   }, [load]);
 
   async function persist(next: Board) {
-    setBoard(next);
-    const response = await apiFetch("/api/board", {
+    if (!board) return;
+    const id = board.id;
+    setBoard({ ...board, ...next });
+    const response = await apiFetch(`/api/boards/${encodeURIComponent(id)}`, {
       method: "PUT",
-      headers: { "content-type": "application/json" },
+      headers: JSON_HEADERS,
       body: JSON.stringify({ tiles: next.tiles, frames: next.frames, edges: next.edges }),
     });
+    if (activeIdRef.current !== id) return;
     if (!response.ok) {
       setSaveError(true);
       return;
     }
-    setBoard((await response.json()) as Board);
+    const saved = (await response.json()) as BoardDocDto;
+    if (activeIdRef.current !== id) return;
+    upsertSummary(saved);
+    setBoard(saved);
     setSaveError(false);
   }
 
-  const openTile = board.tiles.find((tile) => tile.id === openTileId) ?? null;
+  async function submitName(title: string) {
+    const mode = naming;
+    setNaming(null);
+    const renaming = mode === "rename" && board;
+    const response = await apiFetch(
+      renaming ? `/api/boards/${encodeURIComponent(board.id)}` : "/api/boards",
+      {
+        method: renaming ? "PATCH" : "POST",
+        headers: JSON_HEADERS,
+        body: JSON.stringify({ title }),
+      }
+    );
+    if (!response.ok) {
+      setSaveError(true);
+      return;
+    }
+    const doc = (await response.json()) as BoardDocDto;
+    upsertSummary(doc);
+    if (renaming) {
+      if (activeIdRef.current === doc.id)
+        setBoard((prev) => (prev ? { ...prev, title: doc.title } : prev));
+    } else {
+      show(doc);
+    }
+  }
+
+  async function removeBoard() {
+    setConfirmingDelete(false);
+    if (!board) return;
+    const id = board.id;
+    const response = await apiFetch(`/api/boards/${encodeURIComponent(id)}`, { method: "DELETE" });
+    if (!response.ok) {
+      setSaveError(true);
+      return;
+    }
+    const rest = (boards ?? []).filter((b) => b.id !== id);
+    setBoards(rest);
+    if (rest[0]) await open(rest[0].id);
+    else show(null);
+  }
+
+  const openTile = board?.tiles.find((tile) => tile.id === openTileId) ?? null;
 
   function downloadHtml() {
+    if (!board) return;
     const now = new Date();
     const html = boardToHtml(
       board,
       {
         lang: currentLang(),
-        title: t("planning:boardExportTitle"),
+        title: board.title,
         exportedAt: t("planning:boardExportedAt"),
         next: t("planning:boardExportNext"),
         outside: labels.outside,
       },
       now
     );
-    downloadBoardHtml(html, exportFileName(t("planning:boardExportFilePrefix"), now));
+    downloadBoardHtml(html, exportFileName(board.title, now, t("planning:boardExportFilePrefix")));
   }
 
-  if (loadError || !loaded) {
+  const nameDialog = naming ? (
+    <FrameNameDialog
+      title={t(
+        naming === "create" ? "planning:boardNameNewTitle" : "planning:boardNameRenameTitle"
+      )}
+      initialTitle={naming === "rename" ? (board?.title ?? "") : ""}
+      chip={t("planning:boardDialogChipBoard")}
+      submitLabel={t(naming === "create" ? "planning:boardCreate" : "planning:boardSave")}
+      cancelLabel={t("planning:boardCancel")}
+      onSubmit={(title) => void submitName(title)}
+      onCancel={() => setNaming(null)}
+    />
+  ) : null;
+
+  if (loadError || boards === null || (boards.length > 0 && board === null)) {
     return (
       <div className="plo" data-card="plotno">
         <div className="plo-state-wrap">
@@ -105,6 +218,24 @@ export function BoardTab({
             <p className="plo-state">{t("planning:boardLoading")}</p>
           )}
         </div>
+      </div>
+    );
+  }
+
+  if (board === null) {
+    return (
+      <div className="plo" data-card="plotno">
+        <div className="plo-state-wrap">
+          <p className="plo-state">{t("planning:boardEmpty")}</p>
+          <button
+            type="button"
+            className="btn btn--primary plo-btn plo-btn--primary"
+            onClick={() => setNaming("create")}
+          >
+            {t("planning:boardCreateFirst")}
+          </button>
+        </div>
+        {nameDialog}
       </div>
     );
   }
@@ -126,7 +257,18 @@ export function BoardTab({
       <header className="view-head plo-head">
         <div>
           <p className="view-head__eyebrow plo-eyebrow">{t("planning:boardEyebrow")}</p>
-          <h1 className="view-head__title plo-title">{t("planning:boardHeading")}</h1>
+          <h1 className="view-head__title plo-title">
+            <BoardSwitcher
+              boards={boards}
+              activeId={board.id}
+              onSelect={(id) => {
+                if (id !== board.id) void open(id);
+              }}
+              onCreate={() => setNaming("create")}
+              onRename={() => setNaming("rename")}
+              onDelete={() => setConfirmingDelete(true)}
+            />
+          </h1>
           <p className="view-head__sub plo-sub">{subText}</p>
         </div>
         <div className="view-head__actions plo-head__actions">
@@ -168,9 +310,11 @@ export function BoardTab({
       <div className="plo-main">
         {view === "canvas" ? (
           <BoardCanvas
+            key={board.id}
+            boardId={board.id}
             board={board}
             labels={canvasLabels}
-            dialogOpen={Boolean(openTile) || canvasDialog}
+            dialogOpen={Boolean(openTile) || canvasDialog || naming !== null || confirmingDelete}
             onChange={(next) => void persist(next)}
             onDialogOpenChange={setCanvasDialog}
             onTileAdded={setOpenTileId}
@@ -192,6 +336,21 @@ export function BoardTab({
             setOpenTileId(null);
             if (next) void persist(next);
           }}
+        />
+      ) : null}
+
+      {nameDialog}
+
+      {confirmingDelete ? (
+        <ConfirmDeleteDialog
+          title={t("planning:boardDeleteBoardTitle")}
+          lines={[
+            t("planning:boardDeleteBoardLine", { title: board.title, count: board.tiles.length }),
+          ]}
+          confirmLabel={t("planning:boardDelete")}
+          cancelLabel={t("planning:boardCancel")}
+          onConfirm={() => void removeBoard()}
+          onCancel={() => setConfirmingDelete(false)}
         />
       ) : null}
     </div>

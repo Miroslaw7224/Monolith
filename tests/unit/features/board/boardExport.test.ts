@@ -139,9 +139,14 @@ describe("boardToHtml", () => {
 });
 
 describe("exportFileName", () => {
-  it("uses the local date", () => {
-    expect(exportFileName("tablica", new Date(2026, 10, 26, 23, 30))).toBe(
-      "tablica-2026-11-26.html"
-    );
+  const date = new Date(2026, 10, 26, 23, 30);
+  it("builds the name from the board title and the local date", () => {
+    expect(exportFileName("Plan n8n / v2", date, "tablica")).toBe("plan-n8n-v2-2026-11-26.html");
+  });
+  it("keeps Polish letters", () => {
+    expect(exportFileName("Zażółć", date, "tablica")).toBe("zażółć-2026-11-26.html");
+  });
+  it("falls back to the prefix when the title has no letters or digits", () => {
+    expect(exportFileName("///", date, "tablica")).toBe("tablica-2026-11-26.html");
   });
 });

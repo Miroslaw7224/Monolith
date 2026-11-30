@@ -66,6 +66,7 @@ describe("BoardCanvas", () => {
     const onChange = vi.fn();
     render(
       <BoardCanvas
+        boardId="board"
         board={EMPTY_BOARD}
         labels={labels}
         dialogOpen={false}
@@ -88,6 +89,7 @@ describe("BoardCanvas", () => {
   it("clears the delete key while a dialog is open", () => {
     const { rerender } = render(
       <BoardCanvas
+        boardId="board"
         board={EMPTY_BOARD}
         labels={labels}
         dialogOpen={false}
@@ -100,6 +102,7 @@ describe("BoardCanvas", () => {
     expect(screen.getByTestId("flow")).toHaveAttribute("data-delete-key", "Backspace");
     rerender(
       <BoardCanvas
+        boardId="board"
         board={EMPTY_BOARD}
         labels={labels}
         dialogOpen
