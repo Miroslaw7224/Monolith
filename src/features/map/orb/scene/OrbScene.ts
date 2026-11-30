@@ -296,7 +296,7 @@ export class OrbScene {
       const sph = (this.points.object.geometry.getAttribute("aSphere") as THREE.BufferAttribute)
         .array as Float32Array;
       p.set(sph[s * 3], sph[s * 3 + 1], sph[s * 3 + 2]);
-      this.rotateToFront(p, 3.2);
+      this.rotateToFront(p, 3.8);
     } else {
       const v = new THREE.Vector3();
       this.points.positionOf(index, v);
@@ -312,7 +312,7 @@ export class OrbScene {
         this.sphereCenters[c * 3 + 1],
         this.sphereCenters[c * 3 + 2]
       );
-      this.rotateToFront(p, 3.6);
+      this.rotateToFront(p, 4.1);
     } else {
       const r = Math.max(0.15, this.radii2Now[c]);
       this.panTo(this.centers2Now[c * 3], this.centers2Now[c * 3 + 1], (r * 1.5) / HALF_FOV_TAN);

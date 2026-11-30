@@ -1,0 +1,190 @@
+"use client";
+
+import React, { useEffect, useState } from "react";
+import { useT } from "@/src/i18n/useT";
+import type { OrbGraph } from "./model";
+
+export type PanelTarget =
+  | { kind: "note"; index: number }
+  | { kind: "project"; id: string }
+  | { kind: "tool"; id: string }
+  | { kind: "projects" }
+  | { kind: "skills" };
+
+export type Excerpt = { excerpt: string | null; hidden?: "work" };
+
+export type NotePanelProps = {
+  target: PanelTarget;
+  graph: OrbGraph;
+  loadExcerpt: (id: string) => Promise<Excerpt>;
+  onJump: (index: number) => void;
+  onSelectProject: (id: string) => void;
+  onOpenProject: (id: string) => void;
+  onClose: () => void;
+};
+
+type ExcerptState = { status: "loading" } | { status: "ok"; data: Excerpt } | { status: "error" };
+
+function NoteBody({
+  index,
+  graph,
+  loadExcerpt,
+  onJump,
+  onSelectProject,
+}: { index: number } & Pick<
+  NotePanelProps,
+  "graph" | "loadExcerpt" | "onJump" | "onSelectProject"
+>) {
+  const t = useT();
+  const [state, setState] = useState<ExcerptState>({ status: "loading" });
+  const id = graph.ids[index];
+  useEffect(() => {
+    let cancelled = false;
+    setState({ status: "loading" });
+    loadExcerpt(id).then(
+      (data) => !cancelled && setState({ status: "ok", data }),
+      () => !cancelled && setState({ status: "error" })
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [id, loadExcerpt]);
+  const cluster = graph.clusters[graph.clusterOf[index]];
+  const type = graph.types[index];
+  const projectLabel = (pid: string) => graph.projects.find((p) => p.id === pid)?.label ?? pid;
+  return (
+    <>
+      <h2 className="orb-panel__title">{graph.labels[index]}</h2>
+      <p className="orb-panel__meta">
+        <span className="orb-panel__cat" style={{ "--c": cluster?.color } as React.CSSProperties}>
+          {cluster?.label}
+        </span>
+        {type ? <span>{t("map:orbNoteType", { type })}</span> : null}
+      </p>
+      <p className="orb-panel__excerpt" aria-live="polite">
+        {state.status === "loading"
+          ? t("map:orbNoteLoading")
+          : state.status === "error"
+            ? t("map:orbNoteFailed")
+            : state.data.hidden === "work"
+              ? t("map:orbNoteHidden")
+              : state.data.excerpt}
+      </p>
+      {graph.neighbors[index].length > 0 ? (
+        <section>
+          <h3 className="orb-panel__h">{t("map:orbNoteLinks")}</h3>
+          <ul className="orb-panel__list">
+            {graph.neighbors[index].map((j) => (
+              <li key={j}>
+                <button type="button" className="orb-panel__link" onClick={() => onJump(j)}>
+                  {graph.labels[j]}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+      {graph.nodeProjects[index].length > 0 ? (
+        <section>
+          <h3 className="orb-panel__h">{t("map:orbNoteProjects")}</h3>
+          <ul className="orb-panel__list orb-panel__list--hex">
+            {graph.nodeProjects[index].map((pid) => (
+              <li key={pid}>
+                <button
+                  type="button"
+                  className="orb-panel__hex"
+                  onClick={() => onSelectProject(pid)}
+                >
+                  {projectLabel(pid)}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+    </>
+  );
+}
+
+/** Panel boczny: notatka, projekt, narzędzie albo lista z zakładek (Projekty, Skille). */
+export function NotePanel(p: NotePanelProps) {
+  const t = useT();
+  const { target, graph } = p;
+  let body: React.ReactNode = null;
+  if (target.kind === "note") {
+    body = <NoteBody index={target.index} {...p} />;
+  } else if (target.kind === "project") {
+    const project = graph.projects.find((x) => x.id === target.id);
+    body = project ? (
+      <>
+        <h2 className="orb-panel__title">{project.label}</h2>
+        {project.owner === "work" ? <p className="orb-panel__badge">{t("map:orbWork")}</p> : null}
+        <h3 className="orb-panel__h">{t("map:orbProjectFiles")}</h3>
+        <ul className="orb-panel__list">
+          {project.files.map((f) => (
+            <li key={f.id} className="orb-panel__file">
+              {f.label}
+            </li>
+          ))}
+        </ul>
+        <button
+          type="button"
+          className="orb-panel__primary"
+          onClick={() => p.onOpenProject(project.id)}
+        >
+          {t("map:orbOpenProject")}
+        </button>
+      </>
+    ) : null;
+  } else if (target.kind === "tool") {
+    const tool = graph.tools.find((x) => x.id === target.id);
+    body = tool ? (
+      <>
+        <h2 className="orb-panel__title">{tool.label}</h2>
+        <p className="orb-panel__meta">{new URL(tool.url).hostname}</p>
+        <a className="orb-panel__primary" href={tool.url} target="_blank" rel="noopener noreferrer">
+          {t("map:orbOpenTool")}
+        </a>
+      </>
+    ) : null;
+  } else if (target.kind === "projects") {
+    body = (
+      <>
+        <h2 className="orb-panel__title">{t("map:orbProjects")}</h2>
+        <ul className="orb-panel__list" aria-label={t("map:orbProjectsListAria")}>
+          {graph.projects.map((x) => (
+            <li key={x.id}>
+              <button
+                type="button"
+                className="orb-panel__link"
+                onClick={() => p.onSelectProject(x.id)}
+              >
+                {x.label}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </>
+    );
+  } else {
+    body = (
+      <>
+        <h2 className="orb-panel__title">{t("map:orbSkills")}</h2>
+        <p className="orb-panel__excerpt">{t("map:orbSkillsSoonText")}</p>
+      </>
+    );
+  }
+  return (
+    <aside className="orb-panel" aria-live="polite">
+      <button
+        type="button"
+        className="orb-panel__close"
+        aria-label={t("map:orbClose")}
+        onClick={p.onClose}
+      >
+        ×
+      </button>
+      {body}
+    </aside>
+  );
+}

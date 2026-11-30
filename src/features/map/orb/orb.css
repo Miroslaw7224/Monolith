@@ -106,3 +106,230 @@
   outline: 2px solid #8fb3ff;
   outline-offset: 2px;
 }
+.orb-tabs {
+  display: inline-flex;
+  gap: 6px;
+}
+.orb-search {
+  position: relative;
+  margin-left: auto;
+  min-width: 240px;
+}
+.orb-search__input {
+  width: 100%;
+  padding: 7px 14px;
+  border: 1px solid rgba(143, 179, 255, 0.3);
+  border-radius: 999px;
+  background: rgba(10, 13, 22, 0.8);
+  color: #eef2ff;
+  font:
+    13px ui-sans-serif,
+    system-ui,
+    sans-serif;
+}
+.orb-search__input:focus-visible {
+  outline: 2px solid #8fb3ff;
+  outline-offset: 1px;
+}
+.orb-search__results {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  border: 1px solid rgba(143, 179, 255, 0.25);
+  border-radius: 12px;
+  background: rgba(10, 13, 22, 0.95);
+}
+.orb-search__results button {
+  width: 100%;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #dfe6ff;
+  text-align: left;
+  font:
+    13px ui-sans-serif,
+    system-ui,
+    sans-serif;
+  cursor: pointer;
+}
+.orb-search__results button:hover,
+.orb-search__results button:focus-visible {
+  background: rgba(143, 179, 255, 0.15);
+}
+.orb-legend {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: 60%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.orb-legend__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 999px;
+  background: rgba(10, 13, 22, 0.75);
+  color: #cfd6ee;
+  font:
+    600 11px ui-sans-serif,
+    system-ui,
+    sans-serif;
+  cursor: pointer;
+}
+.orb-legend__item.is-active {
+  border-color: var(--c);
+  color: #fff;
+}
+.orb-legend__item.is-dim {
+  opacity: 0.45;
+}
+.orb-legend__item:focus-visible {
+  outline: 2px solid var(--c);
+  outline-offset: 2px;
+}
+.orb-legend__dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--c);
+  box-shadow: 0 0 8px var(--c);
+}
+.orb-legend__count {
+  color: #8790ad;
+  font-weight: 500;
+}
+.orb-panel {
+  position: absolute;
+  top: 60px;
+  right: 12px;
+  bottom: 12px;
+  z-index: 3;
+  width: min(340px, 45%);
+  overflow: auto;
+  padding: 18px 18px 20px;
+  border: 1px solid rgba(143, 179, 255, 0.25);
+  border-radius: 14px;
+  background: rgba(9, 11, 19, 0.92);
+  backdrop-filter: blur(8px);
+  color: #dfe6ff;
+  font:
+    13px/1.5 ui-sans-serif,
+    system-ui,
+    sans-serif;
+}
+.orb-panel__close {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  border: 0;
+  background: transparent;
+  color: #aab4d6;
+  font-size: 20px;
+  cursor: pointer;
+}
+.orb-panel__title {
+  margin: 0 24px 6px 0;
+  font-size: 18px;
+  color: #fff;
+}
+.orb-panel__meta {
+  display: flex;
+  gap: 10px;
+  margin: 0 0 12px;
+  color: #8f98b8;
+  font-size: 12px;
+}
+.orb-panel__cat {
+  color: var(--c);
+  font-weight: 600;
+}
+.orb-panel__excerpt {
+  margin: 0 0 14px;
+  color: #c9d1ec;
+}
+.orb-panel__h {
+  margin: 14px 0 6px;
+  color: #8f98b8;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.orb-panel__list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.orb-panel__list--hex {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.orb-panel__link,
+.orb-panel__hex {
+  padding: 3px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #b9c7ff;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+.orb-panel__link:hover,
+.orb-panel__link:focus-visible {
+  background: rgba(143, 179, 255, 0.12);
+}
+.orb-panel__hex {
+  border: 1px solid #8fb3ff;
+  clip-path: polygon(8% 0, 92% 0, 100% 50%, 92% 100%, 8% 100%, 0 50%);
+  padding: 4px 14px;
+}
+.orb-panel__file {
+  padding: 2px 8px;
+  color: #c9d1ec;
+}
+.orb-panel__badge {
+  display: inline-block;
+  margin: 0 0 8px;
+  padding: 1px 8px;
+  border: 1px dashed #8fb3ff;
+  border-radius: 999px;
+  color: #8fb3ff;
+  font-size: 11px;
+}
+.orb-panel__primary {
+  display: inline-block;
+  margin-top: 14px;
+  padding: 7px 14px;
+  border: 1px solid #8fb3ff;
+  border-radius: 999px;
+  background: rgba(143, 179, 255, 0.15);
+  color: #eef2ff;
+  font:
+    600 12px ui-sans-serif,
+    system-ui,
+    sans-serif;
+  text-decoration: none;
+  cursor: pointer;
+}
+@media (prefers-reduced-motion: reduce) {
+  .orb-label {
+    transition: none;
+  }
+}

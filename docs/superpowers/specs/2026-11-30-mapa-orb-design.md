@@ -136,7 +136,7 @@ heksy, łuki); zero elementów DOM na węzeł.
 3. **Wyszukiwarka:** `/` (poza polami edycji) ustawia fokus; placeholder „Szukaj w N notatkach… (/)”. Dopasowanie po
    `label` i `id`, po normalizacji (małe litery, bez ogonków, `ł`→`l`); lepszy z dwóch wyników. Podciąg ciągły od
    indeksu `i`: `2 + (i = 0 albo poprzedni znak to spacja, `-`, `\_`, `/` ? 1 : 0) − i/1000`. Inaczej podsekwencja:
-   `1 − luki/len(tekst)` (luki = liczba pominiętych znaków między pierwszym a ostatnim trafionym). Brak dopasowania = 0,
+   `1 − luki/(luki + len(zapytania))` (luki = liczba pominiętych znaków między pierwszym a ostatnim trafionym). Brak dopasowania = 0,
    pomijany. Kolejność: wynik malejąco, potem krótszy `label`, potem `id`. Trafienia pulsują, reszta `aDim` = 0,15; Enter
    (albo pierwsze trafienie po 300 ms bez pisania) leci kamerą do najlepszego. Esc czyści.
 4. **Pasek:** `3D Orb | 2D Map`, w 2D dodatkowo `Circle | Force`, Motion, zakładki Projekty / Skille (podświetlają
@@ -166,7 +166,7 @@ heksy, łuki); zero elementów DOM na węzeł.
   odległość par w ich płacie.
 - `layouts/pack2d`: bąble notatek nie nachodzą na siebie (odległość środków ≥ suma promieni − 1e-6); każda notatka mieści się w bąblu swojej kategorii.
 - `layouts/force2d`: deterministyczny; średnia odległość od środka własnego klastra mniejsza niż od cudzych.
-- `search` (na sztucznej liście etykiet): `"supabase"` trafia `Supabase` (wynik 3) i `supabase-auth-flow` (3), kolejność: `Supabase` pierwszy (krótszy); `"auth"` w `supabase-auth-flow` daje `3 − 9/1000`; `"zolw"` trafia `żółw`; `"spb"` trafia `Supabase` z wynikiem `1 − 2/8 = 0,75`; puste zapytanie → brak trafień.
+- `search` (na sztucznej liście etykiet): `"supabase"` trafia `Supabase` (wynik 3) i `supabase-auth-flow` (3), kolejność: `Supabase` pierwszy (krótszy); `"auth"` w `supabase-auth-flow` daje `3 − 9/1000`; `"zolw"` trafia `żółw`; `"spb"` trafia `Supabase` z wynikiem `1 − 2/(2 + 3) = 0,6`; puste zapytanie → brak trafień.
 - `mockGraph`: `makeMockGraph(1000, 1)` przechodzi `MapGraphDtoSchema.parse`; ten sam seed → ten sam graf.
 - `picking`: punkt 5 px od kursora trafiony, 9 px nie; heks wygrywa z notatką pod nim; w 2D pusty obszar bąbla → kategoria.
 - `bc_map` (tymczasowy vault z `setupTempVault`): `composeGraph` przenosi `categories`/`type`/`words`; repozytorium czyta

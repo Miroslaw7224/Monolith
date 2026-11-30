@@ -1,14 +1,20 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
-import type { MapGraphDto } from "@/contexts/bc_map/schemas";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { MapNoteDtoSchema, type MapGraphDto } from "@/contexts/bc_map/schemas";
 import { useT } from "@/src/i18n/useT";
+import { CategoryLegend } from "./CategoryLegend";
+import { computeDim } from "./dim";
 import { computeForce } from "./forceAsync";
 import { LAYOUTS, type LayoutResult } from "./layouts";
-import { makeMockGraph } from "./mockGraph";
+import { makeMockGraph, mockExcerpt } from "./mockGraph";
 import { toOrbGraph } from "./model";
+import { NotePanel, type Excerpt, type PanelTarget } from "./NotePanel";
 import { OrbToolbar, type Layout2d } from "./OrbToolbar";
+import type { PickResult } from "./picking";
 import { OrbScene, type SceneMode } from "./scene/OrbScene";
+import { SearchBox } from "./SearchBox";
+import type { SearchHit } from "./search";
 import "./orb.css";
 
 type ApiFetch = (url: string, options?: RequestInit) => Promise<Response>;
@@ -20,6 +26,8 @@ export type KnowledgeMapProps = {
   onDisable: () => void;
 };
 
+const MOTION_KEY = "monolith.map.motion";
+
 /** `?mapMock=N` (1–5000): graf z generatora zamiast danych z vaulta (O3). */
 function mockSize(): number | null {
   const raw = new URLSearchParams(window.location.search).get("mapMock");
@@ -27,7 +35,22 @@ function mockSize(): number | null {
   return Number.isInteger(n) && n >= 1 && n <= 5000 ? n : null;
 }
 
-export function KnowledgeMap({ graph, onDisable }: KnowledgeMapProps) {
+function prefersReducedMotion(): boolean {
+  return window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+}
+
+/** O11: ruch domyślnie włączony; `prefers-reduced-motion` wyłącza go na starcie; wybór pamiętany. */
+function initialMotion(): boolean {
+  try {
+    const saved = window.localStorage.getItem(MOTION_KEY);
+    if (saved !== null) return saved === "1";
+  } catch {
+    // brak localStorage
+  }
+  return !prefersReducedMotion();
+}
+
+export function KnowledgeMap({ graph, apiFetch, onOpenProject, onDisable }: KnowledgeMapProps) {
   const t = useT();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const labelsRef = useRef<HTMLDivElement>(null);
@@ -35,24 +58,64 @@ export function KnowledgeMap({ graph, onDisable }: KnowledgeMapProps) {
   const [failed, setFailed] = useState(false);
   const [mode, setMode] = useState<SceneMode>("3d");
   const [layout2d, setLayout2d] = useState<Layout2d>("circle");
-  const [motion, setMotion] = useState(true);
+  const [motion, setMotion] = useState(initialMotion);
+  const [isolated, setIsolated] = useState<number | null>(null);
+  const [hits, setHits] = useState<SearchHit[] | null>(null);
+  const [panel, setPanel] = useState<PanelTarget | null>(null);
   const forceRef = useRef<{ orb: unknown; result: Promise<LayoutResult> } | null>(null);
+  const excerptCache = useRef(new Map<string, Promise<Excerpt>>());
 
-  const dto = useMemo(() => {
-    const n = mockSize();
-    return n === null ? graph : makeMockGraph(n, 1);
-  }, [graph]);
+  const mock = useMemo(() => mockSize(), []);
+  const dto = useMemo(() => (mock === null ? graph : makeMockGraph(mock, 1)), [graph, mock]);
   const orb = useMemo(() => toOrbGraph(dto), [dto]);
   const layouts = useMemo(
     () => ({ sphere: LAYOUTS.sphere(orb), circle: LAYOUTS.circle(orb) }),
     [orb]
   );
+  const searchItems = useMemo(
+    () => orb.ids.map((id, i) => ({ i, id, label: orb.labels[i] })),
+    [orb]
+  );
+
+  /** Zaznaczony węzeł zostaje źródłem łuków, gdy kursor zejdzie z innych punktów. */
+  const pinned = panel?.kind === "note" ? panel.index : null;
+  const pinnedRef = useRef<number | null>(null);
+  pinnedRef.current = pinned;
+
+  const selectNote = useCallback((index: number) => {
+    setPanel({ kind: "note", index });
+    sceneRef.current?.setFocus(index);
+    sceneRef.current?.flyTo(index);
+  }, []);
+
+  const isolate = useCallback((c: number | null) => {
+    setIsolated(c);
+    if (c !== null) sceneRef.current?.zoomToCluster(c);
+  }, []);
+
+  const handlePick = useCallback(
+    (hit: PickResult) => {
+      if (!hit) {
+        setPanel(null);
+        sceneRef.current?.setFocus(null);
+        return;
+      }
+      if (hit.kind === "note") selectNote(hit.index);
+      else if (hit.kind === "hex" && hit.ring === "projects") {
+        setPanel({ kind: "project", id: hit.id });
+        sceneRef.current?.setFocusHex(hit.id);
+      } else if (hit.kind === "hex" && hit.ring === "tools") setPanel({ kind: "tool", id: hit.id });
+      else if (hit.kind === "cluster") isolate(isolated === hit.index ? null : hit.index);
+    },
+    [isolate, isolated, selectNote]
+  );
+  const pickRef = useRef(handlePick);
+  pickRef.current = handlePick;
 
   useEffect(() => {
     const canvas = canvasRef.current;
     const labelLayer = labelsRef.current;
     if (!canvas || !labelLayer) return;
-    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
     let scene: OrbScene;
     try {
       scene = new OrbScene(canvas, orb, {
@@ -61,7 +124,7 @@ export function KnowledgeMap({ graph, onDisable }: KnowledgeMapProps) {
         radius2d: 1,
         bubbles: true,
         labelLayer,
-        onLabelClick: (c) => scene.zoomToCluster(c),
+        onLabelClick: (c) => setIsolated((cur) => (cur === c ? null : c)),
         rings: {
           projects: orb.projects.map((p) => ({
             id: p.id,
@@ -73,8 +136,8 @@ export function KnowledgeMap({ graph, onDisable }: KnowledgeMapProps) {
           skillsLabel: `${t("map:orbSkills")} · ${t("map:orbSoon")}`,
           workLabel: t("map:orbWork"),
         },
-        reducedMotion: reduced,
-        motion: true,
+        reducedMotion: prefersReducedMotion(),
+        motion: initialMotion(),
       });
     } catch {
       setFailed(true);
@@ -87,10 +150,11 @@ export function KnowledgeMap({ graph, onDisable }: KnowledgeMapProps) {
       if (hit?.kind === "note") scene.setFocus(hit.index);
       else if (hit?.kind === "hex" && hit.ring === "projects") scene.setFocusHex(hit.id);
       else {
-        scene.setFocus(null);
         scene.setFocusHex(null);
+        scene.setFocus(pinnedRef.current);
       }
     };
+    scene.onClick = (x, y) => pickRef.current(scene.pickAt(x, y));
     return () => {
       sceneRef.current = null;
       scene.dispose();
@@ -98,6 +162,52 @@ export function KnowledgeMap({ graph, onDisable }: KnowledgeMapProps) {
     // `t` zmienia się tylko przy zmianie języka; wtedy scena i tak powstaje od nowa przez `orb`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [orb, layouts]);
+
+  // Jasność i puls węzłów z izolacji kategorii i trafień wyszukiwania.
+  useEffect(() => {
+    const scene = sceneRef.current;
+    if (!scene) return;
+    const hitSet = hits === null ? null : new Set(hits.map((h) => h.i));
+    scene.setDim(computeDim(orb.clusterOf, isolated, hitSet));
+    const pulse = new Float32Array(orb.ids.length);
+    if (hitSet) for (const i of hitSet) pulse[i] = 1;
+    scene.setPulse(pulse);
+    scene.setIsolated(isolated);
+  }, [hits, isolated, orb]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setPanel(null);
+      sceneRef.current?.setFocus(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  const loadExcerpt = useCallback(
+    (id: string): Promise<Excerpt> => {
+      if (mock !== null) return Promise.resolve({ excerpt: mockExcerpt(id) });
+      const cached = excerptCache.current.get(id);
+      if (cached) return cached;
+      const p = apiFetch(`/api/map/note?id=${encodeURIComponent(id)}`)
+        .then(async (res) => {
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const dto = MapNoteDtoSchema.parse(await res.json());
+          return { excerpt: dto.excerpt ?? null, ...(dto.hidden ? { hidden: dto.hidden } : {}) };
+        })
+        .catch((err) => {
+          excerptCache.current.delete(id);
+          throw err;
+        });
+      excerptCache.current.set(id, p);
+      return p;
+    },
+    [apiFetch, mock]
+  );
+
+  const onHits = useCallback((h: SearchHit[] | null) => setHits(h), []);
+  const onFly = useCallback((i: number) => sceneRef.current?.flyTo(i), []);
 
   if (failed) {
     return (
@@ -148,9 +258,56 @@ export function KnowledgeMap({ graph, onDisable }: KnowledgeMapProps) {
         onMotion={(on) => {
           setMotion(on);
           sceneRef.current?.setMotion(on);
+          try {
+            window.localStorage.setItem(MOTION_KEY, on ? "1" : "0");
+          } catch {
+            // brak localStorage
+          }
         }}
         onFit={() => sceneRef.current?.fit()}
-      />
+      >
+        <div className="orb-tabs" role="group">
+          <button
+            type="button"
+            className={`orb-chip${panel?.kind === "projects" ? " is-active" : ""}`}
+            aria-pressed={panel?.kind === "projects"}
+            onClick={() => setPanel(panel?.kind === "projects" ? null : { kind: "projects" })}
+          >
+            {t("map:orbProjects")}
+          </button>
+          <button
+            type="button"
+            className={`orb-chip${panel?.kind === "skills" ? " is-active" : ""}`}
+            aria-pressed={panel?.kind === "skills"}
+            onClick={() => setPanel(panel?.kind === "skills" ? null : { kind: "skills" })}
+          >
+            {t("map:orbSkills")}
+          </button>
+          <button type="button" className="orb-chip" disabled title={t("map:orbSoon")}>
+            {t("map:orbTimeline")} · {t("map:orbSoon")}
+          </button>
+        </div>
+        <SearchBox items={searchItems} onHits={onHits} onFly={onFly} onPick={selectNote} />
+      </OrbToolbar>
+      <CategoryLegend clusters={orb.clusters} isolated={isolated} onIsolate={isolate} />
+      {panel ? (
+        <NotePanel
+          target={panel}
+          graph={orb}
+          loadExcerpt={loadExcerpt}
+          onJump={selectNote}
+          onSelectProject={(id) => {
+            setPanel({ kind: "project", id });
+            sceneRef.current?.setFocusHex(id);
+          }}
+          onOpenProject={onOpenProject}
+          onClose={() => {
+            setPanel(null);
+            sceneRef.current?.setFocus(null);
+            sceneRef.current?.setFocusHex(null);
+          }}
+        />
+      ) : null}
     </div>
   );
 }

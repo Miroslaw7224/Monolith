@@ -82,6 +82,36 @@ test.describe("Mapa: nowy widok (Orb)", () => {
     await page.locator(".orb").screenshot({ path: `${SHOTS}/05-force.png` });
   });
 
+  test("wyszukiwanie: / ustawia fokus, trafienia pulsują, Enter otwiera panel", async ({
+    page,
+  }) => {
+    await openOrb(page);
+    await page.locator("body").click({ position: { x: 5, y: 5 } });
+    await page.keyboard.press("/");
+    await expect(page.getByRole("searchbox", { name: /Szukaj notatki/ })).toBeFocused();
+    await page.keyboard.type("vector");
+    await expect(page.getByRole("list", { name: "Wyniki wyszukiwania" })).toBeVisible();
+    await page.waitForTimeout(1200);
+    await page.locator(".orb").screenshot({ path: `${SHOTS}/06-search.png` });
+    await page.keyboard.press("Enter");
+    await expect(page.locator(".orb-panel h2")).toContainText("vector");
+    await expect(page.locator(".orb-panel__excerpt")).toContainText("Notatka testowa");
+    await page.waitForTimeout(900);
+    await page.locator(".orb").screenshot({ path: `${SHOTS}/07-panel.png` });
+    await page.keyboard.press("Escape");
+  });
+
+  test("legenda izoluje kategorię", async ({ page }) => {
+    await openOrb(page);
+    const item = page
+      .getByRole("list", { name: /Kategorie mapy/ })
+      .getByRole("button", { name: /^testing/ });
+    await item.click();
+    await expect(item).toHaveAttribute("aria-pressed", "true");
+    await page.waitForTimeout(1000);
+    await page.locator(".orb").screenshot({ path: `${SHOTS}/06b-isolate.png` });
+  });
+
   test("pomiar klatek (tylko log)", async ({ page }) => {
     await openOrb(page);
     const fps = await page.evaluate(
