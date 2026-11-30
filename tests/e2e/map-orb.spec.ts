@@ -44,6 +44,9 @@ async function hoverSomeNote(page: Page): Promise<boolean> {
 }
 
 test.describe("Mapa: nowy widok (Orb)", () => {
+  // WebGL bez GPU (renderowanie programowe) przy kilku przeglądarkach naraz potrafi przekroczyć 30 s.
+  test.describe.configure({ timeout: 60_000 });
+
   test("kula po intro", async ({ page }) => {
     await openOrb(page);
     await page.waitForTimeout(400);
