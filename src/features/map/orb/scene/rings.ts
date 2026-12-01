@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import type { PickTargets, RingKind } from "../picking";
-import { SKILL_RING_2D, hexPositions2d, ringRadii2d, skillDots2d } from "../rings2d";
+import { hexPositions2d, ringRadii2d } from "../rings2d";
 
 /** Element pierścienia: projekt, kategoria skilli albo narzędzie (heks z monogramem). */
 export type RingItem = {
@@ -10,8 +10,6 @@ export type RingItem = {
   work?: boolean;
   /** Projekt: liczba plików (rozmiar heksu). */
   files?: number;
-  /** Kategoria skilli: liczba skilli (pozycja na pierścieniu kropek w 2D). */
-  count?: number;
 };
 
 export type RingsInput = {
@@ -154,14 +152,8 @@ export class Rings {
   private highlight: string | null = null;
   private appear = 0;
   private mix = 0;
-  /** P7: środki łuków kategorii na pierścieniu kropek (promień 1, skalowany w `update`). */
-  private readonly skillCenters: Map<string, { x: number; y: number }>;
 
   constructor(input: RingsInput) {
-    this.skillCenters = skillDots2d(
-      input.skills.map((s) => ({ id: s.id, count: s.count ?? 0 })),
-      1
-    ).centers;
     const items: Record<RingKind, RingItem[]> = {
       projects: input.projects,
       skills: input.skills,
@@ -230,11 +222,18 @@ export class Rings {
 
   /**
    * Klatka: `rot` = obrót od użytkownika (bez auto-rotacji kuli), `mix` 0 = 3D, 1 = 2D, `radius2d` = promień układu 2D.
+   * `skillTargets`: środki kropek kategorii skilli w 2D; heks kategorii jedzie tam i gaśnie (kropki go zastępują).
    */
-  update(dt: number, motion: boolean, rot: THREE.Matrix3, mix: number, radius2d: number): void {
+  update(
+    dt: number,
+    motion: boolean,
+    rot: THREE.Matrix3,
+    mix: number,
+    radius2d: number,
+    skillTargets: Map<string, { x: number; y: number }> | null = null
+  ): void {
     const rot4 = new THREE.Matrix4().setFromMatrix3(rot);
     const radii2d = ringRadii2d(radius2d);
-    const skillR = SKILL_RING_2D * radius2d;
     this.mix = mix;
     const p3 = new THREE.Vector3();
     const p2 = new THREE.Vector3();
@@ -263,8 +262,8 @@ export class Rings {
           .multiplyScalar(grow)
           .applyMatrix4(tilt)
           .applyMatrix4(rot4);
-        const center = ring.kind === "skills" ? this.skillCenters.get(hex.item.id) : undefined;
-        if (center) p2.set(center.x * skillR, center.y * skillR, 0);
+        const center = ring.kind === "skills" ? skillTargets?.get(hex.item.id) : undefined;
+        if (center) p2.set(center.x, center.y, 0);
         else p2.set(flat[hex.k].x, flat[hex.k].y, 0);
         hex.world.copy(p3).lerp(p2, mix);
         hex.sprite.position.copy(hex.world);

@@ -8,8 +8,9 @@ import {
 } from "d3-force";
 import type { OrbGraph } from "../model";
 import { rng } from "../random";
-import { coreShift, hasCore } from "./core";
+import { coreShift } from "./core";
 import { pack2dLayout } from "./pack2d";
+import { splitSkills } from "./skills";
 import type { LayoutResult } from "./types";
 
 type Node = SimulationNodeDatum & { i: number; c: number; r: number };
@@ -26,14 +27,28 @@ const SPREAD = 1.25;
 export function force2dLayout(g: OrbGraph): LayoutResult {
   const base = pack2dLayout(g);
   const n = g.ids.length;
-  const nodeRadii = base.nodeRadii ?? new Float32Array(n).fill(0.01);
-  const target = base.centers.map((v) => v * SPREAD);
-  const nodes: Node[] = Array.from({ length: n }, (_, i) => ({
+  const k = g.clusters.length;
+  // Skille jako klaster `k` z węzłami `n…n+m−1` (bez linków), na końcu wydzielane do `skills`.
+  const sk = base.skills;
+  const m = sk ? sk.radii.length : 0;
+  const total = n + m;
+  const nodeRadii = new Float32Array(total);
+  nodeRadii.set(base.nodeRadii ?? new Float32Array(n).fill(0.01));
+  const start = new Float32Array(total * 3);
+  start.set(base.positions);
+  const target = new Float32Array((k + (m > 0 ? 1 : 0)) * 3);
+  target.set(base.centers.map((v) => v * SPREAD));
+  if (sk) {
+    nodeRadii.set(sk.radii, n);
+    start.set(sk.positions, n * 3);
+    target.set([sk.center[0] * SPREAD, sk.center[1] * SPREAD, 0], k * 3);
+  }
+  const nodes: Node[] = Array.from({ length: total }, (_, i) => ({
     i,
-    c: g.clusterOf[i],
+    c: i < n ? g.clusterOf[i] : k,
     r: nodeRadii[i],
-    x: base.positions[i * 3] * SPREAD,
-    y: base.positions[i * 3 + 1] * SPREAD,
+    x: start[i * 3] * SPREAD,
+    y: start[i * 3 + 1] * SPREAD,
   }));
   const links: { source: number; target: number }[] = [];
   g.neighbors.forEach((list, i) => {
@@ -59,20 +74,21 @@ export function force2dLayout(g: OrbGraph): LayoutResult {
     .force("x", forceX<Node>((d) => target[d.c * 3]).strength(0.12))
     .force("y", forceY<Node>((d) => target[d.c * 3 + 1]).strength(0.12))
     .stop();
-  for (let k = 0; k < TICKS; k += 1) sim.tick();
+  for (let t = 0; t < TICKS; t += 1) sim.tick();
 
   let extent = 0;
   for (const d of nodes) extent = Math.max(extent, Math.hypot(d.x ?? 0, d.y ?? 0) + d.r);
   const scale = extent > 0 ? 1 / extent : 1;
 
-  const positions = new Float32Array(n * 3);
+  const positions = new Float32Array(total * 3);
   const scaledRadii = nodeRadii.map((r) => r * scale);
   for (const d of nodes) positions.set([(d.x ?? 0) * scale, (d.y ?? 0) * scale, 0], d.i * 3);
-  if (hasCore(g)) withCore(positions, scaledRadii);
+  if (g.brain) withCore(positions, scaledRadii);
 
-  const centers = new Float32Array(g.clusters.length * 3);
-  const radii = new Float32Array(g.clusters.length);
-  const counts = new Float32Array(g.clusters.length);
+  const clusterCount = target.length / 3;
+  const centers = new Float32Array(clusterCount * 3);
+  const radii = new Float32Array(clusterCount);
+  const counts = new Float32Array(clusterCount);
   for (const d of nodes) {
     centers[d.c * 3] += positions[d.i * 3];
     centers[d.c * 3 + 1] += positions[d.i * 3 + 1];
@@ -90,7 +106,10 @@ export function force2dLayout(g: OrbGraph): LayoutResult {
     const dist = Math.hypot(x - centers[d.c * 3], y - centers[d.c * 3 + 1]) + scaledRadii[d.i];
     radii[d.c] = Math.max(radii[d.c], dist);
   }
-  return { positions, centers, radii, nodeRadii: scaledRadii };
+  const result = splitSkills(n, k, { positions, centers, radii, nodeRadii: scaledRadii });
+  // Force rysuje kategorie bez bąbli: skille też.
+  if (result.skills) result.skills.bubble = false;
+  return result;
 }
 
 /** B12: każda notatka rozsunięta od środka osobno (kolizje zostają), całość z powrotem w kole 1. */

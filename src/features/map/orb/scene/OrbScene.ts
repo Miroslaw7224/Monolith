@@ -1,11 +1,11 @@
 import * as THREE from "three";
 import { BRAIN_ARC_BRIGHTNESS, brainArcTargets } from "../brainLinks";
 import type { Focus } from "../focus";
-import type { LayoutResult } from "../layouts/types";
+import { lerpSkillSlots, skillGroupCenters } from "../layouts/skills";
+import type { LayoutResult, SkillSlots } from "../layouts/types";
 import type { OrbGraph } from "../model";
 import { BACKGROUND } from "../palette";
 import { pick, type PickResult, type PickTargets, type RingKind } from "../picking";
-import { SKILL_RING_2D } from "../rings2d";
 import { groupArcs, projectSkillArcs } from "../skillArcs";
 import { Arcs, type ArcTarget } from "./arcs";
 import { createAtmosphere } from "./atmosphere";
@@ -110,6 +110,10 @@ export class OrbScene {
   private readonly radii2Now: Float32Array;
   private radius2d: number;
   private bubbles: boolean;
+  /** Miejsca kropek skilli: przejście między układami 2D jak notatki (`uTween`). */
+  private skillsFrom: SkillSlots | null;
+  private skillsTo: SkillSlots | null;
+  private skillsNow: SkillSlots | null = null;
   private focus: Focus = { kind: "none" };
   private isolated: number | null = null;
   /** Klik bez przeciągania: współrzędne w pikselach płótna. */
@@ -151,6 +155,7 @@ export class OrbScene {
     this.radii2Now = opts.plane.radii.slice();
     this.radius2d = opts.radius2d;
     this.bubbles = opts.bubbles;
+    this.skillsFrom = this.skillsTo = opts.plane.skills ?? null;
 
     this.bubblesFrom = this.bubblesTo = opts.bubbles ? 1 : 0;
     this.points = createPoints(
@@ -271,6 +276,10 @@ export class OrbScene {
     }
     this.centers2To = layout.centers.slice();
     this.radii2To = layout.radii.slice();
+    if (layout.skills) {
+      this.skillsFrom = this.skillsNow ?? layout.skills;
+      this.skillsTo = layout.skills;
+    }
     this.points.setTarget2d(
       layout.positions,
       layout.nodeRadii ?? new Float32Array(this.graph.ids.length).fill(0.01)
@@ -386,8 +395,19 @@ export class OrbScene {
   }
 
   /** B13: promień okręgu liści mózgu w pikselach: 0,22 promienia układu 2D, co najmniej poza ikoną (72 px). */
+  /** Średnica ikony mózgu w px: w Rings skaluje się z mapą (średnica = promień pierwszego rzędu skilli), inaczej 64. */
+  brainIconPx(): number {
+    if (!this.skillsNow || this.skillsNow.disk) return 64;
+    const inner = this.skillsNow.radius * this.pxPerUnitAt(new THREE.Vector3());
+    return Math.min(96, Math.max(28, inner));
+  }
+
   brainLeafRadiusPx(): number {
-    return Math.max(0.22 * this.radius2d * this.pxPerUnitAt(new THREE.Vector3()), 72);
+    const ppu = this.pxPerUnitAt(new THREE.Vector3());
+    const r = Math.max(0.22 * this.radius2d * ppu, 72);
+    // Rings: liście wewnątrz pierścienia skilli, ale poza ikoną (44 px).
+    const ring = this.skillsNow && !this.skillsNow.disk ? this.skillsNow.radius * ppu : Infinity;
+    return Math.min(r, Math.max(44, ring - 16));
   }
 
   /** Słuchacz po każdej klatce (nakładki DOM); zwraca wypisanie. */
@@ -398,10 +418,9 @@ export class OrbScene {
     };
   }
 
-  /** P4: promień pierścienia skilli w px; nie wchodzi na liście mózgu (min. 72 px). */
-  skillRingRadiusPx(): number {
-    const px = SKILL_RING_2D * this.radius2d * this.pxPerUnitAt(new THREE.Vector3());
-    return Math.max(px, this.brainLeafRadiusPx() + 22);
+  /** Bieżące miejsca kropek skilli w świecie 2D (w trakcie przejścia między układami: pośrednie); `null` = brak skilli. */
+  skillSlots(): SkillSlots | null {
+    return this.skillsNow;
   }
 
   /** Projekcja punktu świata na piksele płótna (CSS); `z > 1` = za kamerą. */
@@ -674,7 +693,16 @@ export class OrbScene {
       this.radii2Now,
       mix * (this.bubblesFrom + (this.bubblesTo - this.bubblesFrom) * tw)
     );
-    this.rings.update(dt, this.motion, this.userRot, mix, this.radius2d);
+    this.skillsNow =
+      this.skillsFrom && this.skillsTo ? lerpSkillSlots(this.skillsFrom, this.skillsTo, tw) : null;
+    this.rings.update(
+      dt,
+      this.motion,
+      this.userRot,
+      mix,
+      this.radius2d,
+      this.skillsNow ? skillGroupCenters(this.graph.skills, this.skillsNow) : null
+    );
     this.updateCamera();
     this.updateArcs();
     this.labels.update(

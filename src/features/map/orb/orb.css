@@ -46,81 +46,74 @@
   text-shadow: 0 0 8px color-mix(in srgb, var(--c) 70%, transparent);
 }
 /* Mózg (B11, B13): warstwa nad etykietami skupisk; klikalna tylko ikona. */
-/* Pierścień skilli wokół mózgu w 2D: kropka = skill (spec 2026-12-01-mapa-pierscien-skilli-2d). */
+/* Skille w 2D: kropka = skill; Circle/Force bąbel jak kategoria, Rings pierścień wokół mózgu. */
 .orb-skills {
   position: absolute;
   inset: 0;
   z-index: 1;
   pointer-events: none;
   overflow: hidden;
+  --skill: #d97757;
 }
 .orb-skills[hidden] {
   display: none;
 }
-.orb-skills__center {
+.orb-skills.is-dimmed {
+  opacity: 0.25;
+}
+/* Jak bąbel kategorii w WebGL: słabe wypełnienie i świecący brzeg. */
+.orb-skills__bubble {
   position: absolute;
-  left: 0;
-  top: 0;
-  width: 0;
-  height: 0;
+  left: calc(-1 * var(--r, 0px));
+  top: calc(-1 * var(--r, 0px));
+  width: calc(2 * var(--r, 0px));
+  height: calc(2 * var(--r, 0px));
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--skill) 7%, transparent);
+  border: 1.5px solid color-mix(in srgb, var(--skill) 85%, transparent);
+  box-shadow:
+    0 0 10px color-mix(in srgb, var(--skill) 55%, transparent),
+    inset 0 0 10px color-mix(in srgb, var(--skill) 30%, transparent);
+  transition: opacity 0.3s;
 }
-.orb-skills__ring {
-  position: absolute;
-  left: 0;
-  top: 0;
-  overflow: visible;
+.orb-skills__label {
+  --c: var(--skill);
+  cursor: default;
 }
-.orb-skills__ring circle {
-  fill: none;
-  stroke: #d97757;
-  stroke-opacity: 0.35;
-  stroke-width: 1;
-}
-.orb-skills__title {
-  position: absolute;
-  left: 0;
-  top: 0;
-  white-space: nowrap;
-  color: #d97757;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  font:
-    700 11px/1 ui-sans-serif,
-    system-ui,
-    sans-serif;
-}
+/* Jak punkt notatki; średnica `--d` z układu (rośnie z zoomem). Circle/Force: krążek z jaśniejszym brzegiem. */
 .orb-skills__dot {
   position: absolute;
-  left: -3.5px;
-  top: -3.5px;
-  width: 7px;
-  height: 7px;
+  left: calc(-0.5 * var(--d, 7px));
+  top: calc(-0.5 * var(--d, 7px));
+  width: var(--d, 7px);
+  height: var(--d, 7px);
   padding: 0;
   border: none;
   border-radius: 50%;
-  background: #d97757;
-  box-shadow: 0 0 6px #d97757;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--skill) 40%, transparent) 0%,
+    color-mix(in srgb, var(--skill) 50%, transparent) 55%,
+    var(--skill) 88%,
+    color-mix(in srgb, var(--skill) 0%, transparent) 100%
+  );
+  box-shadow: 0 0 calc(0.3 * var(--d, 7px)) color-mix(in srgb, var(--skill) 45%, transparent);
   pointer-events: auto;
   cursor: pointer;
   transition: opacity 0.15s;
 }
-.orb-skills__dot::after {
-  /* Większy cel trafienia niż sama kropka. */
-  content: "";
-  position: absolute;
-  inset: -4px;
-  border-radius: 50%;
+/* Rings: świecąca kropka jak notatki w łukach (notatki dostają bloom z WebGL, tu poświata z cienia). */
+.orb-skills.is-ring .orb-skills__dot {
+  background: radial-gradient(circle, #ffc2a8 0%, #ff9670 45%, #f07a50 100%);
+  box-shadow:
+    0 0 calc(0.35 * var(--d, 7px)) #ff8a5c,
+    0 0 calc(0.9 * var(--d, 7px)) color-mix(in srgb, #ff8a5c 55%, transparent);
 }
 .orb-skills.has-active .orb-skills__dot:not(.is-active) {
   opacity: 0.35;
 }
 .orb-skills__dot.is-active {
-  left: -5px;
-  top: -5px;
-  width: 10px;
-  height: 10px;
-  background: #f0a184;
-  box-shadow: 0 0 10px #d97757;
+  box-shadow: 0 0 calc(0.7 * var(--d, 7px)) var(--skill);
 }
 .orb-skills__dot:focus-visible {
   outline: 2px solid #f0a184;
@@ -128,8 +121,9 @@
 }
 .orb-skills__tip {
   position: absolute;
-  left: 10px;
-  top: -8px;
+  left: calc(100% + 4px);
+  top: 50%;
+  transform: translateY(-50%);
   white-space: nowrap;
   padding: 1px 6px;
   border-radius: 4px;
@@ -157,17 +151,6 @@
   top: 0;
   width: 0;
   height: 0;
-}
-.orb-brain__lines {
-  position: absolute;
-  left: 0;
-  top: 0;
-  overflow: visible;
-}
-.orb-brain__lines line {
-  stroke: #c9d3ff;
-  stroke-opacity: 0.35;
-  stroke-width: 1;
 }
 .orb-brain__leaf {
   position: absolute;
@@ -199,10 +182,11 @@
   left: auto;
   right: 6px;
 }
+/* Rozmiar `--icon` z sceny: w Rings ikona skaluje się z mapą i wypełnia środek pierścienia skilli. */
 .orb-brain__icon {
   position: absolute;
-  width: 64px;
-  height: 64px;
+  width: var(--icon, 64px);
+  height: var(--icon, 64px);
   padding: 0;
   border: none;
   border-radius: 50%;
@@ -211,43 +195,26 @@
   pointer-events: auto;
   cursor: pointer;
 }
-/* Cienki zewnętrzny okrąg z kreskami. */
-.orb-brain__halo {
-  position: absolute;
-  left: -28px;
-  top: -28px;
-  width: 120px;
-  height: 120px;
-  overflow: visible;
-  pointer-events: none;
-}
-.orb-brain__halo circle,
-.orb-brain__halo line {
-  fill: none;
-  stroke: #e8ecff;
-  stroke-opacity: 0.4;
-  stroke-width: 1;
-}
 /* Ciemny krąg z pomarańczowym pierścieniem i glifem. */
 .orb-brain__disc {
   position: absolute;
-  inset: 4px;
+  inset: calc(var(--icon, 64px) * 0.06);
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 3px solid #d97757;
+  border: max(2px, calc(var(--icon, 64px) * 0.047)) solid #d97757;
   border-radius: 50%;
   background: radial-gradient(circle, #2a1a14 0%, #0b0b10 75%);
   box-shadow: 0 0 18px rgba(217, 119, 87, 0.35);
   transition: box-shadow 0.2s;
 }
 .orb-brain__glyph {
-  width: 26px;
-  height: 26px;
+  width: calc(var(--icon, 64px) * 0.4);
+  height: calc(var(--icon, 64px) * 0.4);
 }
 .orb-brain__name {
   position: absolute;
-  top: calc(100% + 22px);
+  top: calc(100% + 6px);
   left: 50%;
   transform: translateX(-50%);
   color: #f2f3f8;
@@ -260,13 +227,17 @@
   white-space: nowrap;
   text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
 }
+.orb-brain__center.is-ring .orb-brain__name {
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.orb-brain__center.is-ring .orb-brain__icon:hover .orb-brain__name,
+.orb-brain__center.is-ring .orb-brain__icon[aria-pressed="true"] .orb-brain__name {
+  opacity: 1;
+}
 .orb-brain__icon:hover .orb-brain__disc,
 .orb-brain__icon[aria-pressed="true"] .orb-brain__disc {
   box-shadow: 0 0 26px rgba(217, 119, 87, 0.7);
-}
-.orb-brain__icon[aria-pressed="true"] .orb-brain__halo circle,
-.orb-brain__icon[aria-pressed="true"] .orb-brain__halo line {
-  stroke-opacity: 0.75;
 }
 .orb-brain__icon:focus-visible {
   outline: 2px solid #d97757;

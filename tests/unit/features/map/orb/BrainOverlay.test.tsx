@@ -64,9 +64,9 @@ describe("BrainOverlay", () => {
     expect(icon()).toBeNull();
   });
 
-  it("podpisy liści tylko w zaznaczeniu", () => {
+  it("liście (kropki i podpisy) tylko w zaznaczeniu: bez kolizji z pierścieniem skilli", () => {
     const scene = fakeScene("2d", 1);
-    const { rerender } = render(
+    const { container, rerender } = render(
       <BrainOverlay
         scene={scene}
         brain={brain}
@@ -77,9 +77,11 @@ describe("BrainOverlay", () => {
     );
     frame(scene);
     expect(screen.queryByText("AGENTS.md")).toBeNull();
+    expect(container.querySelector(".orb-brain__leaf")).toBeNull();
     rerender(
       <BrainOverlay scene={scene} brain={brain} selected onToggle={vi.fn()} onHover={vi.fn()} />
     );
     expect(screen.getByText("AGENTS.md")).toBeInTheDocument();
+    expect(container.querySelector(".orb-brain__leaf")).not.toBeNull();
   });
 });

@@ -12,6 +12,7 @@ export type BrainScene = {
   readonly mix: number;
   project(p: THREE.Vector3, out: THREE.Vector3): THREE.Vector3;
   brainLeafRadiusPx(): number;
+  brainIconPx(): number;
   /** Słuchacz po każdej klatce; zwraca wypisanie. */
   addFrameListener(fn: () => void): () => void;
 };
@@ -37,9 +38,6 @@ const LABEL_GAP = (80 * Math.PI) / 180;
 /** Kąt liścia `k` z `n` (0 = w prawo, +π/2 = w dół ekranu): równo po łuku poza dolnym klinem. */
 const leafAngle = (k: number, n: number): number =>
   Math.PI / 2 + LABEL_GAP / 2 + ((2 * Math.PI - LABEL_GAP) * (k + 0.5)) / n;
-/** Kreski na zewnętrznym okręgu ikony (stopnie). */
-const HALO_TICKS = [-150, -30, 30, 150];
-const HALO_R = 46;
 /** Liść po lewej stronie ikony: podpis na zewnątrz okręgu, czyli w lewo od kropki. */
 const leafOnLeft = (k: number, n: number): boolean => Math.cos(leafAngle(k, n)) < -1e-6;
 
@@ -53,7 +51,6 @@ export function BrainOverlay({ scene, brain, selected, onToggle, onHover }: Prop
   const leaves = useMemo(() => brainLeaves({ brain }), [brain]);
   const centerRef = useRef<HTMLDivElement>(null);
   const leafRefs = useRef<(HTMLSpanElement | null)[]>([]);
-  const lineRefs = useRef<(SVGLineElement | null)[]>([]);
   const [visible, setVisible] = useState(false);
   const visibleRef = useRef(false);
 
@@ -70,14 +67,16 @@ export function BrainOverlay({ scene, brain, selected, onToggle, onHover }: Prop
       if (!show) return;
       scene.project(origin, out);
       centerRef.current?.style.setProperty("transform", `translate(${out.x}px, ${out.y}px)`);
+      const iconPx = scene.brainIconPx();
+      centerRef.current?.style.setProperty("--icon", `${Math.round(iconPx)}px`);
+      // Rings: ikona w środku pierścienia skilli; podpis tylko po najechaniu albo kliknięciu (inaczej wchodzi na skille).
+      centerRef.current?.classList.toggle("is-ring", iconPx !== 64);
       const r = scene.brainLeafRadiusPx();
       leaves.forEach((_, k) => {
         const a = leafAngle(k, leaves.length);
         const x = Math.cos(a) * r;
         const y = Math.sin(a) * r;
         leafRefs.current[k]?.style.setProperty("transform", `translate(${x}px, ${y}px)`);
-        lineRefs.current[k]?.setAttribute("x2", String(x));
-        lineRefs.current[k]?.setAttribute("y2", String(y));
       });
     };
     return scene.addFrameListener(handler);
@@ -87,32 +86,21 @@ export function BrainOverlay({ scene, brain, selected, onToggle, onHover }: Prop
   return (
     <div className="orb-brain" hidden={!visible}>
       <div ref={centerRef} className="orb-brain__center">
-        <svg className="orb-brain__lines" width="1" height="1" aria-hidden="true">
-          {leaves.map((label, k) => (
-            <line
-              key={label}
-              ref={(el) => {
-                lineRefs.current[k] = el;
-              }}
-              x1="0"
-              y1="0"
-              x2="0"
-              y2="0"
-            />
-          ))}
-        </svg>
-        {leaves.map((label, k) => (
-          <span
-            key={label}
-            ref={(el) => {
-              leafRefs.current[k] = el;
-            }}
-            className={`orb-brain__leaf${leafOnLeft(k, leaves.length) ? " orb-brain__leaf--left" : ""}`}
-          >
-            <span className="orb-brain__dot" />
-            {selected ? <span className="orb-brain__leaf-label">{label}</span> : null}
-          </span>
-        ))}
+        {/* Liście tylko po kliknięciu ikony: inaczej kolidują z pierścieniem skilli wokół mózgu. */}
+        {selected
+          ? leaves.map((label, k) => (
+              <span
+                key={label}
+                ref={(el) => {
+                  leafRefs.current[k] = el;
+                }}
+                className={`orb-brain__leaf${leafOnLeft(k, leaves.length) ? " orb-brain__leaf--left" : ""}`}
+              >
+                <span className="orb-brain__dot" />
+                <span className="orb-brain__leaf-label">{label}</span>
+              </span>
+            ))
+          : null}
         <button
           type="button"
           className="orb-brain__icon"
@@ -122,21 +110,6 @@ export function BrainOverlay({ scene, brain, selected, onToggle, onHover }: Prop
           onMouseEnter={() => onHover(true)}
           onMouseLeave={() => onHover(false)}
         >
-          <svg className="orb-brain__halo" viewBox="-60 -60 120 120" aria-hidden="true">
-            <circle r={HALO_R} />
-            {HALO_TICKS.map((deg) => {
-              const a = (deg * Math.PI) / 180;
-              return (
-                <line
-                  key={deg}
-                  x1={Math.cos(a) * HALO_R}
-                  y1={Math.sin(a) * HALO_R}
-                  x2={Math.cos(a) * (HALO_R + 9)}
-                  y2={Math.sin(a) * (HALO_R + 9)}
-                />
-              );
-            })}
-          </svg>
           <span className="orb-brain__disc">
             <svg className="orb-brain__glyph" viewBox="0 0 600 600" aria-hidden="true">
               <path fill="#D97757" fillRule="evenodd" clipRule="evenodd" d={BRAIN_GLYPH} />

@@ -25,6 +25,7 @@ function setup(over: Partial<React.ComponentProps<typeof SkillRing2d>> = {}, mix
     scene,
     groups,
     activeGroup: null,
+    dimmed: false,
     onHover: vi.fn(),
     onPreview: vi.fn(),
     ...over,
@@ -55,9 +56,33 @@ describe("SkillRing2d", () => {
     expect(all[0]).toHaveAccessibleName("Skill: Pisanie planów (Planowanie)");
   });
 
-  it("pierwsza kropka na górze okręgu (oś y ekranu w dół)", () => {
+  it("kropka w miejscu z układu, średnica z promienia i zoomu", () => {
     setup();
-    expect(dot("Skill: Pisanie planów (Planowanie)").style.transform).toBe("translate(0px, -50px)");
+    const first = dot("Skill: Pisanie planów (Planowanie)");
+    // (0, 0,5) w świecie → 50 px nad środkiem (100, 80); oś y ekranu w dół.
+    expect(first.style.transform).toBe("translate(100px, 30px)");
+    expect(first.style.getPropertyValue("--d")).toBe("10px");
+  });
+
+  it("izolacja innej kategorii: skille przygaszone", () => {
+    const { view } = setup({ dimmed: true });
+    expect(view.container.firstElementChild).toHaveClass("is-dimmed");
+  });
+
+  it("układ bez skilli (null): nic nie widać", () => {
+    const scene = fakeOverlayScene("2d", 1, null);
+    render(
+      <SkillRing2d
+        scene={scene}
+        groups={groups}
+        activeGroup={null}
+        dimmed={false}
+        onHover={vi.fn()}
+        onPreview={vi.fn()}
+      />
+    );
+    frame(scene);
+    expect(screen.queryByRole("button", { name: /^Skill:/ })).toBeNull();
   });
 
   it("klik kropki: podgląd skilla", async () => {

@@ -11,40 +11,50 @@ export function hexPositions2d(count: number, radius: number): { x: number; y: n
   });
 }
 
-/** Promień pierścienia skilli w 2D (P4), ułamek promienia układu. */
-export const SKILL_RING_2D = 0.33;
-
 export type SkillDot2d = { groupId: string; index: number; x: number; y: number };
 
+/** Najmniejszy odstęp kropek skilli w rzędzie (notatki: 1); trochę ciaśniej, żeby rzędy były pełne i równe. */
+export const MIN_SPACING = 0.85;
+
 /**
- * P5/P6: kropki skilli na okręgu `radius`, kolejność kategorii i skilli; między kategoriami (także ostatnią a pierwszą)
- * jedna pusta pozycja, gdy kategorii jest więcej niż jedna. Pierwsza na górze, dalej zgodnie z ruchem wskazówek.
- * `centers`: środek łuku każdej niepustej kategorii (cel łuków i heksu kategorii w 2D).
+ * Skille rzędami wokół mózgu (Rings), w jednostkach odstępu kropek (1). Skille po kolei, bez przerw między kategoriami
+ * (kategoria zostaje tylko w danych kropki: podpis i hover). Rząd `r` ma promień `inner + r` i mieści `floor(2πR)` pozycji; ostatni rząd
+ * rozkłada swoje pozycje równo po okręgu. Pierwsza pozycja rzędu na górze, dalej zgodnie z ruchem wskazówek.
+ * Więcej skilli = więcej rzędów: pierścień rośnie sam. `outer` = promień ostatniego rzędu (`inner`, gdy brak skilli).
  */
-export function skillDots2d(
+export function skillRows(
   groups: readonly { id: string; count: number }[],
-  radius: number
-): { dots: SkillDot2d[]; centers: Map<string, { x: number; y: number }> } {
-  const used = groups.filter((g) => g.count > 0);
-  const total = used.reduce((s, g) => s + g.count, 0);
-  const n = total + (used.length > 1 ? used.length : 0);
-  const angle = (k: number) => Math.PI / 2 - (k * 2 * Math.PI) / n;
-  const dots: SkillDot2d[] = [];
-  const centers = new Map<string, { x: number; y: number }>();
-  let k = 0;
-  for (const g of used) {
-    const first = k;
-    for (let j = 0; j < g.count; j += 1, k += 1) {
-      dots.push({
-        groupId: g.id,
-        index: j,
-        x: radius * Math.cos(angle(k)),
-        y: radius * Math.sin(angle(k)),
-      });
-    }
-    const mid = (angle(first) + angle(k - 1)) / 2;
-    centers.set(g.id, { x: radius * Math.cos(mid), y: radius * Math.sin(mid) });
-    if (used.length > 1) k += 1;
+  inner: number
+): { dots: SkillDot2d[]; rows: number; outer: number } {
+  const slots: { groupId: string; index: number }[] = [];
+  for (const g of groups)
+    for (let j = 0; j < g.count; j += 1) slots.push({ groupId: g.id, index: j });
+  // Najmniej rzędów przy odstępie co najmniej MIN_SPACING, potem równa gęstość: każdy rząd to pełny okrąg z pozycjami
+  // proporcjonalnie do obwodu (odstęp w rzędach prawie taki sam jak u notatek, bez rzadkich i rozsypanych rzędów).
+  const capacity = (r: number) =>
+    Math.max(1, Math.floor((2 * Math.PI * (inner + r)) / MIN_SPACING));
+  let rows = 0;
+  let room = 0;
+  while (room < slots.length) room += capacity(rows++);
+  const takes: number[] = [];
+  let left = slots.length;
+  let capLeft = room;
+  for (let r = 0; r < rows; r += 1) {
+    const take = r === rows - 1 ? left : Math.round((left * capacity(r)) / capLeft);
+    takes.push(take);
+    left -= take;
+    capLeft -= capacity(r);
   }
-  return { dots, centers };
+  const dots: SkillDot2d[] = [];
+  let q = 0;
+  takes.forEach((take, r) => {
+    const radius = inner + r;
+    for (let s = 0; s < take; s += 1) {
+      const slot = slots[q + s];
+      const a = Math.PI / 2 - (s * 2 * Math.PI) / take;
+      dots.push({ ...slot, x: radius * Math.cos(a), y: radius * Math.sin(a) });
+    }
+    q += take;
+  });
+  return { dots, rows, outer: rows > 0 ? inner + rows - 1 : inner };
 }
