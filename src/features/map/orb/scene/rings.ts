@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import type { PickTargets, RingKind } from "../picking";
-import { hexPositions2d, ringRadii2d } from "../rings2d";
+import { SKILL_RING_2D, hexPositions2d, ringRadii2d, skillDots2d } from "../rings2d";
 
 /** Element pierścienia: projekt, kategoria skilli albo narzędzie (heks z monogramem). */
 export type RingItem = {
@@ -10,6 +10,8 @@ export type RingItem = {
   work?: boolean;
   /** Projekt: liczba plików (rozmiar heksu). */
   files?: number;
+  /** Kategoria skilli: liczba skilli (pozycja na pierścieniu kropek w 2D). */
+  count?: number;
 };
 
 export type RingsInput = {
@@ -151,8 +153,15 @@ export class Rings {
   private readonly disposables: { dispose(): void }[] = [];
   private highlight: string | null = null;
   private appear = 0;
+  private mix = 0;
+  /** P7: środki łuków kategorii na pierścieniu kropek (promień 1, skalowany w `update`). */
+  private readonly skillCenters: Map<string, { x: number; y: number }>;
 
   constructor(input: RingsInput) {
+    this.skillCenters = skillDots2d(
+      input.skills.map((s) => ({ id: s.id, count: s.count ?? 0 })),
+      1
+    ).centers;
     const items: Record<RingKind, RingItem[]> = {
       projects: input.projects,
       skills: input.skills,
@@ -225,6 +234,8 @@ export class Rings {
   update(dt: number, motion: boolean, rot: THREE.Matrix3, mix: number, radius2d: number): void {
     const rot4 = new THREE.Matrix4().setFromMatrix3(rot);
     const radii2d = ringRadii2d(radius2d);
+    const skillR = SKILL_RING_2D * radius2d;
+    this.mix = mix;
     const p3 = new THREE.Vector3();
     const p2 = new THREE.Vector3();
     const a = this.appear;
@@ -240,7 +251,8 @@ export class Rings {
       const r2 = radii2d[ring.kind];
       ring.line2d.scale.setScalar(r2);
       const m2 = ring.line2d.material as THREE.LineBasicMaterial;
-      m2.opacity = (ring.kind === "skills" ? 0.35 : 0.22) * a * mix;
+      // P7: w 2D okrąg skilli zastępuje pierścień kropek (nakładka DOM).
+      m2.opacity = ring.kind === "skills" ? 0 : 0.22 * a * mix;
 
       const flat = hexPositions2d(ring.hexes.length, r2);
       const count = Math.max(1, ring.hexes.length);
@@ -251,14 +263,17 @@ export class Rings {
           .multiplyScalar(grow)
           .applyMatrix4(tilt)
           .applyMatrix4(rot4);
-        p2.set(flat[hex.k].x, flat[hex.k].y, 0);
+        const center = ring.kind === "skills" ? this.skillCenters.get(hex.item.id) : undefined;
+        if (center) p2.set(center.x * skillR, center.y * skillR, 0);
+        else p2.set(flat[hex.k].x, flat[hex.k].y, 0);
         hex.world.copy(p3).lerp(p2, mix);
         hex.sprite.position.copy(hex.world);
         const s = hex.size * (this.highlight === hex.item.id ? 1.25 : 1);
         hex.sprite.scale.set(s * (TEX_W / TEX_H), s, 1);
         // W 3D heks za kulą (z < 0, kamera na +z) jest przygaszony, żeby nie zasłaniał płatów.
         const front = Math.min(1, Math.max(0, (hex.world.z + 0.4) / 0.8));
-        hex.sprite.material.opacity = a * (0.25 + 0.75 * (front + (1 - front) * mix));
+        hex.sprite.material.opacity =
+          a * (0.25 + 0.75 * (front + (1 - front) * mix)) * (ring.kind === "skills" ? 1 - mix : 1);
         hex.sprite.renderOrder = hex.world.z < 0 && mix < 0.5 ? 0 : 10;
       }
       if (ring.kind === "skills") {
@@ -270,7 +285,7 @@ export class Rings {
         p2.set(r2 * Math.cos(-Math.PI / 3), r2 * Math.sin(-Math.PI / 3), 0);
         this.skillsLabel.position.copy(p3).lerp(p2, mix);
         this.skillsLabel.scale.set(0.9, 0.9 / 8, 1);
-        this.skillsLabel.material.opacity = 0.8 * a;
+        this.skillsLabel.material.opacity = 0.8 * a * (1 - mix);
       }
     }
   }
@@ -289,7 +304,9 @@ export class Rings {
     if (this.appear < 0.5) return [];
     const out: PickTargets["hexes"] = [];
     const v = new THREE.Vector3();
-    for (const ring of this.rings)
+    for (const ring of this.rings) {
+      // P7: w 2D heksy skilli gasną; klik i hover przejmuje pierścień kropek.
+      if (ring.kind === "skills" && this.mix > 0.5) continue;
       for (const hex of ring.hexes) {
         project(hex.world, v);
         if (v.z > 1) continue;
@@ -301,6 +318,7 @@ export class Rings {
           ring: ring.kind,
         });
       }
+    }
     return out;
   }
 

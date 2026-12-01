@@ -209,7 +209,7 @@ export function KnowledgeMap({ graph, apiFetch, onOpenProject }: KnowledgeMapPro
             work: p.owner === "work",
             files: p.files.length,
           })),
-          skills: orb.skills.map((g) => ({ id: g.id, label: g.label })),
+          skills: orb.skills.map((g) => ({ id: g.id, label: g.label, count: g.skills.length })),
           tools: orb.tools.map((tool) => ({ id: tool.id, label: tool.label })),
           skillsLabel: t("map:orbSkills"),
           workLabel: t("map:orbWork"),
