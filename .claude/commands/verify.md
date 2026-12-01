@@ -14,7 +14,7 @@ Co sprawdzam:
 - argument `build` dodaje `npm run build` (uwaga: zapisuje `.next/`, a na porcie 3100 może działać `npm run dev`; uprzedź o tym użytkownika, zanim uruchomisz);
 - argumenty będące ścieżkami testów zawężają vitest do `npx vitest run <ścieżki>` (`tsc` i `lint` zostają).
 
-Wywołanie (jedno, z `--timeout 600`; `--approve-allowed` zatwierdza WYŁĄCZNIE dokładne polecenia z listy zgód z CLAUDE.md):
+Wywołanie (jedno, z `--timeout 600`; `--approve-allowed` zatwierdza WYŁĄCZNIE dokładne polecenia z listy zgód ze skilla `pomocnicy-hc`, sekcja „Zgody na zatwierdzanie poleceń pomocników”):
 
 ```bash
 scripts/ask-helper.sh --role task --tier light --fresh --approve-allowed --timeout 600 cursor "<prompt>"

@@ -33,7 +33,7 @@ Pomocnik jest zawsze nazwanym terminalem `hc` widocznym u użytkownika; `agy -p`
 
 - `ask-helper.sh` dobiera tier sam (`--role review` → deep, reszta → light) i wysyła `/model` tylko, gdy pasek
   pomocnika pokazuje inny model. `--tier none` zostawia model bez zmian.
-- Cursor: zawsze `--tier light`, także przy review (pamięć „Cursor: Composer 2.5 bez fast"; sprawdź pasek panelu).
+- Cursor: zawsze `--tier light`. Przy `--role review` dopisz to sam, bo skrypt dobrałby `deep` (pamięć „Cursor: Composer 2.5 bez fast"; sprawdź pasek panelu).
 - `--tier grok` (tylko cursor) = Grok 4.7 High bez fast, gdy użytkownik prosi o Groka, np. o drugą opinię w dyskusji.
   W panelu Cursora `/model` przyjmuje tylko podstawowe ID z okna wyboru (`grok-4.7`, `composer-2.5`); warianty
   z `cursor-agent models` (`grok-4.7-high`) zostawiają otwarte okno wyboru, które połknęłoby zadanie. Skrypt wtedy
@@ -94,11 +94,11 @@ Pomocnicy nie widzą tej rozmowy, więc prompt musi wystarczyć sam:
 
 1. Cel w jednym zdaniu i dokładna lista plików (dla `--role task`: tylko te pliki wolno zmienić).
 2. Ograniczenia: czego nie ruszać, czego nie uruchamiać.
-3. Format odpowiedzi: „przeszło" albo lista `plik:linia + przyczyna`; zakończenie `GOTOWE: …` / `UTKNĄŁEM: …`.
+3. Format odpowiedzi: „przeszło" (przy komendach: z kodem wyjścia każdej) albo lista `plik:linia + przyczyna`; zakończenie `GOTOWE: …` / `UTKNĄŁEM: …`.
 
 ### Dodatkowo przy `--role task` dla cursora
 
-Composer 2.5 powtarzalnie psuje mechaniczne edycje tekstów (etap 4, PR języka PL/EN). Dopisz do promptu zakazy:
+Composer 2.5 powtarzalnie psuje mechaniczne edycje tekstów. Dopisz do promptu zakazy:
 
 - nie zmieniaj istniejących asercji testów ani ich nie luzuj (np. do regexa), żeby test przeszedł;
 - nie dodawaj zmiennych środowiskowych przed komendą (`VITEST_MAX_WORKERS=1 npx vitest…` wypada z listy zgód);
@@ -118,8 +118,6 @@ Po `--role task` sprawdź sam, zanim uznasz zadanie za zrobione:
   `>Tekst<`, po liniach z samym tekstem JSX i po `aria-label|title|placeholder="…"`; do tego review agy.
 
 ## Zgody na zatwierdzanie poleceń pomocników
-
-Przeniesione słowo w słowo z `CLAUDE.md` (2026-12-01), żeby nie ładowały się w każdej turze.
 
 - Jeśli pomocnik jest `blocked` (czeka na zgodę), przeczytaj prośbę w panelu (`hc read <terminal>`).
   **Zgoda użytkownika (2026-11-13):** wolno mi zatwierdzić (`hc keys <terminal> enter` = „Yes, run command”, jednorazowo)
