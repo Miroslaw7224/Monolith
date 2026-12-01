@@ -85,6 +85,78 @@ describe("ask-helper.sh --tier grok (cursor)", () => {
   });
 });
 
+// Pasek agy i okno wyboru bez trafień (komunikat z żywego panelu, 2026-12-01).
+const AGY_BAR_OLD = "> \n  Gemini 4 Carbon · high";
+const AGY_BAR_NEW = "> \n  Gemini 4 Hydrogen · high";
+const AGY_PICKER_EMPTY = '  Select model\n  > nieznany\n  No models match "nieznany"';
+const AGY_ARGS = ["--target", "t1", "--keep", "--timeout", "5", "--tier", "deep"];
+
+describe("ask-helper.sh --tier (agy): okno wyboru modelu", () => {
+  it("brak trafienia w oknie wyboru: esc, kod 1, zadanie niewysłane", () => {
+    const stub = makeHcStub({
+      read: { t1: AGY_BAR_OLD },
+      readAfter: { t1: [{ after: "n i e z n a n y", screen: AGY_PICKER_EMPTY }] },
+    });
+    const res = run(stub, [...AGY_ARGS, "agy", "pytanie"], { AGY_DEEP_TAG: "Nieznany" });
+    expect(res.status).toBe(1);
+    expect(stub.calls()).toContainEqual(["keys", "t1", "esc"]);
+    expect(taskSent(stub)).toBe(false);
+    expect(res.stderr).toContain("Nieznany");
+  });
+
+  it("okno wyboru znalazło model: wysyła zadanie bez esc", () => {
+    const stub = makeHcStub({
+      read: { t1: AGY_BAR_OLD },
+      readAfter: {
+        t1: [
+          { after: "h y d r o g e n", screen: AGY_BAR_NEW },
+          { after: "[Rola:", screen: `{{NONCE}}\n=== WYNIK ===\nok\n${AGY_BAR_NEW}` },
+        ],
+      },
+    });
+    const res = run(stub, [...AGY_ARGS, "agy", "pytanie"], { AGY_DEEP_TAG: "Hydrogen" });
+    expect(res.status).toBe(0);
+    expect(stub.calls()).not.toContainEqual(["keys", "t1", "esc"]);
+    expect(taskSent(stub)).toBe(true);
+  });
+});
+
+describe("ask-helper.sh: domyślny tier (bez --tier)", () => {
+  const AUTO = ["--target", "t1", "--keep", "--timeout", "5"];
+  const answered = (bar: string) => ({
+    read: { t1: bar },
+    readAfter: { t1: [{ after: "[Rola:", screen: `{{NONCE}}\n=== WYNIK ===\nok\n${bar}` }] },
+  });
+
+  it.each(["review", "advice", "task"])("agy, rola %s: nie rusza modelu z panelu", (role) => {
+    const stub = makeHcStub(answered(AGY_BAR_OLD));
+    const res = run(stub, [...AUTO, "--role", role, "agy", "pytanie"]);
+    expect(res.status).toBe(0);
+    expect(stub.calls().filter((c) => c[0] === "keys")).toEqual([]);
+    expect(taskSent(stub)).toBe(true);
+  });
+
+  it.each([
+    ["light", "AGY_LIGHT_TAG"],
+    ["deep", "AGY_DEEP_TAG"],
+  ])("agy --tier %s bez %s: kod 1, nic nie wysyła", (tier, variable) => {
+    const stub = makeHcStub({ read: { t1: AGY_BAR_OLD } });
+    const res = run(stub, [...AUTO, "--tier", tier, "agy", "pytanie"], { [variable]: "" });
+    expect(res.status).toBe(1);
+    expect(res.stderr).toContain(variable);
+    expect(stub.calls()).toEqual([]);
+  });
+
+  it.each([
+    ["review", "/model auto"],
+    ["advice", "/model composer-2.5"],
+  ])("cursor, rola %s: nadal przełącza (%s)", (role, command) => {
+    const stub = makeHcStub(answered(BAR_GROK));
+    run(stub, [...AUTO, "--role", role, "cursor", "pytanie"]);
+    expect(sends(stub)).toContainEqual(["send", "t1", command]);
+  });
+});
+
 describe("ask-helper.sh --tier: walidacja", () => {
   it("agy nie ma tieru grok: kod 1, nic nie wysyła", () => {
     const stub = makeHcStub({ read: { t1: "" } });

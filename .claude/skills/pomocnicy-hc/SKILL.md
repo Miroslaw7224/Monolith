@@ -28,18 +28,21 @@ Pomocnik jest zawsze nazwanym terminalem `hc` widocznym u użytkownika; `agy -p`
 
 | Kto                         | Domyślnie                                                 | Mocniejszy, tylko gdy trzeba   |
 | --------------------------- | --------------------------------------------------------- | ------------------------------ |
-| `agy` (limit Google AI Pro) | `--tier light` = Gemini 3.8 Flash: szukanie, streszczenia | `--tier deep` = Gemini 4 Argon |
+| `agy` (limit Google AI Pro) | model ustawiony w panelu (skrypt go nie zmienia)          | `AGY_DEEP_TAG` + `--tier deep` |
 | `cursor` (abonament Cursor) | `--tier light` = Composer 2.5: testy, lint, drobne edycje | `--tier deep` = Auto           |
 
-- `ask-helper.sh` dobiera tier sam (`--role review` → deep, reszta → light) i wysyła `/model` tylko, gdy pasek
-  pomocnika pokazuje inny model. `--tier none` zostawia model bez zmian.
+- Dla cursora `ask-helper.sh` dobiera tier sam (`--role review` → deep, reszta → light) i wysyła `/model` tylko, gdy
+  pasek pokazuje inny model. Dla `agy` domyślnie działa `--tier none`: nazwy jego modeli się zmieniają, więc skrypt
+  nie ma żadnej domyślnej. `--tier none` zostawia model bez zmian.
 - Cursor: zawsze `--tier light`. Przy `--role review` dopisz to sam, bo skrypt dobrałby `deep` (pamięć „Cursor: Composer 2.5 bez fast"; sprawdź pasek panelu).
 - `--tier grok` (tylko cursor) = Grok 4.7 High bez fast, gdy użytkownik prosi o Groka, np. o drugą opinię w dyskusji.
   W panelu Cursora `/model` przyjmuje tylko podstawowe ID z okna wyboru (`grok-4.7`, `composer-2.5`); warianty
   z `cursor-agent models` (`grok-4.7-high`) zostawiają otwarte okno wyboru, które połknęłoby zadanie. Skrypt wtedy
   zamyka je `esc` i kończy kodem 1 bez wysłania zadania; inny model ustawisz przez `CURSOR_GROK=<ID z okna wyboru>`.
-- Ciężkie review można zlecić `agy` z modelem Claude (np. `AGY_DEEP=claude-opus-5-5-medium`): liczy się do limitu
-  Google, nie Claude Pro. Stan limitów agy (Argon/Hydrogen) jest w pamięci.
+- Inny model `agy`: `AGY_DEEP_TAG=<nazwa> scripts/ask-helper.sh --tier deep …` (tak samo `AGY_LIGHT_TAG` z
+  `--tier light`); aktualne nazwy daje `agy models`. Gdy okno wyboru nie znajdzie nazwy, skrypt zamyka je `esc`
+  i kończy kodem 1 bez wysłania zadania. Ciężkie review można tak zlecić modelowi Claude (`AGY_DEEP_TAG=Opus`):
+  liczy się do limitu Google, nie Claude Pro.
 
 ## Czyszczenie kontekstu pomocnika
 
@@ -59,15 +62,16 @@ scripts/ask-helper.sh [--role advice|review|task] [--tier light|deep|grok|none] 
 
 - `--role advice` (domyślnie) i `review`: pomocnik tylko czyta i odpowiada. `--role task`: może edytować pliki.
 - Komenda `/consult <agy|cursor|both> <zadanie>` robi to samo.
-- Kody: 0 ok, 1 nie znaleziono pomocnika, 2 czeka na zgodę (`blocked`), 3 timeout, 4 (tylko `--collect`) brak
-  odpowiedzi nawet na zapytanie kontrolne.
+- Kody: 0 ok, 1 błąd (np. nie znaleziono pomocnika albo nie ustawiono modelu; powód jest na stderr), 2 czeka na zgodę
+  (`blocked`), 3 timeout, 4 (tylko `--collect`) brak odpowiedzi nawet na zapytanie kontrolne.
 - **Kod 3** → `scripts/ask-helper.sh --collect [--timeout S] <agy|cursor>`, nie wysyłaj zadania drugi raz. Czeka na
   wynik ostatniego zadania (nonce w `~/.local/state/ask-helper/last-<nazwa>.json`); po trzech próbach przy spokojnym
   ekranie sam wysyła raz zapytanie kontrolne. Kod 3 przy `--collect` = wywołaj ponownie; kod 4 = raport dla
   użytkownika (ostatnie linie panelu na stderr). Decyzje: `scripts/collect-decide.py`.
 - **Kod 2** → przeczytaj prośbę w panelu (`hc read <terminal>`) i zatwierdź albo poproś użytkownika według sekcji
   „Zgody na zatwierdzanie poleceń pomocników” poniżej.
-- **Kod 1** (albo pomocnika brak w `scripts/helpers.sh status`) → poproś użytkownika o `open-agent <rola>` w panelu w
+- **Kod 1** → przeczytaj powód na stderr. Błąd tieru albo modelu popraw w wywołaniu (zob. „Modele pomocników”).
+  Brak pomocnika (także w `scripts/helpers.sh status`) → poproś użytkownika o `open-agent <rola>` w panelu w
   katalogu Monolith i czekaj na potwierdzenie. Pomocnik ma być widoczny u użytkownika; `open-agent` daje etykietę
   `watched=1`. `scripts/helpers.sh up` startuje pomocnika w tle, niewidocznego: tylko na wyraźną prośbę.
 - `--approve-allowed` (tylko z `--role task`, do testów/lintu/builda): skrypt sam zatwierdza (`y`, jednorazowo)

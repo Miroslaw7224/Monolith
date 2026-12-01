@@ -13,12 +13,13 @@
 #   --fresh               wyczyść rozmowę pomocnika (/clear) przed zadaniem
 #   --keep                nie czyść (dopytanie / kontynuacja poprzedniego zadania)
 #   (domyślnie auto: /clear przy --role review, co CLEAR_EVERY=5 zadań lub gdy kontekst >= CLEAR_PCT=40 %)
-#   --approve-allowed     zatwierdzaj (jednorazowo, klawisz y) dialogi "Run this command?" WYŁĄCZNIE dla poleceń z listy zgód z CLAUDE.md
+#   --approve-allowed     zatwierdzaj (jednorazowo, klawisz y) dialogi "Run this command?" WYŁĄCZNIE dla poleceń z listy zgód (skill pomocnicy-hc, sekcja „Zgody”)
 #                         (npx tsc --noEmit, npx vitest run [ścieżki], npm run lint, npm run build; opcjonalnie `cd <Monolith> && ` i ` 2>&1`);
 #                         decyzję podejmuje scripts/approve-check.py; wszystko inne kończy się kodem 2. Log: $STATE_DIR/approvals.log
-#   --tier light|deep|grok|none  model pomocnika: light = tani/szybki (agy: Gemini Flash, cursor: Composer),
-#                         deep = mocniejszy (agy: Gemini Argon, cursor: Auto), grok = tylko cursor: Grok 4.7 (High, bez fast),
-#                         none = nie zmieniaj. Domyślnie auto: review -> deep, advice/task -> light.
+#   --tier light|deep|grok|none  model pomocnika: light = tani/szybki (cursor: Composer),
+#                         deep = mocniejszy (cursor: Auto), grok = tylko cursor: Grok 4.7 (High, bez fast),
+#                         none = nie zmieniaj. Domyślnie auto: cursor: review -> deep, advice/task -> light;
+#                         agy: none (model z panelu). agy --tier light|deep wymaga AGY_LIGHT_TAG / AGY_DEEP_TAG.
 #   --collect             nie wysyła promptu: czeka na wynik OSTATNIEGO zadania (nonce z $STATE_DIR/last-<nazwa>.json) i wypisuje go.
 #                         Po kodzie 3 wywołuj --collect ponownie (nigdy nie wysyłaj tego samego zadania drugi raz). Skrypt sam zlicza próby:
 #                         po trzech próbach, przy spokojnym ekranie, wysyła raz zapytanie kontrolne o wynik; potem kod 4 (raport).
@@ -53,6 +54,11 @@ case "$TIER" in
   grok) [[ "$WHO" == "cursor" ]] || { echo "Tier grok jest tylko dla cursora (agy: light | deep | none)." >&2; exit 1; } ;;
   *) echo "Tier musi być: light | deep | grok | none (podano: $TIER)" >&2; exit 1 ;;
 esac
+# agy nie ma domyślnych nazw modeli: jawny tier bez nazwy kończy się przed jakąkolwiek akcją w panelu
+if [[ "$WHO" == "agy" && ( "$TIER" == "light" || "$TIER" == "deep" ) ]]; then
+  tag_var="AGY_${TIER^^}_TAG"
+  [[ -n "${!tag_var:-}" ]] || { echo "agy --tier $TIER wymaga $tag_var (nazwa z 'agy models', np. Opus); bez --tier zostaje model z panelu." >&2; exit 1; }
+fi
 
 # Gniazda core nie ustawiamy na sztywno: położenie zależy od XDG_RUNTIME_DIR i zmienia się po restarcie core.
 # hc sam znajduje właściwe (HC_TERMINAL_SOCKET w terminalu hc); HC_SOCKET z otoczenia nadal działa jako nadpisanie.
@@ -178,19 +184,21 @@ fi
 echo $((count + 1)) > "$COUNT_FILE"
 
 # --- poziom modelu pomocnika (/model <id> tylko gdy pasek pokazuje inny) ---
-# auto: review -> deep, advice/task -> light. Modele można nadpisać zmiennymi środowiskowymi.
-# Dla agy liczy się *_TAG (małymi literami wpisywany w wyszukiwarkę pickera, np. Argon, Opus, Flash); *_LIGHT/*_DEEP to ID tylko dla cursora.
-AGY_LIGHT="${AGY_LIGHT:-gemini-3.8-flash-medium}";   AGY_LIGHT_TAG="${AGY_LIGHT_TAG:-Flash}"
-AGY_DEEP="${AGY_DEEP:-gemini-4-argon-medium}";       AGY_DEEP_TAG="${AGY_DEEP_TAG:-Argon}"
+# auto: cursor: review -> deep, advice/task -> light; agy: none (zostaje model z panelu, bo nazwy modeli agy się zmieniają).
+# Modele można nadpisać zmiennymi środowiskowymi. Dla agy liczy się tylko AGY_LIGHT_TAG / AGY_DEEP_TAG (bez wartości domyślnych,
+# małymi literami wpisywany w wyszukiwarkę pickera, np. Opus); CURSOR_LIGHT / CURSOR_DEEP to ID tylko dla cursora.
 CURSOR_LIGHT="${CURSOR_LIGHT:-composer-2.5}";        CURSOR_LIGHT_TAG="${CURSOR_LIGHT_TAG:-Composer}"
 CURSOR_DEEP="${CURSOR_DEEP:-auto}";                  CURSOR_DEEP_TAG="${CURSOR_DEEP_TAG:-Auto}"
 # /model w panelu Cursora przyjmuje tylko podstawowe ID z okna wyboru (grok-4.7 -> „Grok 4.7 256K High”);
 # warianty z `cursor-agent models` (grok-4.7-medium, grok-4.7[effort=…]) otwierają okno wyboru bez trafień.
 CURSOR_GROK="${CURSOR_GROK:-grok-4.7}";              CURSOR_GROK_TAG="${CURSOR_GROK_TAG:-Grok 4.7}"
-if [[ "$TIER" == "auto" ]]; then [[ "$ROLE" == "review" ]] && TIER=deep || TIER=light; fi
+if [[ "$TIER" == "auto" ]]; then
+  if [[ "$WHO" == "agy" ]]; then TIER=none; elif [[ "$ROLE" == "review" ]]; then TIER=deep; else TIER=light; fi
+fi
 if [[ "$TIER" != "none" ]]; then
   key="$(tr a-z A-Z <<<"${WHO}_${TIER}")"; model_var="$key"; tag_var="${key}_TAG"
-  model="${!model_var}"; tag="${!tag_var}"
+  tag="${!tag_var}"
+  if [[ "$WHO" == "agy" ]]; then model="$tag"; else model="${!model_var}"; fi
   if ! hc read "$TARGET" 2>/dev/null | tail -n 6 | grep -q "$tag"; then
     if [[ "$WHO" == "agy" ]]; then
       # picker /model: wyszukiwarka filtruje po nazwie, pierwsza pozycja jest zaznaczona; effort zostaje bez zmian
@@ -201,6 +209,16 @@ if [[ "$TIER" != "none" ]]; then
     fi
     sleep "$UI_WAIT"
     echo "[ask-helper] /model $model w $WHO ($TIER)" >&2
+    if [[ "$WHO" == "agy" ]]; then
+      # nazwa spoza okna wyboru (modele agy się zmieniają) zostawia je otwarte, a ono połknęłoby zadanie
+      picker="$(hc read "$TARGET" 2>/dev/null | tail -n 15 || true)"
+      if [[ "$picker" == *"No models match"* ]]; then
+        hc keys "$TARGET" esc >/dev/null
+        echo "[ask-helper] agy nie przełączył się na '$tag': w oknie wyboru nie ma takiego modelu (okno zamknięte esc), zadania nie wysłano." \
+          "Aktualne nazwy: 'agy models'. Podaj inną przez AGY_LIGHT_TAG / AGY_DEEP_TAG albo użyj --tier none." >&2
+        exit 1
+      fi
+    fi
     if [[ "$WHO" == "cursor" ]]; then
       # nieznane ID zostawia otwarte okno wyboru, które połknęłoby zadanie; zamknij je i nie wysyłaj
       picker="$(hc read "$TARGET" 2>/dev/null | tail -n 15 || true)"
