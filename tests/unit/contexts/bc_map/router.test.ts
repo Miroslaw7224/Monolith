@@ -5,16 +5,19 @@ import { DomainError } from "@/lib/errors";
 const mockGetGraph = vi.hoisted(() => vi.fn());
 const mockGetAgents = vi.hoisted(() => vi.fn());
 const mockGetNotePreview = vi.hoisted(() => vi.fn());
+const mockGetBrainBody = vi.hoisted(() => vi.fn());
 
 vi.mock("@/contexts/bc_map/services", () => ({
   getGraph: mockGetGraph,
   getAgents: mockGetAgents,
   getNotePreview: mockGetNotePreview,
+  getBrainBody: mockGetBrainBody,
 }));
 
 import { GET as graphGET } from "@/app/api/map/graph/route";
 import { GET as agentsGET } from "@/app/api/map/agents/route";
 import { GET as noteGET } from "@/app/api/map/note/route";
+import { GET as brainGET } from "@/app/api/map/brain/route";
 import { NextRequest } from "next/server";
 import { NotFoundError } from "@/lib/errors";
 
@@ -22,6 +25,7 @@ beforeEach(() => {
   mockGetGraph.mockReset();
   mockGetAgents.mockReset();
   mockGetNotePreview.mockReset();
+  mockGetBrainBody.mockReset();
 });
 
 describe("GET /api/map/graph", () => {
@@ -97,5 +101,23 @@ describe("GET /api/map/note", () => {
       throw new NotFoundError("brak");
     });
     expect((await noteGET(req("?id=Work%2Fx"))).status).toBe(404);
+  });
+});
+
+describe("GET /api/map/brain", () => {
+  it("zwraca treść mózgu jako DTO", async () => {
+    mockGetBrainBody.mockReturnValue({ body: "T" });
+    const res = await brainGET();
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ body: "T" });
+  });
+
+  it("brak pliku → 404 bez ścieżki z $HOME w odpowiedzi", async () => {
+    mockGetBrainBody.mockImplementation(() => {
+      throw new NotFoundError("Mapa: brak pliku mózgu");
+    });
+    const res = await brainGET();
+    expect(res.status).toBe(404);
+    expect(JSON.stringify(await res.json())).not.toContain("/home");
   });
 });

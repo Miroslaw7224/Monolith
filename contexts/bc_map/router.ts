@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { handleServiceError } from "@/lib/http/apiError";
-import { MapNoteQuerySchema, toAgentsDto, toGraphDto, toNoteDto } from "./schemas";
+import { MapNoteQuerySchema, toAgentsDto, toBrainBodyDto, toGraphDto, toNoteDto } from "./schemas";
 import * as services from "./services";
 
 export async function getMapGraph(): Promise<NextResponse> {
@@ -27,6 +27,15 @@ export async function getMapNote(request: NextRequest): Promise<NextResponse> {
   }
   try {
     return NextResponse.json(toNoteDto(services.getNotePreview(query.data.id)));
+  } catch (err) {
+    return handleServiceError(err);
+  }
+}
+
+/** `GET /api/map/brain`: treść globalnego `CLAUDE.md` (mózg) dla panelu; brak pliku → 404 bez ścieżki. */
+export async function getMapBrain(): Promise<NextResponse> {
+  try {
+    return NextResponse.json(toBrainBodyDto(services.getBrainBody()));
   } catch (err) {
     return handleServiceError(err);
   }
