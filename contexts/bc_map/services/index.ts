@@ -29,8 +29,8 @@ import {
   type ProjectRef,
   type RawNote,
   type SkillSource,
-} from "./models";
-import { listMapNotePaths, readMapSources, readNoteBody, readTerminals } from "./repositories";
+} from "../models";
+import { listMapNotePaths, readMapSources, readNoteBody, readTerminals } from "../repositories";
 
 const cmp = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 const SEP = "\u0000";
