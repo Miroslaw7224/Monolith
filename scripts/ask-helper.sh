@@ -153,7 +153,15 @@ else
 CLEAR_EVERY="${CLEAR_EVERY:-5}"; CLEAR_PCT="${CLEAR_PCT:-40}"
 COUNT_FILE="$STATE_DIR/$WHO-$TARGET.count"
 count="$(cat "$COUNT_FILE" 2>/dev/null || echo 0)"
-pct="$(hc read "$TARGET" 2>/dev/null | tail -n 6 | grep -oE '· *[0-9]+(\.[0-9]+)?%' | grep -oE '[0-9]+' | head -1 || true)"
+screen0="$(hc read "$TARGET" 2>/dev/null || true)"
+# stary pasek: "Composer 2.5 · 9.2%" w stopce; Grok CLI (cursor od 2026-12-01): "23k / 200k" w nagłówku (przyrostki k, M)
+pct="$(tail -n 6 <<<"$screen0" | grep -oE '· *[0-9]+(\.[0-9]+)?%' | grep -oE '[0-9]+' | head -1 || true)"
+if [[ -z "$pct" ]]; then
+  pct="$(head -n 5 <<<"$screen0" | grep -oE '[0-9.]+[kKmM]? */ *[0-9.]+[kKmM]?( |$)' | head -1 | awk '
+    function num(s,  u) { u = tolower(substr(s, length(s))); if (u == "k") return substr(s, 1, length(s) - 1) * 1000
+                          if (u == "m") return substr(s, 1, length(s) - 1) * 1000000; return s + 0 }
+    { n = split($0, p, "/"); gsub(/ /, "", p[1]); gsub(/ /, "", p[2]); if (num(p[2]) > 0) printf "%d", num(p[1]) * 100 / num(p[2]) }' || true)"
+fi
 do_clear=0; why=""
 case "$CLEAR_MODE" in
   fresh) do_clear=1; why="--fresh" ;;

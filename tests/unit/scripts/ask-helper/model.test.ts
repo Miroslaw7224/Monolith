@@ -187,6 +187,33 @@ describe("ask-helper.sh: domyślny tier (bez --tier)", () => {
     expect(typed(stub)).toBe(command);
   });
 
+  // Grok CLI pokazuje zajętość kontekstu w nagłówku, np. "90k / 200k", a nie "· N%" w stopce.
+  const withHeader = (used: string) =>
+    `  docs/x ~/p/Monolith        ${used} │ [Dashboard]\n\n  ...\n  Composer 2.5 · auto-review`;
+  it.each([
+    ["90k / 200k", "/clear<enter>"],
+    ["1.2M / 2M", "/clear<enter>"],
+    ["23k / 200k", ""],
+  ])("cursor, nagłówek %s: auto-czyszczenie od 40%% kontekstu", (used, expected) => {
+    const screen = withHeader(used);
+    const stub = makeHcStub({
+      read: { t1: screen },
+      readAfter: { t1: [{ after: "[Rola:", screen: `{{NONCE}}\n=== WYNIK ===\nok\n${screen}` }] },
+    });
+    const res = run(stub, [
+      "--target",
+      "t1",
+      "--timeout",
+      "5",
+      "--tier",
+      "none",
+      "cursor",
+      "pytanie",
+    ]);
+    expect(res.status).toBe(0);
+    expect(typed(stub)).toBe(expected);
+  });
+
   it("cursor --fresh: /clear też klawiszami, nie przez hc send", () => {
     const stub = makeHcStub(answered(BAR_COMPOSER));
     const res = run(stub, [
