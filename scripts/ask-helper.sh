@@ -164,19 +164,16 @@ case "$CLEAR_MODE" in
     elif [[ -n "$pct" && "$pct" -ge "$CLEAR_PCT" ]]; then do_clear=1; why="kontekst ${pct}%"
     fi ;;
 esac
-# agy: `hc send` opakowuje tekst w <hc from=...>, więc agy traktuje "/clear" i "/model" jako zwykłą wiadomość do LLM
-# (nic się nie zmienia, a model "potwierdza" zmianę z głowy). Komendy slash wpisujemy więc klawiszami (`hc keys`).
+# `hc send` opakowuje tekst w <hc from=...>, więc panel (agy, a od 2026-12-01 także cursor, który jest teraz Grok CLI)
+# traktuje "/clear" i "/model" jako zwykłą wiadomość do LLM (nic się nie zmienia, a model "potwierdza" zmianę z głowy).
+# Komendy slash wpisujemy więc klawiszami (`hc keys`).
 keys_text() { # litery, cyfry, spacje i "/" jako osobne klawisze
   local s="$1" i c; local -a out=()
   for ((i = 0; i < ${#s}; i++)); do c="${s:i:1}"; [[ "$c" == " " ]] && out+=(space) || out+=("$c"); done
   hc keys "$TARGET" "${out[@]}" >/dev/null
 }
 if [[ $do_clear -eq 1 ]]; then
-  if [[ "$WHO" == "agy" ]]; then
-    keys_text "/clear"; sleep 1; hc keys "$TARGET" enter >/dev/null
-  else
-    hc send "$TARGET" "/clear" >/dev/null
-  fi
+  keys_text "/clear"; sleep 1; hc keys "$TARGET" enter >/dev/null
   sleep 3
   echo "[ask-helper] /clear w $WHO ($why)" >&2
   count=0
@@ -205,7 +202,7 @@ if [[ "$TIER" != "none" ]]; then
       keys_text "/model"; sleep 1; hc keys "$TARGET" enter >/dev/null; sleep 1
       keys_text "$(tr A-Z a-z <<<"$tag")"; sleep 1; hc keys "$TARGET" enter >/dev/null
     else
-      hc send "$TARGET" "/model $model" >/dev/null
+      keys_text "/model $model"; sleep 1; hc keys "$TARGET" enter >/dev/null
     fi
     sleep "$UI_WAIT"
     echo "[ask-helper] /model $model w $WHO ($TIER)" >&2
@@ -229,8 +226,16 @@ if [[ "$TIER" != "none" ]]; then
         exit 1
       fi
     fi
-    hc read "$TARGET" 2>/dev/null | tail -n 6 | grep -q "$tag" \
-      || echo "[ask-helper] UWAGA: pasek $WHO nie pokazuje '$tag'; model mógł się nie zmienić" >&2
+    if ! hc read "$TARGET" 2>/dev/null | tail -n 6 | grep -q "$tag"; then
+      if [[ "$WHO" == "cursor" ]]; then
+        # Grok CLI przy nieznanym ID zostawia stary model bez okna wyboru i bez błędu: zadanie poszłoby na złym modelu
+        hc keys "$TARGET" esc >/dev/null
+        echo "[ask-helper] cursor nie przełączył się na '$model': pasek nie pokazuje '$tag', zadania nie wysłano." \
+          "Sprawdź ID w 'cursor-agent models' albo użyj --tier none." >&2
+        exit 1
+      fi
+      echo "[ask-helper] UWAGA: pasek $WHO nie pokazuje '$tag'; model mógł się nie zmienić" >&2
+    fi
   fi
 fi
 
@@ -305,7 +310,7 @@ while :; do
       stable=0
     else
       if [[ "$cur" == "$prev" ]]; then stable=$((stable+1)); else stable=0; fi
-      if awk -v n="$NONCE" -v nudged="$NUDGED" '/\[Pasted text/ {own=0} /^[[:space:]]*=== WYNIK ===[[:space:]]*$/ {own=1} f && /=== WYNIK ===/ {ok=1} index($0, n) {f=1} /Podaj wynik poprzedniego zadania/ {g=0} nudged == "true" && /^[[:space:]]*(GOTOWE|UTKNĄŁEM):/ && !/GOTOWE: albo/ {g=1} END {exit !(ok || own || g)}' <<<"$cur"; then
+      if awk -v n="$NONCE" -v nudged="$NUDGED" '/\[Pasted text/ {own=0} /^[[:space:]]*=== WYNIK ===[[:space:]]*([0-9]+:[0-9]+ [AP]M)?[[:space:]]*$/ {own=1} f && /=== WYNIK ===/ {ok=1} index($0, n) {f=1} /Podaj wynik poprzedniego zadania/ {g=0} nudged == "true" && /^[[:space:]]*(GOTOWE|UTKNĄŁEM):/ && !/GOTOWE: albo/ {g=1} END {exit !(ok || own || g)}' <<<"$cur"; then
         need=2
       elif [[ $COLLECT -eq 1 ]]; then
         need=999999   # --collect: spokojny ekran bez linii wyniku nie jest wynikiem; o dalszych krokach decyduje collect-decide.py
@@ -358,6 +363,8 @@ def footer(l):
     return (not s or set(s) <= set("─▄▀> →-") or "for shortcuts" in s
             or "Add a follow-up" in s or "esc to cancel" in s
             or s.startswith("Auto") or s.startswith("~/") or s.startswith("[hc]")
+            or s.startswith("Shift+Tab:") or s.startswith("▼") or s.startswith("╭") or s.startswith("│ ❯")
+            or s.startswith("╰") or s.startswith("┃")
             or re.search(r"·\s*[\d.]+%(\s*·.*)?$", s) is not None
             or re.search(r"·\s*(low|medium|high)\s*$", s) is not None)
 def strip_footer(lines):
@@ -368,9 +375,15 @@ def strip_footer(lines):
             lines.pop()  # gałąź (z numerem PR) zawinięta do osobnej linii pod ścieżką stopki
         else:
             break
+TIME = re.compile(r"\s{2,}\d{1,2}:\d\d [AP]M\s*$")
+OWN_MARK = re.compile(r"^\s*=== WYNIK ===\s*(\d{1,2}:\d\d [AP]M)?\s*$")
 def clean(lines):
-    # usuń powtórzony nonce z treści odpowiedzi i stopkę panelu
-    lines = [re.sub(r"\s*\(?" + re.escape(nonce) + r"\)?", "", l) for l in lines]
+    # panel Grok CLI: po odpowiedzi idzie "Worked for …", a pod nią Recap i pole wpisywania; to już nie wynik
+    cut = next((i for i, l in enumerate(lines) if l.strip().startswith("Worked for ")), -1)
+    if cut >= 0:
+        lines = lines[:cut]
+    # usuń powtórzony nonce z treści odpowiedzi, godziny z prawej strony i stopkę panelu
+    lines = [TIME.sub("", re.sub(r"\s*\(?" + re.escape(nonce) + r"\)?\.?", "", l)) for l in lines]
     strip_footer(lines)
     while lines and not lines[0].strip(): lines.pop(0)
     return lines
@@ -383,9 +396,10 @@ if mark >= 0:
 lines = clean(lines)
 if not lines:
     # Cursor zwija długi prompt do "[Pasted text]": nonce występuje wtedy dopiero w odpowiedzi, a echo nie ma go wcale.
-    # Wtedy wynik to to, co następuje po ostatniej linii zawierającej wyłącznie === WYNIK ===, o ile leży za ostatnim [Pasted text.
+    # Wtedy wynik to to, co następuje po ostatniej linii zawierającej wyłącznie === WYNIK === (bywa z godziną z prawej), o ile leży za ostatnim [Pasted text.
+    # Tak samo w panelu Grok CLI: echo promptu jest ucięte ("…"), więc nonce widać dopiero w ostatniej linii odpowiedzi.
     paste = max((i for i, l in enumerate(all_lines) if "[Pasted text" in l), default=-1)
-    own = [i for i, l in enumerate(all_lines) if i > paste and l.strip() == "=== WYNIK ==="]
+    own = [i for i, l in enumerate(all_lines) if i > paste and OWN_MARK.match(l)]
     if own:
         lines = clean(all_lines[own[-1] + 1:])
 limit = int(os.environ.get("MAXLINES") or 0)

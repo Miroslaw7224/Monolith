@@ -106,6 +106,48 @@ describe("ask-helper.sh --collect", () => {
     expect(res.stdout.trim()).toBe("9+9 to 18.");
   });
 
+  it("panel Cursora na Grok CLI: echo ucięte bez nonce, znacznik z godziną, Recap i stopka nie trafiają do wyniku", () => {
+    // ekran przepisany z żywego panelu (2026-12-01): nonce jest dopiero w ostatniej linii odpowiedzi
+    const screen = [
+      '     ❯ <hc from="t2r">[Rola: pomocnik Claude Code. Wykonaj dokładnie       7:31 PM',
+      "       opisane drobne zadanie, nie wychodź poza wskazane pliki, nie rób",
+      "       git commit/push. Katalog roboczy to już Monolith: uruchamiaj …",
+      "",
+      "     ◈ Ran 3 commands",
+      "",
+      "     === WYNIK ===                                                         7:33 PM",
+      "     PRZESZŁO: tsc (exit 0), vitest (3916 testów, exit 0), lint (exit 0)",
+      "     GOTOWE: tsc, vitest i lint zakończyły się kodem 0",
+      `     (${NONCE}).`,
+      "",
+      "     Worked for 1m41s",
+      "",
+      "  ┃  ◆ Recap",
+      "  ┃",
+      "  ┃  Poprosiłeś o sam odczyt w Monolith, bez edycji i bez git.",
+      "",
+      "                                           ▼",
+      "  ╭────────────────────────────────────────────────────────────────────────────────╮",
+      "  │ ❯                                                                              │",
+      "  ╰─────────────────────────────────────────────────── Composer 2.5 · auto-review ─╯",
+      "",
+      "  Shift+Tab:mode  │  Ctrl+x:shortcuts                                      [unified]",
+    ].join("\n");
+    const stub = makeHcStub(withScreen(screen));
+    writeLast(stub);
+    const res = run(stub, [...COLLECT, "--timeout", "5", "cursor"]);
+    expect(res.status).toBe(0);
+    expect(
+      res.stdout
+        .trim()
+        .split("\n")
+        .map((l: string) => l.trim())
+    ).toEqual([
+      "PRZESZŁO: tsc (exit 0), vitest (3916 testów, exit 0), lint (exit 0)",
+      "GOTOWE: tsc, vitest i lint zakończyły się kodem 0",
+    ]);
+  });
+
   it("nonce zadania nie ma na ekranie: kod 1, nie myli wyników", () => {
     const stub = makeHcStub(withScreen("ref:ffffffffffff\n=== WYNIK ===\ninne\n"));
     writeLast(stub);
