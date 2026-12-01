@@ -71,8 +71,8 @@ Trzy agenty działają w terminalach tego samego workspace `hc` („Brain_7224")
 | Pomocnik             | `cursor` (Cursor Agent) | testy / lint / build z podsumowaniem, drobne edycje (`--role task`)   |
 
 **Jak zlecać** (`scripts/ask-helper.sh`, tier, `--fresh`/`--keep`, kody wyjścia, `--collect`, terminale, checklisty
-promptu i sprawdzenia wyniku): skill `pomocnicy-hc`; wczytaj go przed każdym zleceniem pomocnikowi.
-Pomocnik jest zawsze nazwanym terminalem `hc` widocznym u użytkownika; `agy -p` / `cursor-agent -p` są zakazane.
+promptu i sprawdzenia wyniku, zgody na zatwierdzanie poleceń pomocników): skill `pomocnicy-hc`; wczytaj go przed
+każdym zleceniem pomocnikowi i zanim zatwierdzisz polecenie pomocnika, który czeka na zgodę.
 
 ### Ekonomia tokenów (zasada nadrzędna przy delegowaniu)
 
@@ -105,38 +105,13 @@ to spalanie tokenów, a implementacja i tak powstanie w kroku wykonania, w TDD.
   Nie wolno prototypować całych modułów ani fuzzować ich „dla pewności".
 - Weryfikacja kodu należy do wykonawcy planu (czerwony test, zielony test), nie do autora planu.
 
-### Zgody na zatwierdzanie poleceń pomocników
-
-- Jeśli pomocnik jest `blocked` (czeka na zgodę), przeczytaj prośbę w panelu (`hc read <terminal>`).
-  **Zgoda użytkownika (2026-11-13):** wolno mi zatwierdzić (`hc keys <terminal> enter` = „Yes, run command”, jednorazowo)
-  polecenia wyłącznie do odczytu, które nic nie zmieniają w kodzie ani w vaulcie: `head`, `cat`, `ls`, `grep`, `rg`, `find`
-  (bez `-exec`/`-delete`), `git show|diff|log|status`, `wc`, `sed -n`. Nie wybieram opcji „always allow” (2 i 3).
-  **Zgoda użytkownika (2026-11-16), rozszerzenie:** wolno mi zatwierdzać (jednorazowo, `hc keys <terminal> enter`) **każde
-  polecenie TYLKO DO ODCZYTU, które niczego nie zmienia** (pliki, repozytoria, vault, ustawienia, stan systemu), także spoza
-  listy powyżej, np. `git branch -a`, `git remote -v`, `git -C <ścieżka> …` z podkomendą odczytu, `tree`, `stat`, `file`, `du`, `pwd`.
-  Warunki: przed zatwierdzeniem czytam pełne polecenie w panelu i sam stwierdzam, że nic nie zapisuje, nie kasuje, nie
-  uruchamia kodu, nie łączy się z siecią i nie przekierowuje do pliku (`>`, `>>`, `tee`); zawiłe lub niejednoznaczne
-  polecenia (pipe do interpretera, `-exec`, `xargs` z poleceniem zapisującym, `git branch <nazwa>`, `git remote add`,
-  `git config` z wartością, `sed -i`) traktuję jak zapis. Opcji „always allow” (2 i 3) nadal nie wybieram.
-  **Zgoda użytkownika (2026-11-13):** wolno mi też zatwierdzać (jednorazowo, `hc keys <terminal> enter`) polecenia
-  testów i sprawdzeń, o które sam poprosiłem pomocnika, gdy działają zgodnie z moim poleceniem i nie modyfikują kodu:
-  `npx tsc --noEmit`, `npx vitest run [ścieżki]`, `npm run lint`, `npm run build` (zapisuje tylko `.next/`), a także
-  poprzedzające je `cd` do katalogu Monolith oraz doklejone przez pomocnika `2>&1` (samo łączenie stderr ze stdout,
-  bez zapisu do pliku; inne przekierowania nadal nie). Przed zatwierdzeniem czytam panel (`hc read <terminal>`) i sprawdzam,
-  że polecenie jest dokładnie tym, o co prosiłem. Nie zatwierdzam wariantów zapisujących: `--fix`, `-u`/`--update`,
-  `--write`, `prettier`, `npm install`/`ci`, `npx` pobierającego pakiety spoza projektu, przekierowań, ani nic poza
-  poleceniem z mojej prośby.
-  Wszystko inne (zapis, `rm`/`mv`/`cp`, przekierowania `>`/`>>`, `tee`, `git add|commit|push|checkout|reset`,
-  `npm`/`npx`/`node`/`tsx` poza wymienionymi wyżej, instalacje, sieć, pipe do interpretera) nadal wymaga kliknięcia
-  użytkownika: wtedy nie zatwierdzam, tylko go proszę.
-
 ### Czego nie delegować i co sprawdzić przed końcem
 
 - **Nie deleguj:** projektowania architektury, zmian w auth/uprawnieniach/zapisie danych, commitów i pushy,
   kasowania czegokolwiek, decyzji produktowych. Nie zlecaj dwóm agentom edycji tych samych plików równolegle.
 - Po `--role task` zawsze sprawdź wynik (`git diff`, testy) przed uznaniem za zrobione.
 - Przed końcem zadania sprawdź, czy któryś pomocnik nie czeka na zgodę (`scripts/helpers.sh status`, `hc read`): przeczytaj prośbę,
-  zatwierdź lub odrzuć według zgód powyżej, a nieaktualną anuluj. Pomocnik nie może zostać z wiszącym promptem.
+  zatwierdź lub odrzuć według zgód ze skilla `pomocnicy-hc`, a nieaktualną anuluj. Pomocnik nie może zostać z wiszącym promptem.
 - Przed poprawką, zleceniem (WO, bug) lub pushem sprawdź, czy zmiana nie jest już na `origin/main` i czy PR nie jest scalony
   (`git fetch origin main`, `git log origin/main`, `gh pr view`); zaraportuj w paru zdaniach i dopiero wtedy działaj.
 - Nie deleguj tylko po to, by delegować: proste rzeczy zrób sam. Pomocnik ma sens, gdy daje niezależne spojrzenie
