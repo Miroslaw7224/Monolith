@@ -1,5 +1,9 @@
 # Pierścień skilli wokół mózgu (mapa 2D) – plan implementacji
 
+> **Nieaktualny (2026-12-01):** plan pierwszej wersji (jeden pierścień na 0,33·r, rdzeń 0,40). Wykonany, potem
+> przerobiony bez planu przy dopracowaniu wyglądu z użytkownikiem; stan końcowy opisuje
+> `docs/superpowers/specs/2026-12-01-mapa-pierscien-skilli-2d-design.md`.
+
 > **For agentic workers:** Implement this plan task-by-task with the `subagent-driven-development` or `executing-plans` skill. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** W mapie 2D skille tworzą pierścień pomarańczowych kropek (kropka = skill) między ikoną mózgu a notatkami; 3D bez zmian.
