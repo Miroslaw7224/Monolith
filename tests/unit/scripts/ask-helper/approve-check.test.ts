@@ -34,7 +34,7 @@ function check(screen: string): string {
 
 const cd = `cd ${ROOT} &&`;
 
-describe("approve-check.py: polecenia dozwolone (CLAUDE.md)", () => {
+describe("approve-check.py: polecenia dozwolone (lista zgód)", () => {
   it.each([
     [`${cd} npx tsc --noEmit in .`],
     [`${cd} npm run lint in .`],

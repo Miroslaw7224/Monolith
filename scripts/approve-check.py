@@ -4,10 +4,10 @@
 Użycie: approve-check.py <katalog-monolith> < ekran-panelu
 Wejście: tekst ekranu z `hc read`. Wyjście (jedna linia):
   NONE                    brak dialogu "Run this command?" (nic do zatwierdzenia)
-  ALLOW <polecenie>       polecenie dokładnie z listy zgód z CLAUDE.md
+  ALLOW <polecenie>       polecenie dokładnie z poniższej listy zgód
   DENY <powód>: <polecenie>  wszystko inne: zatwierdza człowiek
 
-Lista zgód (CLAUDE.md, "Zgoda użytkownika 2026-11-13"): wyłącznie
+Lista zgód (skill pomocnicy-hc, sekcja „Zgody”, "Zgoda użytkownika (2026-11-13)"): wyłącznie
   npx tsc --noEmit | npx vitest run [ścieżki] | npm run lint | npm run build,
 opcjonalnie z prefiksem `cd <Monolith> && ` i sufiksem ` 2>&1`.
 Żadnych flag, pipe'ów, przekierowań (poza 2>&1), podstawień ani łańcuchów.
