@@ -1,5 +1,6 @@
 import { hierarchy, pack } from "d3-hierarchy";
 import type { OrbGraph } from "../model";
+import { coreShift } from "./core";
 import { similarityOrder } from "./order";
 import type { LayoutResult } from "./types";
 
@@ -43,5 +44,37 @@ export function pack2dLayout(g: OrbGraph): LayoutResult {
       radii[node.data.c] = node.r;
     }
   }
+  if (g.brain) withCore(g, positions, centers, radii, nodeRadii);
   return { positions, centers, radii, nodeRadii };
+}
+
+/** B12: bąble kategorii rozsunięte od środka (notatki razem ze swoim bąblem), całość z powrotem w kole 1. */
+function withCore(
+  g: OrbGraph,
+  positions: Float32Array,
+  centers: Float32Array,
+  radii: Float32Array,
+  nodeRadii: Float32Array
+): void {
+  const k = radii.length;
+  const finite = (v: number) => (Number.isFinite(v) ? v : 0);
+  const cx = new Float32Array(k);
+  const cy = new Float32Array(k);
+  for (let c = 0; c < k; c += 1) {
+    cx[c] = finite(centers[c * 3]);
+    cy[c] = finite(centers[c * 3 + 1]);
+    radii[c] = finite(radii[c]);
+  }
+  const { dx, dy, scale } = coreShift(cx, cy, radii);
+  for (let c = 0; c < k; c += 1) {
+    centers[c * 3] = (cx[c] + dx[c]) * scale;
+    centers[c * 3 + 1] = (cy[c] + dy[c]) * scale;
+    radii[c] *= scale;
+  }
+  for (let i = 0; i < nodeRadii.length; i += 1) {
+    const c = g.clusterOf[i];
+    positions[i * 3] = (positions[i * 3] + dx[c]) * scale;
+    positions[i * 3 + 1] = (positions[i * 3 + 1] + dy[c]) * scale;
+    nodeRadii[i] *= scale;
+  }
 }
