@@ -1,13 +1,14 @@
 ---
 name: pomocnicy-hc
-description: "Jak zlecać pracę pomocnikom agy i cursor w Monolith (scripts/ask-helper.sh, hc send/read, /consult, /verify): tier modelu, --fresh/--keep, kody wyjścia 1–4 i --collect, pomocnik blocked lub niewidoczny, oraz checklisty promptu i sprawdzenia wyniku. Użyj przed każdym zleceniem pomocnikowi (szukanie w wielu plikach, testy, lint, typecheck, build, review diffa, mechaniczne edycje), gdy ask-helper zwraca kod inny niż 0, oraz gdy decydujesz, czy w ogóle delegować."
+description: "Jak zlecać pracę pomocnikom agy i cursor w Monolith (scripts/ask-helper.sh, hc send/read, /consult, /verify): tier modelu, --fresh/--keep, kody wyjścia 1–4 i --collect, pomocnik blocked lub niewidoczny, oraz checklisty promptu i sprawdzenia wyniku. Użyj przed każdym zleceniem pomocnikowi (szukanie w wielu plikach, testy, lint, typecheck, build, review diffa, mechaniczne edycje), gdy ask-helper zwraca kod inny niż 0, gdy pomocnik czeka na zgodę (blocked) i decydujesz, czy wolno ci zatwierdzić jego polecenie (zgody użytkownika), oraz gdy decydujesz, czy w ogóle delegować."
 ---
 
 # Pomocnicy agy i cursor (herdr-core / `hc`)
 
-Reguły zawsze obowiązujące (co delegować, zgody na zatwierdzanie poleceń, czego nie delegować, sprawdzenie
-pomocników przed końcem zadania) są w `CLAUDE.md`, sekcja „Współpraca wielu agentów". Ten skill opisuje, **jak**
-zlecić zadanie, żeby wróciło krótkie i poprawne, bez drugiej rundy.
+Reguły zawsze obowiązujące (co delegować, czego nie delegować, sprawdzenie pomocników przed końcem zadania) są
+w `CLAUDE.md`, sekcja „Współpraca wielu agentów". Ten skill opisuje, **jak** zlecić zadanie, żeby wróciło krótkie
+i poprawne, bez drugiej rundy, oraz które polecenia pomocnika wolno mi zatwierdzić (sekcja „Zgody” na końcu).
+Pomocnik jest zawsze nazwanym terminalem `hc` widocznym u użytkownika; `agy -p` / `cursor-agent -p` są zakazane.
 
 ## Kiedy delegować
 
@@ -64,8 +65,8 @@ scripts/ask-helper.sh [--role advice|review|task] [--tier light|deep|grok|none] 
   wynik ostatniego zadania (nonce w `~/.local/state/ask-helper/last-<nazwa>.json`); po trzech próbach przy spokojnym
   ekranie sam wysyła raz zapytanie kontrolne. Kod 3 przy `--collect` = wywołaj ponownie; kod 4 = raport dla
   użytkownika (ostatnie linie panelu na stderr). Decyzje: `scripts/collect-decide.py`.
-- **Kod 2** → przeczytaj prośbę w panelu (`hc read <terminal>`) i zatwierdź albo poproś użytkownika według zgód z
-  `CLAUDE.md`.
+- **Kod 2** → przeczytaj prośbę w panelu (`hc read <terminal>`) i zatwierdź albo poproś użytkownika według sekcji
+  „Zgody na zatwierdzanie poleceń pomocników” poniżej.
 - **Kod 1** (albo pomocnika brak w `scripts/helpers.sh status`) → poproś użytkownika o `open-agent <rola>` w panelu w
   katalogu Monolith i czekaj na potwierdzenie. Pomocnik ma być widoczny u użytkownika; `open-agent` daje etykietę
   `watched=1`. `scripts/helpers.sh up` startuje pomocnika w tle, niewidocznego: tylko na wyraźną prośbę.
@@ -115,3 +116,30 @@ Po `--role task` sprawdź sam, zanim uznasz zadanie za zrobione:
 - testy (`/verify` albo wskazane ścieżki);
 - przy migracji tekstów: skrypt porównujący wartości słownika z wersją z `main` (`git show main:<plik>`), grep po
   `>Tekst<`, po liniach z samym tekstem JSX i po `aria-label|title|placeholder="…"`; do tego review agy.
+
+## Zgody na zatwierdzanie poleceń pomocników
+
+Przeniesione słowo w słowo z `CLAUDE.md` (2026-12-01), żeby nie ładowały się w każdej turze.
+
+- Jeśli pomocnik jest `blocked` (czeka na zgodę), przeczytaj prośbę w panelu (`hc read <terminal>`).
+  **Zgoda użytkownika (2026-11-13):** wolno mi zatwierdzić (`hc keys <terminal> enter` = „Yes, run command”, jednorazowo)
+  polecenia wyłącznie do odczytu, które nic nie zmieniają w kodzie ani w vaulcie: `head`, `cat`, `ls`, `grep`, `rg`, `find`
+  (bez `-exec`/`-delete`), `git show|diff|log|status`, `wc`, `sed -n`. Nie wybieram opcji „always allow” (2 i 3).
+  **Zgoda użytkownika (2026-11-16), rozszerzenie:** wolno mi zatwierdzać (jednorazowo, `hc keys <terminal> enter`) **każde
+  polecenie TYLKO DO ODCZYTU, które niczego nie zmienia** (pliki, repozytoria, vault, ustawienia, stan systemu), także spoza
+  listy powyżej, np. `git branch -a`, `git remote -v`, `git -C <ścieżka> …` z podkomendą odczytu, `tree`, `stat`, `file`, `du`, `pwd`.
+  Warunki: przed zatwierdzeniem czytam pełne polecenie w panelu i sam stwierdzam, że nic nie zapisuje, nie kasuje, nie
+  uruchamia kodu, nie łączy się z siecią i nie przekierowuje do pliku (`>`, `>>`, `tee`); zawiłe lub niejednoznaczne
+  polecenia (pipe do interpretera, `-exec`, `xargs` z poleceniem zapisującym, `git branch <nazwa>`, `git remote add`,
+  `git config` z wartością, `sed -i`) traktuję jak zapis. Opcji „always allow” (2 i 3) nadal nie wybieram.
+  **Zgoda użytkownika (2026-11-13):** wolno mi też zatwierdzać (jednorazowo, `hc keys <terminal> enter`) polecenia
+  testów i sprawdzeń, o które sam poprosiłem pomocnika, gdy działają zgodnie z moim poleceniem i nie modyfikują kodu:
+  `npx tsc --noEmit`, `npx vitest run [ścieżki]`, `npm run lint`, `npm run build` (zapisuje tylko `.next/`), a także
+  poprzedzające je `cd` do katalogu Monolith oraz doklejone przez pomocnika `2>&1` (samo łączenie stderr ze stdout,
+  bez zapisu do pliku; inne przekierowania nadal nie). Przed zatwierdzeniem czytam panel (`hc read <terminal>`) i sprawdzam,
+  że polecenie jest dokładnie tym, o co prosiłem. Nie zatwierdzam wariantów zapisujących: `--fix`, `-u`/`--update`,
+  `--write`, `prettier`, `npm install`/`ci`, `npx` pobierającego pakiety spoza projektu, przekierowań, ani nic poza
+  poleceniem z mojej prośby.
+  Wszystko inne (zapis, `rm`/`mv`/`cp`, przekierowania `>`/`>>`, `tee`, `git add|commit|push|checkout|reset`,
+  `npm`/`npx`/`node`/`tsx` poza wymienionymi wyżej, instalacje, sieć, pipe do interpretera) nadal wymaga kliknięcia
+  użytkownika: wtedy nie zatwierdzam, tylko go proszę.
