@@ -31,6 +31,9 @@ import {
   type SkillSource,
 } from "../models";
 import { listMapNotePaths, readMapSources, readNoteBody, readTerminals } from "../repositories";
+import { expandHome } from "./brain";
+
+export { extractBrainLinks, type BrainContext } from "./brain";
 
 const cmp = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 const SEP = "\u0000";
@@ -320,18 +323,6 @@ export function composeGraph(
     skills: skillGroups.groups,
     warnings,
   };
-}
-
-/** `~`, `~/x` lub ścieżka bezwzględna → znormalizowana ścieżka bez końcowego `/`; inaczej `null`. */
-function expandHome(raw: string, home: string): string | null {
-  const p = raw.trim();
-  let abs: string;
-  if (p === "~") abs = home;
-  else if (p.startsWith("~/")) abs = path.posix.join(home, p.slice(2));
-  else if (p.startsWith("/")) abs = p;
-  else return null;
-  const norm = path.posix.normalize(abs).replace(/\/+$/, "");
-  return norm === "" ? null : norm;
 }
 
 export type ResolvedTerminal = { terminal: HerdrTerminal; project: ProjectRef | null };

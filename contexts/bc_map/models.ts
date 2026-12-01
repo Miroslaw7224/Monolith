@@ -77,8 +77,23 @@ export type MapGraph = {
   tiles: MapTiles;
   tools: MapTool[];
   skills: MapSkillGroup[];
+  /** Mózg (globalny `CLAUDE.md`); `null` = plik niedostępny, brak pola = graf sprzed mózgu. */
+  brain?: MapBrain | null;
   warnings: string[];
 };
+
+/** Cel wskazany przez mózg; projekt firmowy to sam `id` (jak S10). */
+export type BrainLink =
+  | { kind: "project"; id: string }
+  | { kind: "skill"; slug: string; groupId: string }
+  | { kind: "note"; id: string }
+  | { kind: "leaf"; label: string };
+
+/** Stała etykieta pliku mózgu w DTO: nigdy ścieżka z `$HOME`. */
+export const BRAIN_PATH_LABEL = "NEXUS/CLAUDE.global.md" as const;
+export type MapBrain = { path: typeof BRAIN_PATH_LABEL; links: BrainLink[] };
+/** Najwięcej liści (plików spoza mapy) wokół ikony mózgu. */
+export const BRAIN_MAX_LEAVES = 24;
 
 /** Agent po dopasowaniu i filtrze prywatności (D9). Nigdy nie niesie `cwd`. */
 export type Agent = {
