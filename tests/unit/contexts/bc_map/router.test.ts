@@ -85,10 +85,10 @@ describe("GET /api/map/note", () => {
   });
 
   it("zwraca fragment jako DTO", async () => {
-    mockGetNotePreview.mockReturnValue({ id: "Knowledge/a", excerpt: "tekst" });
+    mockGetNotePreview.mockReturnValue({ id: "Knowledge/a", excerpt: "tekst", body: "# T\ntekst" });
     const res = await noteGET(req("?id=Knowledge%2Fa"));
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ id: "Knowledge/a", excerpt: "tekst" });
+    expect(await res.json()).toEqual({ id: "Knowledge/a", excerpt: "tekst", body: "# T\ntekst" });
     expect(mockGetNotePreview).toHaveBeenCalledWith("Knowledge/a");
   });
 

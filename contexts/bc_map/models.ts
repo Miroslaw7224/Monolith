@@ -51,7 +51,13 @@ export type MapSkillGroup = {
 };
 
 /** Fragment notatki dla panelu nowej mapy; plik projektu etatowego nie oddaje treści. */
-export type MapNotePreview = { id: string; excerpt: string | null; hidden?: "work" };
+/** `body`: pełna treść markdown (bez frontmattera) do podglądu w modalu; `null` dla plików projektów etatowych. */
+export type MapNotePreview = {
+  id: string;
+  excerpt: string | null;
+  body: string | null;
+  hidden?: "work";
+};
 
 /** `link`: notatka–notatka (para nieskierowana, `from` < `to`); `project`: notatka Wiedzy → id projektu. */
 export type MapEdge = { from: string; to: string; weight: number; type: "link" | "project" };

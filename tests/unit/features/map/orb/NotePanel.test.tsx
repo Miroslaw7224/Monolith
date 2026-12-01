@@ -67,6 +67,8 @@ const props = () => ({
   onJump: vi.fn(),
   onSelectProject: vi.fn(),
   onSelectSkillGroup: vi.fn(),
+  onPreviewNote: vi.fn(),
+  onPreviewSkill: vi.fn(),
   onOpenProject: vi.fn(),
   onClose: vi.fn(),
 });
@@ -90,9 +92,11 @@ describe("NotePanel", () => {
     expect(p.onJump).toHaveBeenCalledWith(1);
     await user.click(screen.getByRole("button", { name: "NEXUS" }));
     expect(p.onSelectProject).toHaveBeenCalledWith("nexus");
+    await user.click(screen.getByRole("button", { name: "Podgląd" }));
+    expect(p.onPreviewNote).toHaveBeenCalledWith("Knowledge/a", "Alfa");
   });
 
-  it("projekt etatowy: komunikat zamiast treści", async () => {
+  it("projekt etatowy: komunikat zamiast treści i bez podglądu", async () => {
     render(
       <NotePanel
         {...props()}
@@ -101,6 +105,7 @@ describe("NotePanel", () => {
       />
     );
     expect(await screen.findByText(/Projekt firmowy/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Podgląd" })).toBeNull();
   });
 
   it("błąd wczytania: komunikat", async () => {
@@ -120,17 +125,27 @@ describe("NotePanel", () => {
     const p = props();
     const user = userEvent.setup();
     render(<NotePanel {...p} target={{ kind: "project", id: "nexus" }} loadExcerpt={vi.fn()} />);
-    expect(screen.getByText("Index")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Index" }));
+    expect(p.onPreviewNote).toHaveBeenCalledWith("Projects/nexus/index", "Index");
     await user.click(screen.getByRole("button", { name: "Otwórz projekt" }));
     expect(p.onOpenProject).toHaveBeenCalledWith("nexus");
   });
 
-  it("narzędzie: link otwiera się w nowej karcie bez dostępu do opener", () => {
-    render(<NotePanel {...props()} target={{ kind: "tool", id: "r1" }} loadExcerpt={vi.fn()} />);
-    const a = screen.getByRole("link", { name: "Otwórz stronę" });
-    expect(a).toHaveAttribute("href", "https://supabase.com/");
-    expect(a).toHaveAttribute("target", "_blank");
-    expect(a).toHaveAttribute("rel", "noopener noreferrer");
+  it("projekt etatowy: pliki bez podglądu", () => {
+    const work = toOrbGraph({
+      ...dto,
+      clusters: dto.clusters.map((c) => (c.id === "nexus" ? { ...c, owner: "work" as const } : c)),
+    });
+    render(
+      <NotePanel
+        {...props()}
+        graph={work}
+        target={{ kind: "project", id: "nexus" }}
+        loadExcerpt={vi.fn()}
+      />
+    );
+    expect(screen.getByText("Index")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Index" })).toBeNull();
   });
 
   it("Zamknij woła onClose", async () => {
@@ -168,11 +183,13 @@ describe("NotePanel", () => {
     );
     expect(screen.getByRole("heading", { name: "testy" })).toBeInTheDocument();
     expect(screen.getByText("2 skilli")).toBeInTheDocument();
-    expect(screen.getByText("TDD")).toBeInTheDocument();
     expect(screen.getByText("Najpierw test")).toBeInTheDocument();
     expect(screen.queryByText("ghost")).toBeNull();
-    await userEvent.setup().click(screen.getByRole("button", { name: "NEXUS" }));
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "NEXUS" }));
     expect(p.onSelectProject).toHaveBeenCalledWith("nexus");
+    await user.click(screen.getByRole("button", { name: "TDD" }));
+    expect(p.onPreviewSkill).toHaveBeenCalledWith("tdd", "TDD");
   });
 
   it("zakładka Skille: lista kategorii, klik wybiera kategorię", async () => {

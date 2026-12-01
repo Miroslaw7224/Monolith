@@ -80,6 +80,7 @@ export const MapNoteQuerySchema = z.object({ id: z.string().trim().min(1).max(30
 export const MapNoteDtoSchema = z.object({
   id: z.string(),
   excerpt: z.string().nullable(),
+  body: z.string().nullable(),
   hidden: z.literal("work").optional(),
 });
 
@@ -152,7 +153,12 @@ export function toGraphDto(graph: MapGraph): MapGraphDto {
 }
 
 export function toNoteDto(p: MapNotePreview): MapNoteDto {
-  return { id: p.id, excerpt: p.excerpt, ...(p.hidden !== undefined ? { hidden: p.hidden } : {}) };
+  return {
+    id: p.id,
+    excerpt: p.excerpt,
+    body: p.body,
+    ...(p.hidden !== undefined ? { hidden: p.hidden } : {}),
+  };
 }
 
 /** Jawne kopiowanie pól: żadne dodatkowe pole (np. `cwd`) nie przejdzie do odpowiedzi. */

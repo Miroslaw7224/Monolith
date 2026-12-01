@@ -502,7 +502,7 @@ export function toExcerpt(body: string): string {
 }
 
 /**
- * Fragment notatki `id` dla panelu nowej mapy. `id` musi być na białej liście notatek mapy (inaczej `NotFoundError`);
+ * Fragment i pełna treść notatki `id` dla panelu i podglądu nowej mapy. `id` musi być na białej liście notatek mapy (inaczej `NotFoundError`);
  * pliki projektów etatowych (`owner: work`) nie oddają treści.
  */
 export function getNotePreview(id: string): MapNotePreview {
@@ -511,11 +511,11 @@ export function getNotePreview(id: string): MapNotePreview {
   if (segments[0] === "Projects") {
     const project = listProjects().projects.find((p) => p.id === segments[1]);
     if (project !== undefined && isWorkProject(project))
-      return { id, excerpt: null, hidden: "work" };
+      return { id, excerpt: null, body: null, hidden: "work" };
   }
   const body = readNoteBody(id);
   if (body === null) throw new NotFoundError(`Nie ma takiej notatki na mapie: ${id}`);
-  return { id, excerpt: toExcerpt(body) };
+  return { id, excerpt: toExcerpt(body), body };
 }
 
 export function getAgents(): { available: boolean; agents: Agent[] } {

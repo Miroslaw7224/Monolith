@@ -106,11 +106,16 @@ describe("getNotePreview i getGraph (tymczasowy vault)", () => {
     vault.write("Projects/beta/index.md", "Tajne etatowe");
   });
 
-  it("znana notatka → fragment", () => {
-    expect(getNotePreview("Knowledge/a")).toEqual({ id: "Knowledge/a", excerpt: "To jest ważne." });
+  it("znana notatka → fragment i pełna treść bez frontmattera", () => {
+    expect(getNotePreview("Knowledge/a")).toEqual({
+      id: "Knowledge/a",
+      excerpt: "To jest ważne.",
+      body: "To jest **ważne**.\n",
+    });
     expect(getNotePreview("Projects/alfa/index")).toEqual({
       id: "Projects/alfa/index",
       excerpt: "Alfa opis",
+      body: "Alfa opis",
     });
   });
 
@@ -124,6 +129,7 @@ describe("getNotePreview i getGraph (tymczasowy vault)", () => {
     expect(getNotePreview("Projects/beta/index")).toEqual({
       id: "Projects/beta/index",
       excerpt: null,
+      body: null,
       hidden: "work",
     });
   });
