@@ -12,7 +12,8 @@ export type BrainScene = {
   readonly mix: number;
   project(p: THREE.Vector3, out: THREE.Vector3): THREE.Vector3;
   brainLeafRadiusPx(): number;
-  onFrame: (() => void) | null;
+  /** Słuchacz po każdej klatce; zwraca wypisanie. */
+  addFrameListener(fn: () => void): () => void;
 };
 
 type Props = {
@@ -79,10 +80,7 @@ export function BrainOverlay({ scene, brain, selected, onToggle, onHover }: Prop
         lineRefs.current[k]?.setAttribute("y2", String(y));
       });
     };
-    scene.onFrame = handler;
-    return () => {
-      if (scene.onFrame === handler) scene.onFrame = null;
-    };
+    return scene.addFrameListener(handler);
   }, [scene, brain, leaves]);
 
   if (!scene || !brain) return null;

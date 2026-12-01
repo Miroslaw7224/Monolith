@@ -5,6 +5,7 @@ import type { LayoutResult } from "../layouts/types";
 import type { OrbGraph } from "../model";
 import { BACKGROUND } from "../palette";
 import { pick, type PickResult, type PickTargets, type RingKind } from "../picking";
+import { SKILL_RING_2D } from "../rings2d";
 import { groupArcs, projectSkillArcs } from "../skillArcs";
 import { Arcs, type ArcTarget } from "./arcs";
 import { createAtmosphere } from "./atmosphere";
@@ -115,8 +116,8 @@ export class OrbScene {
   onClick: ((x: number, y: number) => void) | null = null;
   /** Ruch kursora bez przeciągania. */
   onHover: ((x: number, y: number) => void) | null = null;
-  /** Po każdej klatce (nakładka mózgu czyta wtedy `mix` i projekcję środka). */
-  onFrame: (() => void) | null = null;
+  /** Po każdej klatce (nakładki DOM czytają wtedy `mix` i projekcję środka). */
+  private readonly frameListeners = new Set<() => void>();
   /** Koniec intro (płótno dostaje `data-state="ready"`). */
   onReady: (() => void) | null = null;
 
@@ -387,6 +388,20 @@ export class OrbScene {
   /** B13: promień okręgu liści mózgu w pikselach: 0,22 promienia układu 2D, co najmniej poza ikoną (72 px). */
   brainLeafRadiusPx(): number {
     return Math.max(0.22 * this.radius2d * this.pxPerUnitAt(new THREE.Vector3()), 72);
+  }
+
+  /** Słuchacz po każdej klatce (nakładki DOM); zwraca wypisanie. */
+  addFrameListener(fn: () => void): () => void {
+    this.frameListeners.add(fn);
+    return () => {
+      this.frameListeners.delete(fn);
+    };
+  }
+
+  /** P4: promień pierścienia skilli w px; nie wchodzi na liście mózgu (min. 72 px). */
+  skillRingRadiusPx(): number {
+    const px = SKILL_RING_2D * this.radius2d * this.pxPerUnitAt(new THREE.Vector3());
+    return Math.max(px, this.brainLeafRadiusPx() + 22);
   }
 
   /** Projekcja punktu świata na piksele płótna (CSS); `z > 1` = za kamerą. */
@@ -673,7 +688,7 @@ export class OrbScene {
       (p) => this.pxPerUnitAt(p),
       this.isolated
     );
-    this.onFrame?.();
+    for (const fn of this.frameListeners) fn();
     if (this.post) this.post.render(dt);
     else this.renderer.render(this.scene, this.camera);
     this.raf = requestAnimationFrame(this.loop);

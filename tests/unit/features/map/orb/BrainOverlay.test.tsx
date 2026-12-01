@@ -1,10 +1,10 @@
 import React from "react";
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import * as THREE from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { MapBrainDto } from "@/contexts/bc_map/schemas";
-import { BrainOverlay, type BrainScene } from "@/src/features/map/orb/BrainOverlay";
+import { BrainOverlay } from "@/src/features/map/orb/BrainOverlay";
+import { fakeOverlayScene as fakeScene, frame } from "./fakeOverlayScene";
 
 afterEach(() => cleanup());
 
@@ -13,18 +13,6 @@ const brain: MapBrainDto = {
   links: [{ kind: "leaf", label: "AGENTS.md" }],
 };
 
-/** Scena bez WebGL: tryb, `mix` i projekcja ustawiane w teście, klatki wołane ręcznie. */
-function fakeScene(mode: "2d" | "3d", mix: number): BrainScene & { mix: number } {
-  return {
-    currentMode: mode,
-    mix,
-    project: (_p: THREE.Vector3, out: THREE.Vector3) => out.set(100, 80, 0),
-    brainLeafRadiusPx: () => 40,
-    onFrame: null,
-  };
-}
-
-const frame = (scene: BrainScene) => act(() => scene.onFrame?.());
 const icon = () => screen.queryByRole("button", { name: "Mózg: globalny CLAUDE.md" });
 
 describe("BrainOverlay", () => {
