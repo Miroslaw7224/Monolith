@@ -119,6 +119,14 @@
     sans-serif;
   white-space: nowrap;
   cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.orb-brain__glyph {
+  width: 16px;
+  height: 16px;
+  flex: none;
 }
 .orb-brain__icon[aria-pressed="true"] {
   border-color: #c9d3ff;

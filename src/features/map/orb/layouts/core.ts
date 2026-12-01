@@ -28,5 +28,5 @@ export function coreShift(
     dy[i] = d > 0 ? (cy[i] / d) * shift : 0;
     extent = Math.max(extent, d + shift + r[i]);
   }
-  return { dx, dy, scale: 1 / extent };
+  return { dx, dy, scale: extent > 0 ? 1 / extent : 1 };
 }

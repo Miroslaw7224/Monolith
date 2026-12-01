@@ -356,7 +356,14 @@ export function KnowledgeMap({ graph, apiFetch, onOpenProject }: KnowledgeMapPro
     [apiFetch, mock]
   );
 
-  const onHits = useCallback((h: SearchHit[] | null) => setHits(h), []);
+  /** Wyszukiwanie to wybór innego celu: zamyka zaznaczenie mózgu (B17). */
+  const onHits = useCallback(
+    (h: SearchHit[] | null) => {
+      if (h !== null) leaveBrain();
+      setHits(h);
+    },
+    [leaveBrain]
+  );
   const onFly = useCallback((i: number) => sceneRef.current?.flyTo(i), []);
 
   if (failed) {
@@ -390,6 +397,8 @@ export function KnowledgeMap({ graph, apiFetch, onOpenProject }: KnowledgeMapPro
         layout2d={layout2d}
         motion={motion}
         onMode={(m) => {
+          // Mózg istnieje tylko w 2D: wyjście do 3D zamyka jego zaznaczenie.
+          if (m === "3d") leaveBrain();
           setMode(m);
           sceneRef.current?.setMode(m);
         }}

@@ -27,6 +27,10 @@ type Props = {
 /** Widoczna dopiero po zakończeniu morfologii do 2D (B11), nie według stanu Reacta. */
 const MORPH_DONE = 0.99;
 
+/** Ikona mózgu (od użytkownika), viewBox 600×600. */
+const BRAIN_GLYPH =
+  "M525 273.7h75v77.6h-75V427h-37.2v73H450v-73h-37.2v73H375v-73H225v73h-37.8v-73H150v73h-37.8v-73H75v-75.7H0v-77.6h75V125h450zm-375 0h37.2v-71.1H150zm262.8 0H450v-71.1h-37.2z";
+
 /** Kąt liścia `k` z `n` na okręgu wokół ikony; pierwszy u góry. */
 const leafAngle = (k: number, n: number): number => (2 * Math.PI * k) / n - Math.PI / 2;
 /** Liść po lewej stronie ikony: podpis na zewnątrz okręgu, czyli w lewo od kropki. */
@@ -44,6 +48,7 @@ export function BrainOverlay({ scene, brain, selected, onToggle, onHover }: Prop
   const leafRefs = useRef<(HTMLSpanElement | null)[]>([]);
   const lineRefs = useRef<(SVGLineElement | null)[]>([]);
   const [visible, setVisible] = useState(false);
+  const visibleRef = useRef(false);
 
   useEffect(() => {
     if (!scene || !brain) return;
@@ -51,7 +56,10 @@ export function BrainOverlay({ scene, brain, selected, onToggle, onHover }: Prop
     const out = new THREE.Vector3();
     const handler = () => {
       const show = scene.currentMode === "2d" && scene.mix > MORPH_DONE;
-      setVisible(show);
+      if (visibleRef.current !== show) {
+        visibleRef.current = show;
+        setVisible(show);
+      }
       if (!show) return;
       scene.project(origin, out);
       centerRef.current?.style.setProperty("transform", `translate(${out.x}px, ${out.y}px)`);
@@ -110,6 +118,9 @@ export function BrainOverlay({ scene, brain, selected, onToggle, onHover }: Prop
           onMouseEnter={() => onHover(true)}
           onMouseLeave={() => onHover(false)}
         >
+          <svg className="orb-brain__glyph" viewBox="0 0 600 600" aria-hidden="true">
+            <path fill="#D97757" fillRule="evenodd" clipRule="evenodd" d={BRAIN_GLYPH} />
+          </svg>
           CLAUDE.md
         </button>
       </div>
