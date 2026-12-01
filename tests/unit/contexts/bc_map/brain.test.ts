@@ -101,4 +101,59 @@ describe("extractBrainLinks", () => {
   it("słowa bez ścieżki i nieznane id: pominięte", () => {
     expect(links("`head` `cursor-nexus` `2>&1` `git show|diff` `--fix`")).toEqual([]);
   });
+
+  it("najdłuższy prefiks na granicy /", () => {
+    const c2 = {
+      ...ctx,
+      projects: [...ctx.projects, { id: "cg-2", localPath: "~/work/cg-2" }],
+    };
+    expect(extractBrainLinks("`~/work/cg-2/a.md` `~/work/cg/b.md`", c2)).toEqual([
+      { kind: "project", id: "cg-2" },
+      { kind: "project", id: "cg" },
+    ]);
+  });
+
+  it("remis długości ścieżek: alfabetycznie po id", () => {
+    const c2 = {
+      ...ctx,
+      projects: [
+        { id: "zeta", localPath: "~/same" },
+        { id: "alfa", localPath: "~/same" },
+      ],
+    };
+    expect(extractBrainLinks("`~/same/x.sh`", c2)).toEqual([{ kind: "project", id: "alfa" }]);
+  });
+
+  it("bez projektu nexus: ścieżka Vault nie jest notatką", () => {
+    const c2 = { ...ctx, projects: ctx.projects.filter((p) => p.id !== "nexus") };
+    expect(
+      extractBrainLinks("`~/projects/Brain_7224/NEXUS/Vault/Knowledge/kodeks.md`", c2)
+    ).toEqual([{ kind: "leaf", label: "kodeks.md" }]);
+  });
+
+  it("względna ścieżka Vault/…: notatka", () => {
+    expect(links("`Vault/Knowledge/kodeks.md`")).toEqual([
+      { kind: "note", id: "Knowledge/kodeks" },
+    ]);
+  });
+
+  it("limit dotyczy tylko liści", () => {
+    const leaves = Array.from({ length: 30 }, (_, i) => `\`~/x/plik${i}.sh\``).join(" ");
+    const out = links(`${leaves} \`cg\` \`Vault/Knowledge/kodeks.md\``);
+    expect(out).toHaveLength(26);
+    expect(out.slice(24)).toEqual([
+      { kind: "project", id: "cg" },
+      { kind: "note", id: "Knowledge/kodeks" },
+    ]);
+  });
+
+  it("liście o tej samej nazwie pliku: raz", () => {
+    expect(links("`~/.gemini/AGENTS.md` `AGENTS.md`")).toEqual([
+      { kind: "leaf", label: "AGENTS.md" },
+    ]);
+  });
+
+  it("skill z argumentem (spacja, bez ścieżki): pominięty", () => {
+    expect(links("`/segreguj-inbox teraz`")).toEqual([]);
+  });
 });

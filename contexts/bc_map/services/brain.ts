@@ -44,12 +44,18 @@ function candidateOf(raw: string): string | null {
   return FORBIDDEN.test(s) ? null : s;
 }
 
-/** Najdłuższy `local_path` projektu, pod którym leży `abs` (na granicy `/`). */
+/** Najdłuższy `local_path` projektu, pod którym leży `abs` (na granicy `/`); remis: alfabetycznie po `id`. */
 function projectByPath(abs: string, roots: { id: string; root: string }[]): string | null {
   let best: { id: string; root: string } | null = null;
   for (const r of roots) {
     if (abs !== r.root && !abs.startsWith(`${r.root}/`)) continue;
-    if (best === null || r.root.length > best.root.length) best = r;
+    if (
+      best === null ||
+      r.root.length > best.root.length ||
+      (r.root.length === best.root.length && r.id < best.id)
+    ) {
+      best = r;
+    }
   }
   return best?.id ?? null;
 }
