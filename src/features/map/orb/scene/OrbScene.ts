@@ -1,4 +1,6 @@
 import * as THREE from "three";
+import { BRAIN_ARC_BRIGHTNESS, brainArcTargets } from "../brainLinks";
+import type { Focus } from "../focus";
 import type { LayoutResult } from "../layouts/types";
 import type { OrbGraph } from "../model";
 import { BACKGROUND } from "../palette";
@@ -107,14 +109,14 @@ export class OrbScene {
   private readonly radii2Now: Float32Array;
   private radius2d: number;
   private bubbles: boolean;
-  private focus: number | null = null;
-  private focusHex: string | null = null;
-  private focusRing: RingKind = "projects";
+  private focus: Focus = { kind: "none" };
   private isolated: number | null = null;
   /** Klik bez przeciągania: współrzędne w pikselach płótna. */
   onClick: ((x: number, y: number) => void) | null = null;
   /** Ruch kursora bez przeciągania. */
   onHover: ((x: number, y: number) => void) | null = null;
+  /** Po każdej klatce (nakładka mózgu czyta wtedy `mix` i projekcję środka). */
+  onFrame: (() => void) | null = null;
   /** Koniec intro (płótno dostaje `data-state="ready"`). */
   onReady: (() => void) | null = null;
 
@@ -298,18 +300,10 @@ export class OrbScene {
     this.isolated = cluster;
   }
 
-  /** Węzeł, którego połączenia pokazują łuki (hover albo zaznaczenie). */
-  setFocus(index: number | null): void {
-    this.focus = index;
-    this.focusHex = null;
-  }
-
-  /** Heks (projekt albo kategoria skilli), którego połączenia pokazują łuki. */
-  setFocusHex(id: string | null, ring: RingKind = "projects"): void {
-    this.focusHex = id;
-    this.focusRing = ring;
-    this.focus = null;
-    this.rings.setHighlight(id);
+  /** Cel, którego połączenia pokazują łuki (B15): notatka, heks projektu/kategorii skilli albo mózg. */
+  setFocus(f: Focus): void {
+    this.focus = f;
+    this.rings.setHighlight(f.kind === "hex" ? f.id : null);
   }
 
   /** Kamera do węzła: w 3D obrót kuli tak, by węzeł był z przodu; w 2D przesunięcie i zbliżenie. */
@@ -388,6 +382,11 @@ export class OrbScene {
       this.pan.set(x0 + (x - x0) * e, y0 + (y - y0) * e);
       this.dist2d = d0 + (d1 - d0) * e;
     });
+  }
+
+  /** B13: promień okręgu liści mózgu w pikselach: 0,12 promienia układu 2D, co najmniej 36 px. */
+  brainLeafRadiusPx(): number {
+    return Math.max(0.12 * this.radius2d * this.pxPerUnitAt(new THREE.Vector3()), 36);
   }
 
   /** Projekcja punktu świata na piksele płótna (CSS); `z > 1` = za kamerą. */
@@ -539,25 +538,25 @@ export class OrbScene {
     const mix = this.mix;
     const targets: ArcTarget[] = [];
     let from: THREE.Vector3 | null = null;
-    if (this.focus !== null) {
-      from = this.points.positionOf(this.focus, new THREE.Vector3());
-      const c = this.graph.clusters[this.graph.clusterOf[this.focus]];
+    const f = this.focus;
+    if (f.kind === "note") {
+      from = this.points.positionOf(f.index, new THREE.Vector3());
+      const c = this.graph.clusters[this.graph.clusterOf[f.index]];
       const color = new THREE.Color(c?.color ?? "#ffffff");
-      for (const j of this.graph.neighbors[this.focus]) {
+      for (const j of this.graph.neighbors[f.index]) {
         targets.push({ pos: this.points.positionOf(j, new THREE.Vector3()), color });
       }
-      for (const pid of this.graph.nodeProjects[this.focus]) {
+      for (const pid of this.graph.nodeProjects[f.index]) {
         const hex = this.rings.worldPosition(pid);
         if (hex) targets.push({ pos: hex.clone(), color: PROJECT_ARC });
       }
-    } else if (this.focusHex !== null) {
-      const id = this.focusHex;
-      const hex = this.rings.worldPosition(id, this.focusRing);
+    } else if (f.kind === "hex") {
+      const hex = this.rings.worldPosition(f.id, f.ring);
       if (hex) {
         from = hex.clone();
         // Blending addytywny: ciemniejszy kolor = słabszy łuk (waga skilli, S4).
-        if (this.focusRing === "skills") {
-          for (const a of groupArcs(this.graph.skills, id)) {
+        if (f.ring === "skills") {
+          for (const a of groupArcs(this.graph.skills, f.id)) {
             const to = this.rings.worldPosition(a.id, "projects");
             if (to)
               targets.push({
@@ -566,16 +565,16 @@ export class OrbScene {
                 ring: true,
               });
           }
-        } else if (this.focusRing === "projects") {
+        } else {
           this.graph.nodeProjects.forEach((ps, i) => {
-            if (!ps.includes(id)) return;
+            if (!ps.includes(f.id)) return;
             const c = this.graph.clusters[this.graph.clusterOf[i]];
             targets.push({
               pos: this.points.positionOf(i, new THREE.Vector3()),
               color: new THREE.Color(c?.color ?? "#ffffff"),
             });
           });
-          for (const a of projectSkillArcs(this.graph.skills, id)) {
+          for (const a of projectSkillArcs(this.graph.skills, f.id)) {
             const to = this.rings.worldPosition(a.id, "skills");
             if (to)
               targets.push({
@@ -584,6 +583,28 @@ export class OrbScene {
                 ring: true,
               });
           }
+        }
+      }
+    } else if (f.kind === "brain" && mix > 0.99) {
+      // B14: łuki ze środka tylko w 2D (ikona mózgu istnieje tylko tam).
+      from = new THREE.Vector3();
+      for (const t of brainArcTargets(this.graph)) {
+        if (t.kind === "hex") {
+          const to = this.rings.worldPosition(t.id, t.ring);
+          const base = t.ring === "skills" ? SKILL_ARC : PROJECT_ARC;
+          if (to)
+            targets.push({
+              pos: to.clone(),
+              color: base.clone().multiplyScalar(BRAIN_ARC_BRIGHTNESS),
+              center: true,
+            });
+        } else {
+          const c = this.graph.clusters[this.graph.clusterOf[t.index]];
+          targets.push({
+            pos: this.points.positionOf(t.index, new THREE.Vector3()),
+            color: new THREE.Color(c?.color ?? "#ffffff").multiplyScalar(BRAIN_ARC_BRIGHTNESS),
+            center: true,
+          });
         }
       }
     }
@@ -652,6 +673,7 @@ export class OrbScene {
       (p) => this.pxPerUnitAt(p),
       this.isolated
     );
+    this.onFrame?.();
     if (this.post) this.post.render(dt);
     else this.renderer.render(this.scene, this.camera);
     this.raf = requestAnimationFrame(this.loop);

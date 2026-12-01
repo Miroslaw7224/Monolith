@@ -7,7 +7,9 @@ import { useT } from "@/src/i18n/useT";
 import { openExternal } from "@/src/lib/openExternal";
 import { CategoryLegend } from "./CategoryLegend";
 import { computeDim } from "./dim";
+import { NO_FOCUS, effectiveFocus, reduceFocus, type FocusEvent, type FocusState } from "./focus";
 import { computeForce, type ForceJob } from "./forceAsync";
+import { brainNoteIndices } from "./brainLinks";
 import { LAYOUTS } from "./layouts";
 import { makeMockGraph, mockExcerpt } from "./mockGraph";
 import { toOrbGraph } from "./model";
@@ -92,43 +94,71 @@ export function KnowledgeMap({ graph, apiFetch, onOpenProject }: KnowledgeMapPro
     [orb]
   );
 
-  /** Zaznaczony węzeł zostaje źródłem łuków, gdy kursor zejdzie z innych punktów. */
-  const pinned = panel?.kind === "note" ? panel.index : null;
-  const pinnedRef = useRef<number | null>(null);
-  pinnedRef.current = pinned;
-
-  const selectNote = useCallback((index: number) => {
-    setPanel({ kind: "note", index });
-    sceneRef.current?.setFocus(index);
-    sceneRef.current?.flyTo(index);
+  /**
+   * Fokus łuków (B15) w refie: hover zmienia go co ruch myszy bez renderu Reacta. Przypięty cel (notatka z panelu,
+   * mózg) wraca, gdy kursor zejdzie z innych elementów.
+   */
+  const focusRef = useRef<FocusState>(NO_FOCUS);
+  const [brainPinned, setBrainPinned] = useState(false);
+  const dispatchFocus = useCallback((e: FocusEvent) => {
+    const next = reduceFocus(focusRef.current, e);
+    focusRef.current = next;
+    sceneRef.current?.setFocus(effectiveFocus(next));
+    setBrainPinned(next.pinned.kind === "brain");
   }, []);
+  /** Wyjście z zaznaczenia mózgu (B17): fokus i panel mózgu znikają. */
+  const leaveBrain = useCallback(() => {
+    if (focusRef.current.pinned.kind !== "brain") return;
+    dispatchFocus({ type: "clear" });
+    setPanel(null);
+  }, [dispatchFocus]);
 
-  const isolate = useCallback((c: number | null) => {
-    setIsolated(c);
-    if (c !== null) sceneRef.current?.zoomToCluster(c);
-  }, []);
+  const selectNote = useCallback(
+    (index: number) => {
+      setPanel({ kind: "note", index });
+      dispatchFocus({ type: "select", target: { kind: "note", index } });
+      sceneRef.current?.flyTo(index);
+    },
+    [dispatchFocus]
+  );
+
+  const selectHex = useCallback(
+    (id: string, ring: "projects" | "skills") => {
+      setPanel(ring === "projects" ? { kind: "project", id } : { kind: "skillGroup", id });
+      dispatchFocus({ type: "select", target: { kind: "hex", id, ring } });
+    },
+    [dispatchFocus]
+  );
+
+  const isolate = useCallback(
+    (c: number | null) => {
+      leaveBrain();
+      setIsolated(c);
+      if (c !== null) sceneRef.current?.zoomToCluster(c);
+    },
+    [leaveBrain]
+  );
 
   const handlePick = useCallback(
     (hit: PickResult) => {
       if (!hit) {
         setPanel(null);
-        sceneRef.current?.setFocus(null);
+        dispatchFocus({ type: "clear" });
         return;
       }
       if (hit.kind === "note") selectNote(hit.index);
-      else if (hit.kind === "hex" && hit.ring === "projects") {
-        setPanel({ kind: "project", id: hit.id });
-        sceneRef.current?.setFocusHex(hit.id);
-      } else if (hit.kind === "hex" && hit.ring === "skills") {
-        setPanel({ kind: "skillGroup", id: hit.id });
-        sceneRef.current?.setFocusHex(hit.id, "skills");
-      } else if (hit.kind === "hex" && hit.ring === "tools") {
+      else if (hit.kind === "hex" && hit.ring !== "tools") selectHex(hit.id, hit.ring);
+      else if (hit.kind === "hex" && hit.ring === "tools") {
         /** Zasób na mapie działa jak w karcie Zasoby: klik od razu otwiera stronę. */
         const tool = orb.tools.find((x) => x.id === hit.id);
         if (tool) void openExternal(tool.url);
-      } else if (hit.kind === "cluster") isolate(isolated === hit.index ? null : hit.index);
+      } else if (hit.kind === "cluster") {
+        // B17: przy zaznaczonym mózgu klik bąbla tylko zamyka mózg.
+        if (focusRef.current.pinned.kind === "brain") leaveBrain();
+        else isolate(isolated === hit.index ? null : hit.index);
+      }
     },
-    [isolate, isolated, orb, selectNote]
+    [dispatchFocus, isolate, isolated, leaveBrain, orb, selectHex, selectNote]
   );
   const pickRef = useRef(handlePick);
   pickRef.current = handlePick;
@@ -175,16 +205,17 @@ export function KnowledgeMap({ graph, apiFetch, onOpenProject }: KnowledgeMapPro
     layout2dRef.current = "circle";
     setPanel(null);
     setIsolated(null);
+    focusRef.current = NO_FOCUS;
+    setBrainPinned(false);
     excerptCache.current.clear();
     scene.onHover = (x, y) => {
       const hit = scene.pickAt(x, y);
       canvas.style.cursor = hit ? "pointer" : "grab";
-      if (hit?.kind === "note") scene.setFocus(hit.index);
-      else if (hit?.kind === "hex" && hit.ring !== "tools") scene.setFocusHex(hit.id, hit.ring);
-      else {
-        scene.setFocusHex(null);
-        scene.setFocus(pinnedRef.current);
-      }
+      if (hit?.kind === "note") {
+        dispatchFocus({ type: "hover", target: { kind: "note", index: hit.index } });
+      } else if (hit?.kind === "hex" && hit.ring !== "tools") {
+        dispatchFocus({ type: "hover", target: { kind: "hex", id: hit.id, ring: hit.ring } });
+      } else dispatchFocus({ type: "hover", target: null });
     };
     scene.onClick = (x, y) => pickRef.current(scene.pickAt(x, y));
     return () => {
@@ -202,23 +233,24 @@ export function KnowledgeMap({ graph, apiFetch, onOpenProject }: KnowledgeMapPro
     const scene = sceneRef.current;
     if (!scene) return;
     const hitSet = hits === null ? null : new Set(hits.map((h) => h.i));
-    scene.setDim(computeDim(orb.clusterOf, isolated, hitSet));
+    scene.setDim(
+      computeDim(orb.clusterOf, isolated, hitSet, brainPinned ? brainNoteIndices(orb) : null)
+    );
     const pulse = new Float32Array(orb.ids.length);
     if (hitSet) for (const i of hitSet) pulse[i] = 1;
     scene.setPulse(pulse);
     scene.setIsolated(isolated);
-  }, [hits, isolated, orb]);
+  }, [brainPinned, hits, isolated, orb]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
       setPanel(null);
-      sceneRef.current?.setFocus(null);
-      sceneRef.current?.setFocusHex(null);
+      dispatchFocus({ type: "clear" });
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [dispatchFocus]);
 
   const loadExcerpt = useCallback(
     (id: string): Promise<Excerpt> => {
@@ -356,7 +388,10 @@ export function KnowledgeMap({ graph, apiFetch, onOpenProject }: KnowledgeMapPro
             type="button"
             className={`orb-chip${panel?.kind === "projects" ? " is-active" : ""}`}
             aria-pressed={panel?.kind === "projects"}
-            onClick={() => setPanel(panel?.kind === "projects" ? null : { kind: "projects" })}
+            onClick={() => {
+              dispatchFocus({ type: "clear" });
+              setPanel(panel?.kind === "projects" ? null : { kind: "projects" });
+            }}
           >
             {t("map:orbProjects")}
           </button>
@@ -364,7 +399,10 @@ export function KnowledgeMap({ graph, apiFetch, onOpenProject }: KnowledgeMapPro
             type="button"
             className={`orb-chip${panel?.kind === "skills" ? " is-active" : ""}`}
             aria-pressed={panel?.kind === "skills"}
-            onClick={() => setPanel(panel?.kind === "skills" ? null : { kind: "skills" })}
+            onClick={() => {
+              dispatchFocus({ type: "clear" });
+              setPanel(panel?.kind === "skills" ? null : { kind: "skills" });
+            }}
           >
             {t("map:orbSkills")}
           </button>
@@ -381,21 +419,14 @@ export function KnowledgeMap({ graph, apiFetch, onOpenProject }: KnowledgeMapPro
           graph={orb}
           loadExcerpt={loadExcerpt}
           onJump={selectNote}
-          onSelectProject={(id) => {
-            setPanel({ kind: "project", id });
-            sceneRef.current?.setFocusHex(id);
-          }}
-          onSelectSkillGroup={(id) => {
-            setPanel({ kind: "skillGroup", id });
-            sceneRef.current?.setFocusHex(id, "skills");
-          }}
+          onSelectProject={(id) => selectHex(id, "projects")}
+          onSelectSkillGroup={(id) => selectHex(id, "skills")}
           onPreviewNote={previewNote}
           onPreviewSkill={previewSkill}
           onOpenProject={onOpenProject}
           onClose={() => {
             setPanel(null);
-            sceneRef.current?.setFocus(null);
-            sceneRef.current?.setFocusHex(null);
+            dispatchFocus({ type: "clear" });
           }}
         />
       ) : null}

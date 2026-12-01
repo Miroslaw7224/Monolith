@@ -75,10 +75,12 @@ describe("makeMockGraph: mózg", () => {
     expect(links.filter((l) => l.kind === "project")).toHaveLength(2);
     expect(links.filter((l) => l.kind === "note")).toHaveLength(3);
     expect(links.filter((l) => l.kind === "leaf")).toHaveLength(5);
-    for (const l of links) {
-      if (l.kind === "project") expect(projects.has(l.id)).toBe(true);
-      if (l.kind === "skill") expect(groups.has(l.groupId)).toBe(true);
-      if (l.kind === "note") expect(nodes.has(l.id)).toBe(true);
-    }
+    const dangling = links.filter(
+      (l) =>
+        (l.kind === "project" && !projects.has(l.id)) ||
+        (l.kind === "skill" && !groups.has(l.groupId)) ||
+        (l.kind === "note" && !nodes.has(l.id))
+    );
+    expect(dangling).toEqual([]);
   });
 });
