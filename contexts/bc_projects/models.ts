@@ -218,6 +218,11 @@ export type RepoRulesResult =
   | { ok: true; text: string }
   | { ok: false; reason: RepoUnavailableReason | "no-file" | "unsafe-file" };
 
+/** Wynik odczytu globalnego `CLAUDE.global.md` (mózg): brak pliku lub repo vs plik niebezpieczny. */
+export type BrainFileResult =
+  | { ok: true; text: string }
+  | { ok: false; reason: "missing" | "unsafe" };
+
 export type IndexRuleSection = { heading: string; body: string };
 
 export type ContextPack = {

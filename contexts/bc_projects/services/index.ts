@@ -1,5 +1,6 @@
 import {
   NOW_LIMIT,
+  type BrainFileResult,
   type ContextPack,
   type CodeSync,
   type ContextPackRole,
@@ -58,6 +59,21 @@ import {
 } from "./context-pack";
 
 export const STALE_AFTER_DAYS = 14;
+
+/** Id wpisu rejestru, którego repozytorium trzyma globalny `CLAUDE.global.md`. */
+export const NEXUS_PROJECT_ID = "nexus";
+
+/**
+ * Treść `CLAUDE.global.md` z repozytorium projektu `nexus`.
+ * Brak wpisu, repo lub pliku to `missing`; plik niebezpieczny (symlink, za duży) to `unsafe`.
+ */
+export function readBrainFile(): BrainFileResult {
+  const entry = readRegistry().entries.find((e) => e.id === NEXUS_PROJECT_ID);
+  if (entry === undefined) return { ok: false, reason: "missing" };
+  const result = readRepoRules(entry, "CLAUDE.global.md");
+  if (result.ok === true) return { ok: true, text: result.text };
+  return { ok: false, reason: result.reason === "unsafe-file" ? "unsafe" : "missing" };
+}
 
 const DATE_RE = /^(\d{4})-(\d{2})-(\d{2})/;
 

@@ -148,6 +148,14 @@ describe("readRepoRules", () => {
     expect(readRepoRules(entry)).toEqual({ ok: true, text: "T" });
   });
 
+  it("drugi argument wybiera plik: CLAUDE.global.md; bez niego CLAUDE.md", () => {
+    mockReadFile.mockReturnValue({ ok: true, text: "T" });
+    expect(readRepoRules(entry, "CLAUDE.global.md")).toEqual({ ok: true, text: "T" });
+    expect(mockReadFile).toHaveBeenLastCalledWith("/h/p", "CLAUDE.global.md");
+    readRepoRules(entry);
+    expect(mockReadFile).toHaveBeenLastCalledWith("/h/p", "CLAUDE.md");
+  });
+
   it("odmowa ścieżki: powód przekazany, plik nieczytany", () => {
     mockResolve.mockReturnValue({ ok: false, reason: "unsupported-path" });
     expect(readRepoRules(entry)).toEqual({ ok: false, reason: "unsupported-path" });
