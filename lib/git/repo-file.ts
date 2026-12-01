@@ -3,8 +3,8 @@ import path from "node:path";
 
 export const REPO_FILE_MAX_BYTES = 64 * 1024;
 
-/** Jedyny plik z repozytorium projektu, który wolno czytać (nazwa nie pochodzi od użytkownika). */
-export type RepoFileName = "CLAUDE.md";
+/** Pliki z repozytorium projektu, które wolno czytać (stałe nazwy, nigdy wejście użytkownika). */
+export type RepoFileName = "CLAUDE.md" | "CLAUDE.global.md";
 
 export type RepoFileResult =
   | { ok: true; text: string }

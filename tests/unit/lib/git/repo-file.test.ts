@@ -43,4 +43,20 @@ describe("readRepoFile", () => {
     fs.mkdirSync(path.join(dir, "CLAUDE.md"));
     expect(readRepoFile(dir, "CLAUDE.md")).toEqual({ ok: false, reason: "unsafe" });
   });
+
+  it("CLAUDE.global.md: zwykły plik", () => {
+    fs.writeFileSync(path.join(dir, "CLAUDE.global.md"), "# mózg\n");
+    expect(readRepoFile(dir, "CLAUDE.global.md")).toEqual({ ok: true, text: "# mózg\n" });
+  });
+
+  it("CLAUDE.global.md: brak pliku", () => {
+    expect(readRepoFile(dir, "CLAUDE.global.md")).toEqual({ ok: false, reason: "missing" });
+  });
+
+  it("CLAUDE.global.md: symlink jest odrzucony", () => {
+    const target = path.join(dir, "inny.md");
+    fs.writeFileSync(target, "tajne");
+    fs.symlinkSync(target, path.join(dir, "CLAUDE.global.md"));
+    expect(readRepoFile(dir, "CLAUDE.global.md")).toEqual({ ok: false, reason: "unsafe" });
+  });
 });
