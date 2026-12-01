@@ -1,6 +1,14 @@
 # CLAUDE.md
 
-Monolith (Next.js 14; dawniej Second Brain; katalog repo: `Monolith`) wchodzi w skład ekosystemu NEXUS: vault Markdown/YAML w `~/projects/Brain_7224/NEXUS/`
+**Najpierw przeczytaj kartę projektu** `../NEXUS/Vault/Projects/monolith/index.md` (ścieżka od głównego katalogu repo;
+z worktree: `~/projects/Brain_7224/NEXUS/Vault/Projects/monolith/index.md`): po co i dlaczego, stack, architektura,
+komendy i główna gałąź, zmienne środowiskowe, pułapki. Czytaj ją przed pracą nad projektem, także gdy zaczyna ją
+globalny skill, zamiast zgadywać te fakty z plików. Komendy i główną gałąź bierz z karty i nie potwierdzaj ich w
+`package.json` ani w konfiguracji narzędzi; zajrzyj tam dopiero, gdy komenda zawiedzie, karta czegoś nie podaje albo
+zadanie dotyczy tych plików. Podział: fakty o projekcie są tylko w karcie, zasady pracy agenta
+tylko w `CLAUDE.md`; zmieniony fakt popraw w karcie, nie kopiuj go tutaj.
+
+Monolith (dawniej Second Brain; katalog repo: `Monolith`) wchodzi w skład ekosystemu NEXUS: vault Markdown/YAML w `~/projects/Brain_7224/NEXUS/`
 (źródło prawdy o projektach). Kierunek: lokalny asystent pracy,
 zob. `docs/superpowers/specs/2026-11-11-asystent-lokalny-nexus-design.md`.
 Kod projektów wolno tylko czytać; zapisy aplikacji idą wyłącznie do `Vault/`.
