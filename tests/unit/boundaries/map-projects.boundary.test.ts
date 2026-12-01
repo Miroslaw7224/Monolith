@@ -78,6 +78,8 @@ describe("granica map ↔ projects", () => {
       { id: "beta", label: "Beta", group: "projects", size: 0, projectId: "beta", owner: "work" },
     ]);
     expect(graph.clusterEdges).toEqual([{ from: "alfa", to: "beta", weight: 1 }]);
-    expect(graph.warnings).toEqual([]);
+    // Rejestr bez projektu `nexus`: mózg ukryty (B9), to jedyne ostrzeżenie.
+    expect(graph.brain).toBeNull();
+    expect(graph.warnings).toEqual(["Mapa: brak NEXUS/CLAUDE.global.md (węzeł mózgu ukryty)"]);
   });
 });

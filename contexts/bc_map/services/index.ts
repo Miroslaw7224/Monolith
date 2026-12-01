@@ -1,12 +1,13 @@
 import os from "node:os";
 import path from "node:path";
 import { listArsenal } from "@/contexts/bc_arsenal/services";
-import { isWorkProject, listProjects } from "@/contexts/bc_projects/services";
+import { isWorkProject, listProjects, readBrainFile } from "@/contexts/bc_projects/services";
 import { decodeHtmlEntities, getResources, hostTitle } from "@/contexts/bc_resources/services";
 import { NotFoundError } from "@/lib/errors";
 import type { HerdrTerminal } from "@/lib/herdr/hc-ls";
 import {
   AI2030_CLUSTER_ID,
+  BRAIN_PATH_LABEL,
   MAX_CLUSTER_EDGES,
   MIN_CATEGORY_NOTES,
   OTHER_CATEGORY,
@@ -15,6 +16,7 @@ import {
   knowledgeClusterId,
   skillGroupId,
   type Agent,
+  type MapBrain,
   type ClusterGroup,
   type MapCluster,
   type MapClusterEdge,
@@ -31,7 +33,7 @@ import {
   type SkillSource,
 } from "../models";
 import { listMapNotePaths, readMapSources, readNoteBody, readTerminals } from "../repositories";
-import { expandHome } from "./brain";
+import { expandHome, extractBrainLinks } from "./brain";
 
 export { extractBrainLinks, type BrainContext } from "./brain";
 
@@ -413,15 +415,59 @@ function skillSources(): { skills: SkillSource[]; warnings: string[] } {
   }
 }
 
+const BRAIN_MISSING = "Mapa: brak NEXUS/CLAUDE.global.md (węzeł mózgu ukryty)";
+const BRAIN_UNSAFE = "Mapa: NEXUS/CLAUDE.global.md pominięty (niebezpieczny plik)";
+
+/** B9: mózg grafu z `NEXUS/CLAUDE.global.md`; błąd odczytu albo parsowania → `null` z ostrzeżeniem. */
+function brainOf(
+  refs: ProjectRef[],
+  graph: MapGraph
+): { brain: MapBrain | null; warnings: string[] } {
+  try {
+    const file = readBrainFile();
+    if (file.ok === false) {
+      return { brain: null, warnings: [file.reason === "missing" ? BRAIN_MISSING : BRAIN_UNSAFE] };
+    }
+    const skillGroups = new Map<string, string>();
+    for (const group of graph.skills) {
+      for (const skill of group.skills) skillGroups.set(skill.slug, group.id);
+    }
+    const links = extractBrainLinks(file.text, {
+      home: os.homedir(),
+      projects: refs,
+      noteIds: new Set(graph.nodes.map((n) => n.id)),
+      skillGroups,
+    });
+    return { brain: { path: BRAIN_PATH_LABEL, links }, warnings: [] };
+  } catch {
+    return { brain: null, warnings: [BRAIN_UNSAFE] };
+  }
+}
+
 export async function getGraph(): Promise<MapGraph> {
   const { refs, warnings } = projectRefs();
   const tools = await favoriteTools();
   const skills = skillSources();
   const graph = composeGraph(refs, readMapSources(), tools.tools, skills.skills);
+  const brain = brainOf(refs, graph);
   return {
     ...graph,
-    warnings: [...warnings, ...tools.warnings, ...skills.warnings, ...graph.warnings],
+    brain: brain.brain,
+    warnings: [
+      ...warnings,
+      ...tools.warnings,
+      ...skills.warnings,
+      ...graph.warnings,
+      ...brain.warnings,
+    ],
   };
+}
+
+/** B8: treść mózgu do podglądu; brak albo niebezpieczny plik → 404 bez ścieżki dyskowej. */
+export function getBrainBody(): { body: string } {
+  const file = readBrainFile();
+  if (file.ok === false) throw new NotFoundError("Mapa: brak pliku mózgu");
+  return { body: file.text };
 }
 
 /** Adres narzędzia tylko `http:` / `https:` (O7); inne protokoły (np. `javascript:`) → `null`. */
