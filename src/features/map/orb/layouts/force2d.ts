@@ -8,7 +8,7 @@ import {
 } from "d3-force";
 import type { OrbGraph } from "../model";
 import { rng } from "../random";
-import { coreShift } from "./core";
+import { coreShift, hasCore } from "./core";
 import { pack2dLayout } from "./pack2d";
 import type { LayoutResult } from "./types";
 
@@ -68,7 +68,7 @@ export function force2dLayout(g: OrbGraph): LayoutResult {
   const positions = new Float32Array(n * 3);
   const scaledRadii = nodeRadii.map((r) => r * scale);
   for (const d of nodes) positions.set([(d.x ?? 0) * scale, (d.y ?? 0) * scale, 0], d.i * 3);
-  if (g.brain) withCore(positions, scaledRadii);
+  if (hasCore(g)) withCore(positions, scaledRadii);
 
   const centers = new Float32Array(g.clusters.length * 3);
   const radii = new Float32Array(g.clusters.length);

@@ -1,5 +1,15 @@
-/** B12: promień pustego rdzenia wokół ikony mózgu, jako ułamek promienia układu 2D (1); mieści ikonę i liście. */
-export const BRAIN_CORE = 0.28;
+import type { OrbGraph } from "../model";
+
+/**
+ * B12/P3: promień pustego rdzenia wokół ikony mózgu, jako ułamek promienia układu 2D (1); mieści ikonę, liście
+ * i pierścień skilli (0,33, spec `2026-12-01-mapa-pierscien-skilli-2d-design.md`).
+ */
+export const BRAIN_CORE = 0.4;
+
+/** P3: pusty rdzeń, gdy jest mózg albo choć jeden skill (pierścień skilli). */
+export function hasCore(g: Pick<OrbGraph, "brain" | "skills">): boolean {
+  return g.brain !== null || g.skills.some((s) => s.skills.length > 0);
+}
 
 /**
  * Rozsuwa okręgi (środek `cx`,`cy`, promień `r`; całość w kole o promieniu 1) od (0,0) i podaje skalę, po której

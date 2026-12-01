@@ -1,6 +1,6 @@
 import { hierarchy, pack } from "d3-hierarchy";
 import type { OrbGraph } from "../model";
-import { coreShift } from "./core";
+import { coreShift, hasCore } from "./core";
 import { similarityOrder } from "./order";
 import type { LayoutResult } from "./types";
 
@@ -44,7 +44,7 @@ export function pack2dLayout(g: OrbGraph): LayoutResult {
       radii[node.data.c] = node.r;
     }
   }
-  if (g.brain) withCore(g, positions, centers, radii, nodeRadii);
+  if (hasCore(g)) withCore(g, positions, centers, radii, nodeRadii);
   return { positions, centers, radii, nodeRadii };
 }
 

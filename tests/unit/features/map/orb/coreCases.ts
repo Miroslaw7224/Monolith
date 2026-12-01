@@ -35,9 +35,19 @@ export function describeCore(name: string, layout: Layout): void {
       expectCore(layout(toOrbGraph(empty)));
     });
 
-    it("bez mózgu: wynik jak bez pola brain", () => {
-      const dto = makeMockGraph(300, 7);
-      expect(layout(toOrbGraph({ ...dto, brain: null }))).toEqual(layout(toOrbGraph(dto)));
+    it("bez mózgu, ze skillami: rdzeń jest", () => {
+      expectCore(layout(toOrbGraph({ ...makeMockGraph(300, 7), brain: null })));
+    });
+
+    it("bez mózgu i bez skilli: wynik jak bez pól brain i skills", () => {
+      const dto = { ...makeMockGraph(300, 7), skills: [] };
+      expect(layout(toOrbGraph({ ...dto, brain: null }))).toEqual(
+        layout(toOrbGraph({ ...dto, skills: undefined }))
+      );
+    });
+
+    it("BRAIN_CORE = 0,40", () => {
+      expect(BRAIN_CORE).toBe(0.4);
     });
   });
 }
