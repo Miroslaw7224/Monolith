@@ -81,7 +81,7 @@ Deleguj to, co zalałoby mój kontekst dużą ilością tekstu, a wraca jako kr�
 - **Wyszukiwanie i czytanie wielu plików** tylko po to, by coś znaleźć („gdzie jest X", „co używa Y",
   „jak działa moduł Z w skrócie") → `agy`. Sam czytam tylko pliki, które zaraz zmieniam.
 - **Testy, lint, typecheck, build** (`npx vitest`, `npx tsc`, `npm run lint`, `npm run build`) → `cursor`
-  z prośbą: „przeszło" albo lista `plik:linia + przyczyna`. Pełny output czytam tylko, gdy podsumowanie nie wystarcza.
+  z prośbą: „przeszło" z kodem wyjścia każdego polecenia albo kody wyjścia i lista `plik:linia + przyczyna`. Pełny output czytam tylko, gdy podsumowanie nie wystarcza.
 - **Długie logi i stack trace'y** → pomocnik streszcza przyczynę.
 - **Review diffa** → pomocnik zamiast moich podagentów (podagenci zużywają tokeny Claude).
 - **Mechaniczne edycje w wielu plikach** → `cursor --role task`; potem sprawdzam `git diff --stat` i testy.
