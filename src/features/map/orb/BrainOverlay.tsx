@@ -31,8 +31,14 @@ const MORPH_DONE = 0.99;
 const BRAIN_GLYPH =
   "M525 273.7h75v77.6h-75V427h-37.2v73H450v-73h-37.2v73H375v-73H225v73h-37.8v-73H150v73h-37.8v-73H75v-75.7H0v-77.6h75V125h450zm-375 0h37.2v-71.1H150zm262.8 0H450v-71.1h-37.2z";
 
-/** Kąt liścia `k` z `n` na okręgu wokół ikony; pierwszy u góry. */
-const leafAngle = (k: number, n: number): number => (2 * Math.PI * k) / n - Math.PI / 2;
+/** Wolny klin na dole okręgu liści (pod ikoną stoi podpis „CLAUDE.MD”), w radianach. */
+const LABEL_GAP = (80 * Math.PI) / 180;
+/** Kąt liścia `k` z `n` (0 = w prawo, +π/2 = w dół ekranu): równo po łuku poza dolnym klinem. */
+const leafAngle = (k: number, n: number): number =>
+  Math.PI / 2 + LABEL_GAP / 2 + ((2 * Math.PI - LABEL_GAP) * (k + 0.5)) / n;
+/** Kreski na zewnętrznym okręgu ikony (stopnie). */
+const HALO_TICKS = [-150, -30, 30, 150];
+const HALO_R = 46;
 /** Liść po lewej stronie ikony: podpis na zewnątrz okręgu, czyli w lewo od kropki. */
 const leafOnLeft = (k: number, n: number): boolean => Math.cos(leafAngle(k, n)) < -1e-6;
 
@@ -118,10 +124,27 @@ export function BrainOverlay({ scene, brain, selected, onToggle, onHover }: Prop
           onMouseEnter={() => onHover(true)}
           onMouseLeave={() => onHover(false)}
         >
-          <svg className="orb-brain__glyph" viewBox="0 0 600 600" aria-hidden="true">
-            <path fill="#D97757" fillRule="evenodd" clipRule="evenodd" d={BRAIN_GLYPH} />
+          <svg className="orb-brain__halo" viewBox="-60 -60 120 120" aria-hidden="true">
+            <circle r={HALO_R} />
+            {HALO_TICKS.map((deg) => {
+              const a = (deg * Math.PI) / 180;
+              return (
+                <line
+                  key={deg}
+                  x1={Math.cos(a) * HALO_R}
+                  y1={Math.sin(a) * HALO_R}
+                  x2={Math.cos(a) * (HALO_R + 9)}
+                  y2={Math.sin(a) * (HALO_R + 9)}
+                />
+              );
+            })}
           </svg>
-          CLAUDE.md
+          <span className="orb-brain__disc">
+            <svg className="orb-brain__glyph" viewBox="0 0 600 600" aria-hidden="true">
+              <path fill="#D97757" fillRule="evenodd" clipRule="evenodd" d={BRAIN_GLYPH} />
+            </svg>
+          </span>
+          <span className="orb-brain__name">CLAUDE.md</span>
         </button>
       </div>
     </div>

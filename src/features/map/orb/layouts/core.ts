@@ -1,5 +1,5 @@
-/** B12: promień pustego rdzenia wokół ikony mózgu, jako ułamek promienia układu 2D (1). */
-export const BRAIN_CORE = 0.15;
+/** B12: promień pustego rdzenia wokół ikony mózgu, jako ułamek promienia układu 2D (1); mieści ikonę i liście. */
+export const BRAIN_CORE = 0.28;
 
 /**
  * Rozsuwa okręgi (środek `cx`,`cy`, promień `r`; całość w kole o promieniu 1) od (0,0) i podaje skalę, po której

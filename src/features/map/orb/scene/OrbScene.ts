@@ -384,9 +384,9 @@ export class OrbScene {
     });
   }
 
-  /** B13: promień okręgu liści mózgu w pikselach: 0,12 promienia układu 2D, co najmniej 36 px. */
+  /** B13: promień okręgu liści mózgu w pikselach: 0,22 promienia układu 2D, co najmniej poza ikoną (72 px). */
   brainLeafRadiusPx(): number {
-    return Math.max(0.12 * this.radius2d * this.pxPerUnitAt(new THREE.Vector3()), 36);
+    return Math.max(0.22 * this.radius2d * this.pxPerUnitAt(new THREE.Vector3()), 72);
   }
 
   /** Projekcja punktu świata na piksele płótna (CSS); `z > 1` = za kamerą. */
