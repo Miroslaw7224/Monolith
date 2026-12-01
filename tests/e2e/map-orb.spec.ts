@@ -126,6 +126,18 @@ test.describe("Mapa: nowy widok (Orb)", () => {
     await expect(icon).toHaveAttribute("aria-pressed", "false");
   });
 
+  test("pierścień skilli wokół mózgu w 2D", async ({ page }) => {
+    await openOrb(page, 1000, "&mapBrain=1");
+    const dots = page.locator(".orb-skills__dot");
+    await expect(dots.first()).toBeHidden();
+    await page.getByRole("button", { name: "2D Map" }).click();
+    await expect(dots.first()).toBeVisible({ timeout: 5000 });
+    await dots.first().hover();
+    await expect(page.locator(".orb-skills__tip")).toBeVisible();
+    await page.waitForTimeout(600);
+    await page.locator(".orb").screenshot({ path: `${SHOTS}/08b-skills-ring.png` });
+  });
+
   test("legenda izoluje kategorię", async ({ page }) => {
     await openOrb(page);
     const item = page
