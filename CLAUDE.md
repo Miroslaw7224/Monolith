@@ -37,6 +37,21 @@ Test `tests/unit/architecture.static.test.ts` pilnuje reguł 1–7 oraz warstwy 
 nigdy razem z kodem**, a pękający test naprawia się kodem, nie testem. Starej warstwy (`services/`, `types/`, `lib/validation/`,
 `lib/nexus/repos/`, `lib/firestore-db.ts`) już nie ma; test pilnuje, żeby nie wróciła.
 
+## Projektowanie nowej funkcji (spec przed kodem)
+
+Dotyczy skilli `brainstorming` i `writing-plans`; te reguły mają pierwszeństwo nad ich domyślnym przebiegiem.
+
+- Z użytkownikiem rozmawiam i specy piszę po polsku (nazwy plików też): `docs/superpowers/specs/RRRR-MM-DD-<temat>-design.md`;
+  plany w `docs/superpowers/plans/`. Makiety kart UI: `docs/mockups/karty/cards/` (zaglądam tam najpierw).
+- Projekt, który coś zapisuje, mówi, co i gdzie trafia do vaulta; przy `Work/` lub `owner: work` potrzebna jest
+  jawna decyzja o prywatności.
+- Projekt wskazuje kontekst `bc_*`, pięć plików, których dotyka, oraz nowe DTO i trasy. Zmiany w teście architektury
+  to osobny commit (zob. „Struktura kodu”).
+- Zbyt duża zmiana na jeden spec: dzielę na etapy („etap 1-1”, „etap 1-2”, po jednym kontekście lub karcie),
+  każdy etap ma własny spec → plan → wdrożenie.
+- Przy wyborze podejścia, gdy dwa są równie dobre lub biblioteka jest niepewna, wolno poprosić pomocnika o drugą
+  opinię (`--role advice`); większy spec recenzuje pomocnik, nie podagent Claude.
+
 ## Współpraca wielu agentów (herdr-core / `hc`)
 
 Trzy agenty działają w terminalach tego samego workspace `hc` („Brain_7224"):
