@@ -1,8 +1,10 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { CatalogDtoSchema } from "@/contexts/bc_arsenal/schemas";
 import { MapNoteDtoSchema, type MapGraphDto } from "@/contexts/bc_map/schemas";
 import { useT } from "@/src/i18n/useT";
+import { openExternal } from "@/src/lib/openExternal";
 import { CategoryLegend } from "./CategoryLegend";
 import { computeDim } from "./dim";
 import { computeForce, type ForceJob } from "./forceAsync";
@@ -11,6 +13,7 @@ import { makeMockGraph, mockExcerpt } from "./mockGraph";
 import { toOrbGraph } from "./model";
 import { NotePanel, type Excerpt, type PanelTarget } from "./NotePanel";
 import { OrbToolbar, type Layout2d } from "./OrbToolbar";
+import { PreviewModal, type PreviewTarget } from "./PreviewModal";
 import type { PickResult } from "./picking";
 import { OrbScene, type SceneMode } from "./scene/OrbScene";
 import { SearchBox } from "./SearchBox";
@@ -61,10 +64,13 @@ export function KnowledgeMap({ graph, apiFetch, onOpenProject }: KnowledgeMapPro
   const [isolated, setIsolated] = useState<number | null>(null);
   const [hits, setHits] = useState<SearchHit[] | null>(null);
   const [panel, setPanel] = useState<PanelTarget | null>(null);
+  const [preview, setPreview] = useState<PreviewTarget | null>(null);
   const forceRef = useRef<(ForceJob & { orb: unknown }) | null>(null);
   /** Bieżący wybór układu 2D: spóźniony wynik workera nie nadpisze powrotu do Circle. */
   const layout2dRef = useRef<Layout2d>("circle");
   const excerptCache = useRef(new Map<string, Promise<Excerpt>>());
+  /** Treści skilli z katalogu Arsenału: jedno zapytanie na sesję mapy (slug → body). */
+  const skillBodies = useRef<Promise<Map<string, string>> | null>(null);
 
   const mock = useMemo(() => mockSize(), []);
   const dto = useMemo(() => (mock === null ? graph : makeMockGraph(mock, 1)), [graph, mock]);
@@ -108,10 +114,13 @@ export function KnowledgeMap({ graph, apiFetch, onOpenProject }: KnowledgeMapPro
       } else if (hit.kind === "hex" && hit.ring === "skills") {
         setPanel({ kind: "skillGroup", id: hit.id });
         sceneRef.current?.setFocusHex(hit.id, "skills");
-      } else if (hit.kind === "hex" && hit.ring === "tools") setPanel({ kind: "tool", id: hit.id });
-      else if (hit.kind === "cluster") isolate(isolated === hit.index ? null : hit.index);
+      } else if (hit.kind === "hex" && hit.ring === "tools") {
+        /** Zasób na mapie działa jak w karcie Zasoby: klik od razu otwiera stronę. */
+        const tool = orb.tools.find((x) => x.id === hit.id);
+        if (tool) void openExternal(tool.url);
+      } else if (hit.kind === "cluster") isolate(isolated === hit.index ? null : hit.index);
     },
-    [isolate, isolated, selectNote]
+    [isolate, isolated, orb, selectNote]
   );
   const pickRef = useRef(handlePick);
   pickRef.current = handlePick;
@@ -205,14 +214,21 @@ export function KnowledgeMap({ graph, apiFetch, onOpenProject }: KnowledgeMapPro
 
   const loadExcerpt = useCallback(
     (id: string): Promise<Excerpt> => {
-      if (mock !== null) return Promise.resolve({ excerpt: mockExcerpt(id) });
+      if (mock !== null) {
+        const text = mockExcerpt(id);
+        return Promise.resolve({ excerpt: text, body: text });
+      }
       const cached = excerptCache.current.get(id);
       if (cached) return cached;
       const p = apiFetch(`/api/map/note?id=${encodeURIComponent(id)}`)
         .then(async (res) => {
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
           const dto = MapNoteDtoSchema.parse(await res.json());
-          return { excerpt: dto.excerpt ?? null, ...(dto.hidden ? { hidden: dto.hidden } : {}) };
+          return {
+            excerpt: dto.excerpt ?? null,
+            body: dto.body,
+            ...(dto.hidden ? { hidden: dto.hidden } : {}),
+          };
         })
         .catch((err) => {
           excerptCache.current.delete(id);
@@ -222,6 +238,42 @@ export function KnowledgeMap({ graph, apiFetch, onOpenProject }: KnowledgeMapPro
       return p;
     },
     [apiFetch, mock]
+  );
+
+  const loadSkillBody = useCallback(
+    (slug: string): Promise<string | null> => {
+      if (skillBodies.current === null) {
+        skillBodies.current = apiFetch("/api/arsenal")
+          .then(async (res) => {
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const catalog = CatalogDtoSchema.parse(await res.json());
+            return new Map(
+              catalog.entries.flatMap((e) =>
+                e.kind === "skill" ? [[e.slug, e.body] as const] : []
+              )
+            );
+          })
+          .catch((err) => {
+            skillBodies.current = null;
+            throw err;
+          });
+      }
+      return skillBodies.current.then((m) => m.get(slug) ?? "");
+    },
+    [apiFetch]
+  );
+
+  const previewNote = useCallback(
+    (id: string, title: string) =>
+      setPreview({
+        title,
+        load: () => loadExcerpt(id).then((x) => (x.hidden ? null : (x.body ?? ""))),
+      }),
+    [loadExcerpt]
+  );
+  const previewSkill = useCallback(
+    (slug: string, name: string) => setPreview({ title: name, load: () => loadSkillBody(slug) }),
+    [loadSkillBody]
   );
 
   const onHits = useCallback((h: SearchHit[] | null) => setHits(h), []);
@@ -329,6 +381,8 @@ export function KnowledgeMap({ graph, apiFetch, onOpenProject }: KnowledgeMapPro
             setPanel({ kind: "skillGroup", id });
             sceneRef.current?.setFocusHex(id, "skills");
           }}
+          onPreviewNote={previewNote}
+          onPreviewSkill={previewSkill}
           onOpenProject={onOpenProject}
           onClose={() => {
             setPanel(null);
@@ -337,6 +391,7 @@ export function KnowledgeMap({ graph, apiFetch, onOpenProject }: KnowledgeMapPro
           }}
         />
       ) : null}
+      {preview ? <PreviewModal target={preview} onClose={() => setPreview(null)} /> : null}
     </div>
   );
 }

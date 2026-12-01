@@ -7,12 +7,12 @@ import type { OrbGraph } from "./model";
 export type PanelTarget =
   | { kind: "note"; index: number }
   | { kind: "project"; id: string }
-  | { kind: "tool"; id: string }
   | { kind: "skillGroup"; id: string }
   | { kind: "projects" }
   | { kind: "skills" };
 
-export type Excerpt = { excerpt: string | null; hidden?: "work" };
+/** `body`: pełna treść markdown do podglądu w modalu (brak = tylko fragment). */
+export type Excerpt = { excerpt: string | null; body?: string | null; hidden?: "work" };
 
 export type NotePanelProps = {
   target: PanelTarget;
@@ -21,6 +21,10 @@ export type NotePanelProps = {
   onJump: (index: number) => void;
   onSelectProject: (id: string) => void;
   onSelectSkillGroup: (id: string) => void;
+  /** Podgląd pełnej treści notatki albo pliku projektu (`id` z mapy) w modalu. */
+  onPreviewNote: (id: string, title: string) => void;
+  /** Podgląd treści skilla w modalu. */
+  onPreviewSkill: (slug: string, name: string) => void;
   onOpenProject: (id: string) => void;
   onClose: () => void;
 };
@@ -33,9 +37,10 @@ function NoteBody({
   loadExcerpt,
   onJump,
   onSelectProject,
+  onPreviewNote,
 }: { index: number } & Pick<
   NotePanelProps,
-  "graph" | "loadExcerpt" | "onJump" | "onSelectProject"
+  "graph" | "loadExcerpt" | "onJump" | "onSelectProject" | "onPreviewNote"
 >) {
   const t = useT();
   const [state, setState] = useState<ExcerptState>({ status: "loading" });
@@ -72,6 +77,15 @@ function NoteBody({
               ? t("map:orbNoteHidden")
               : state.data.excerpt}
       </p>
+      {state.status === "ok" && state.data.hidden !== "work" ? (
+        <button
+          type="button"
+          className="orb-panel__primary"
+          onClick={() => onPreviewNote(id, graph.labels[index])}
+        >
+          {t("map:orbPreview")}
+        </button>
+      ) : null}
       {graph.neighbors[index].length > 0 ? (
         <section>
           <h3 className="orb-panel__h">{t("map:orbNoteLinks")}</h3>
@@ -108,15 +122,7 @@ function NoteBody({
   );
 }
 
-function hostOf(url: string): string {
-  try {
-    return new URL(url).hostname;
-  } catch {
-    return url;
-  }
-}
-
-/** Panel boczny: notatka, projekt, narzędzie, kategoria skilli albo lista z zakładek (Projekty, Skille). */
+/** Panel boczny: notatka, projekt, kategoria skilli albo lista z zakładek (Projekty, Skille). */
 export function NotePanel(p: NotePanelProps) {
   const t = useT();
   const { target, graph } = p;
@@ -133,7 +139,19 @@ export function NotePanel(p: NotePanelProps) {
         <ul className="orb-panel__list">
           {project.files.map((f) => (
             <li key={f.id} className="orb-panel__file">
-              {f.label}
+              {/* Pliki projektów etatowych nie oddają treści, więc nie mają podglądu. */}
+              {project.owner === "work" ? (
+                f.label
+              ) : (
+                <button
+                  type="button"
+                  className="orb-panel__link orb-panel__skill"
+                  title={t("map:orbPreview")}
+                  onClick={() => p.onPreviewNote(f.id, f.label)}
+                >
+                  {f.label}
+                </button>
+              )}
             </li>
           ))}
         </ul>
@@ -146,17 +164,6 @@ export function NotePanel(p: NotePanelProps) {
         </button>
       </>
     ) : null;
-  } else if (target.kind === "tool") {
-    const tool = graph.tools.find((x) => x.id === target.id);
-    body = tool ? (
-      <>
-        <h2 className="orb-panel__title">{tool.label}</h2>
-        <p className="orb-panel__meta">{hostOf(tool.url)}</p>
-        <a className="orb-panel__primary" href={tool.url} target="_blank" rel="noopener noreferrer">
-          {t("map:orbOpenTool")}
-        </a>
-      </>
-    ) : null;
   } else if (target.kind === "skillGroup") {
     const group = graph.skills.find((x) => x.id === target.id);
     const projectLabel = (pid: string) => graph.projects.find((x) => x.id === pid)?.label;
@@ -167,7 +174,14 @@ export function NotePanel(p: NotePanelProps) {
         <ul className="orb-panel__list">
           {group.skills.map((s) => (
             <li key={s.slug} className="orb-panel__file">
-              <strong>{s.name}</strong>
+              <button
+                type="button"
+                className="orb-panel__link orb-panel__skill"
+                title={t("map:orbPreview")}
+                onClick={() => p.onPreviewSkill(s.slug, s.name)}
+              >
+                {s.name}
+              </button>
               <p className="orb-panel__excerpt">{s.summary}</p>
               <ul className="orb-panel__list orb-panel__list--hex">
                 {s.projects.flatMap((pid) => {

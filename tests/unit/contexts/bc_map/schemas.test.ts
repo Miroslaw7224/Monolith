@@ -96,9 +96,13 @@ describe("nowa mapa: pola węzła, narzędzia, podgląd notatki", () => {
   });
 
   it("toNoteDto: hidden tylko gdy jest", () => {
-    expect(toNoteDto({ id: "a", excerpt: "t" })).toEqual({ id: "a", excerpt: "t" });
-    const hidden = toNoteDto({ id: "b", excerpt: null, hidden: "work" });
-    expect(hidden).toEqual({ id: "b", excerpt: null, hidden: "work" });
+    expect(toNoteDto({ id: "a", excerpt: "t", body: "t" })).toEqual({
+      id: "a",
+      excerpt: "t",
+      body: "t",
+    });
+    const hidden = toNoteDto({ id: "b", excerpt: null, body: null, hidden: "work" });
+    expect(hidden).toEqual({ id: "b", excerpt: null, body: null, hidden: "work" });
     expect(MapNoteDtoSchema.safeParse(hidden).success).toBe(true);
   });
 });
