@@ -69,6 +69,7 @@ export const map = {
   mapInvalidResponse: "Nieprawidłowa odpowiedź {{path}}",
   orbBrainTitle: "CLAUDE.md · mózg",
   orbBrainOpen: "Mózg: globalny CLAUDE.md",
+  orbSkillDot: "Skill: {{name}} ({{group}})",
   orbBrainNotes: "Notatki",
   orbBrainFiles: "Pliki",
   orbBrainEmpty: "Mózg nie wskazuje jeszcze projektów, skilli ani notatek.",

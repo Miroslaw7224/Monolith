@@ -46,6 +46,101 @@
   text-shadow: 0 0 8px color-mix(in srgb, var(--c) 70%, transparent);
 }
 /* Mózg (B11, B13): warstwa nad etykietami skupisk; klikalna tylko ikona. */
+/* Pierścień skilli wokół mózgu w 2D: kropka = skill (spec 2026-12-01-mapa-pierscien-skilli-2d). */
+.orb-skills {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  overflow: hidden;
+}
+.orb-skills[hidden] {
+  display: none;
+}
+.orb-skills__center {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+}
+.orb-skills__ring {
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: visible;
+}
+.orb-skills__ring circle {
+  fill: none;
+  stroke: #d97757;
+  stroke-opacity: 0.35;
+  stroke-width: 1;
+}
+.orb-skills__title {
+  position: absolute;
+  left: 0;
+  top: 0;
+  white-space: nowrap;
+  color: #d97757;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  font:
+    700 11px/1 ui-sans-serif,
+    system-ui,
+    sans-serif;
+}
+.orb-skills__dot {
+  position: absolute;
+  left: -3.5px;
+  top: -3.5px;
+  width: 7px;
+  height: 7px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: #d97757;
+  box-shadow: 0 0 6px #d97757;
+  pointer-events: auto;
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+.orb-skills__dot::after {
+  /* Większy cel trafienia niż sama kropka. */
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+}
+.orb-skills.has-active .orb-skills__dot:not(.is-active) {
+  opacity: 0.35;
+}
+.orb-skills__dot.is-active {
+  left: -5px;
+  top: -5px;
+  width: 10px;
+  height: 10px;
+  background: #f0a184;
+  box-shadow: 0 0 10px #d97757;
+}
+.orb-skills__dot:focus-visible {
+  outline: 2px solid #f0a184;
+  outline-offset: 2px;
+}
+.orb-skills__tip {
+  position: absolute;
+  left: 10px;
+  top: -8px;
+  white-space: nowrap;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: rgba(10, 14, 28, 0.85);
+  color: #f2f5ff;
+  font:
+    500 11px/1.4 ui-sans-serif,
+    system-ui,
+    sans-serif;
+  pointer-events: none;
+}
 .orb-brain {
   position: absolute;
   inset: 0;
