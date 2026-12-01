@@ -2,13 +2,18 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CatalogDtoSchema } from "@/contexts/bc_arsenal/schemas";
-import { MapNoteDtoSchema, type MapGraphDto } from "@/contexts/bc_map/schemas";
+import {
+  MapBrainBodyDtoSchema,
+  MapNoteDtoSchema,
+  type MapGraphDto,
+} from "@/contexts/bc_map/schemas";
 import { useT } from "@/src/i18n/useT";
 import { openExternal } from "@/src/lib/openExternal";
 import { CategoryLegend } from "./CategoryLegend";
 import { computeDim } from "./dim";
 import { NO_FOCUS, effectiveFocus, reduceFocus, type FocusEvent, type FocusState } from "./focus";
 import { computeForce, type ForceJob } from "./forceAsync";
+import { BrainOverlay } from "./BrainOverlay";
 import { brainNoteIndices } from "./brainLinks";
 import { LAYOUTS } from "./layouts";
 import { makeMockGraph, mockExcerpt } from "./mockGraph";
@@ -59,6 +64,8 @@ export function KnowledgeMap({ graph, apiFetch, onOpenProject }: KnowledgeMapPro
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const labelsRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<OrbScene | null>(null);
+  /** Ta sama scena jako stan: nakładka mózgu podpina się pod nią po utworzeniu. */
+  const [liveScene, setLiveScene] = useState<OrbScene | null>(null);
   const [failed, setFailed] = useState(false);
   const [mode, setMode] = useState<SceneMode>("3d");
   const [layout2d, setLayout2d] = useState<Layout2d>("circle");
@@ -127,6 +134,22 @@ export function KnowledgeMap({ graph, apiFetch, onOpenProject }: KnowledgeMapPro
       setPanel(ring === "projects" ? { kind: "project", id } : { kind: "skillGroup", id });
       dispatchFocus({ type: "select", target: { kind: "hex", id, ring } });
     },
+    [dispatchFocus]
+  );
+
+  const [searchReset, setSearchReset] = useState(0);
+  /** B16: klik ikony przypina mózg (panel, czysta izolacja i wyszukiwanie, kadr całej mapy) albo go zamyka. */
+  const toggleBrain = useCallback(() => {
+    dispatchFocus({ type: "toggleBrain" });
+    if (focusRef.current.pinned.kind === "brain") {
+      setPanel({ kind: "brain" });
+      setIsolated(null);
+      setSearchReset((k) => k + 1);
+      sceneRef.current?.fit();
+    } else setPanel(null);
+  }, [dispatchFocus]);
+  const hoverBrain = useCallback(
+    (on: boolean) => dispatchFocus({ type: "hover", target: on ? { kind: "brain" } : null }),
     [dispatchFocus]
   );
 
@@ -199,6 +222,7 @@ export function KnowledgeMap({ graph, apiFetch, onOpenProject }: KnowledgeMapPro
       return;
     }
     sceneRef.current = scene;
+    setLiveScene(scene);
     // Nowa scena startuje w 3D z Circle: stan UI wraca do tego samego punktu.
     setMode("3d");
     setLayout2d("circle");
@@ -220,6 +244,7 @@ export function KnowledgeMap({ graph, apiFetch, onOpenProject }: KnowledgeMapPro
     scene.onClick = (x, y) => pickRef.current(scene.pickAt(x, y));
     return () => {
       sceneRef.current = null;
+      setLiveScene(null);
       forceRef.current?.cancel();
       forceRef.current = null;
       scene.dispose();
@@ -316,6 +341,21 @@ export function KnowledgeMap({ graph, apiFetch, onOpenProject }: KnowledgeMapPro
     [loadSkillBody]
   );
 
+  const previewBrain = useCallback(
+    () =>
+      setPreview({
+        title: "CLAUDE.md",
+        load: () => {
+          if (mock !== null) return Promise.resolve(mockExcerpt("brain"));
+          return apiFetch("/api/map/brain").then(async (res) => {
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            return MapBrainBodyDtoSchema.parse(await res.json()).body;
+          });
+        },
+      }),
+    [apiFetch, mock]
+  );
+
   const onHits = useCallback((h: SearchHit[] | null) => setHits(h), []);
   const onFly = useCallback((i: number) => sceneRef.current?.flyTo(i), []);
 
@@ -338,6 +378,13 @@ export function KnowledgeMap({ graph, apiFetch, onOpenProject }: KnowledgeMapPro
         role="img"
       />
       <div ref={labelsRef} className="orb__labels" />
+      <BrainOverlay
+        scene={liveScene}
+        brain={orb.brain}
+        selected={brainPinned}
+        onToggle={toggleBrain}
+        onHover={hoverBrain}
+      />
       <OrbToolbar
         mode={mode}
         layout2d={layout2d}
@@ -410,7 +457,13 @@ export function KnowledgeMap({ graph, apiFetch, onOpenProject }: KnowledgeMapPro
             {t("map:orbTimeline")} · {t("map:orbSoon")}
           </button>
         </div>
-        <SearchBox items={searchItems} onHits={onHits} onFly={onFly} onPick={selectNote} />
+        <SearchBox
+          items={searchItems}
+          onHits={onHits}
+          onFly={onFly}
+          onPick={selectNote}
+          resetKey={searchReset}
+        />
       </OrbToolbar>
       <CategoryLegend clusters={orb.clusters} isolated={isolated} onIsolate={isolate} />
       {panel ? (
@@ -423,6 +476,7 @@ export function KnowledgeMap({ graph, apiFetch, onOpenProject }: KnowledgeMapPro
           onSelectSkillGroup={(id) => selectHex(id, "skills")}
           onPreviewNote={previewNote}
           onPreviewSkill={previewSkill}
+          onPreviewBrain={previewBrain}
           onOpenProject={onOpenProject}
           onClose={() => {
             setPanel(null);

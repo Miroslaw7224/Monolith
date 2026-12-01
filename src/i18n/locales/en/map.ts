@@ -67,4 +67,9 @@ export const map = {
   mapBlockersEmpty:
     "Blockers will appear when bugs.md files get a blocker field. Until then the radar stays empty.",
   mapInvalidResponse: "Invalid response from {{path}}",
+  orbBrainTitle: "CLAUDE.md · brain",
+  orbBrainOpen: "Brain: global CLAUDE.md",
+  orbBrainNotes: "Notes",
+  orbBrainFiles: "Files",
+  orbBrainEmpty: "The brain does not point to any projects, skills or notes yet.",
 };

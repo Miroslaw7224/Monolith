@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { MapGraphDto } from "@/contexts/bc_map/schemas";
 import { toOrbGraph } from "@/src/features/map/orb/model";
 import { NotePanel } from "@/src/features/map/orb/NotePanel";
+import i18n from "@/src/i18n";
 
 afterEach(() => cleanup());
 
@@ -70,6 +71,7 @@ const props = () => ({
   onPreviewNote: vi.fn(),
   onPreviewSkill: vi.fn(),
   onOpenProject: vi.fn(),
+  onPreviewBrain: vi.fn(),
   onClose: vi.fn(),
 });
 
@@ -199,5 +201,77 @@ describe("NotePanel", () => {
     );
     await userEvent.setup().click(screen.getByRole("button", { name: "testy (2)" }));
     expect(p.onSelectSkillGroup).toHaveBeenCalledWith("skill:testy");
+  });
+
+  describe("mózg", () => {
+    const brainGraph = (links: NonNullable<MapGraphDto["brain"]>["links"]) =>
+      toOrbGraph({
+        ...dto,
+        skills: [
+          {
+            id: "skill:testy",
+            label: "testy",
+            skills: [{ slug: "tdd", name: "TDD", summary: "x", projects: [] }],
+            projects: [],
+          },
+        ],
+        brain: { path: "NEXUS/CLAUDE.global.md", links },
+      });
+    const full = brainGraph([
+      { kind: "project", id: "nexus" },
+      { kind: "skill", slug: "tdd", groupId: "skill:testy" },
+      { kind: "note", id: "Knowledge/a" },
+      { kind: "leaf", label: "AGENTS.md" },
+    ]);
+
+    afterEach(async () => {
+      await i18n.changeLanguage("pl");
+    });
+
+    it("sekcje i akcje", async () => {
+      const p = props();
+      const user = userEvent.setup();
+      render(<NotePanel {...p} graph={full} target={{ kind: "brain" }} loadExcerpt={vi.fn()} />);
+      expect(screen.getByRole("heading", { name: "CLAUDE.md · mózg" })).toBeInTheDocument();
+      expect(screen.getByText("NEXUS/CLAUDE.global.md")).toBeInTheDocument();
+      for (const h of ["Projekty", "Skille", "Notatki", "Pliki"]) {
+        expect(screen.getByRole("heading", { name: h })).toBeInTheDocument();
+      }
+      expect(screen.getByText("AGENTS.md")).toBeInTheDocument();
+      await user.click(screen.getByRole("button", { name: "NEXUS" }));
+      expect(p.onSelectProject).toHaveBeenCalledWith("nexus");
+      await user.click(screen.getByRole("button", { name: "testy" }));
+      expect(p.onSelectSkillGroup).toHaveBeenCalledWith("skill:testy");
+      await user.click(screen.getByRole("button", { name: "Alfa" }));
+      expect(p.onJump).toHaveBeenCalledWith(0);
+      await user.click(screen.getByRole("button", { name: "Podgląd" }));
+      expect(p.onPreviewBrain).toHaveBeenCalledTimes(1);
+    });
+
+    it("same liście: puste sekcje ukryte", () => {
+      const g = brainGraph([{ kind: "leaf", label: "AGENTS.md" }]);
+      render(<NotePanel {...props()} graph={g} target={{ kind: "brain" }} loadExcerpt={vi.fn()} />);
+      expect(screen.getByRole("heading", { name: "Pliki" })).toBeInTheDocument();
+      for (const h of ["Projekty", "Skille", "Notatki"]) {
+        expect(screen.queryByRole("heading", { name: h })).toBeNull();
+      }
+    });
+
+    it("bez linków: komunikat", () => {
+      const g = brainGraph([]);
+      render(<NotePanel {...props()} graph={g} target={{ kind: "brain" }} loadExcerpt={vi.fn()} />);
+      expect(
+        screen.getByText("Mózg nie wskazuje jeszcze projektów, skilli ani notatek.")
+      ).toBeInTheDocument();
+    });
+
+    it("wersja EN", async () => {
+      await i18n.changeLanguage("en");
+      render(
+        <NotePanel {...props()} graph={full} target={{ kind: "brain" }} loadExcerpt={vi.fn()} />
+      );
+      expect(screen.getByRole("heading", { name: "CLAUDE.md · brain" })).toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: "Notes" })).toBeInTheDocument();
+    });
   });
 });

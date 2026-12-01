@@ -45,6 +45,85 @@
   transition: opacity 0.2s;
   text-shadow: 0 0 8px color-mix(in srgb, var(--c) 70%, transparent);
 }
+/* Mózg (B11, B13): warstwa nad etykietami skupisk; klikalna tylko ikona. */
+.orb-brain {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  overflow: hidden;
+}
+.orb-brain[hidden] {
+  display: none;
+}
+.orb-brain__center {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+}
+.orb-brain__lines {
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: visible;
+}
+.orb-brain__lines line {
+  stroke: #c9d3ff;
+  stroke-opacity: 0.35;
+  stroke-width: 1;
+}
+.orb-brain__leaf {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+.orb-brain__dot {
+  position: absolute;
+  left: -3px;
+  top: -3px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #c9d3ff;
+  opacity: 0.7;
+}
+.orb-brain__leaf-label {
+  position: absolute;
+  left: 6px;
+  top: -8px;
+  white-space: nowrap;
+  color: #c9d3ff;
+  font:
+    500 10px/1.4 ui-sans-serif,
+    system-ui,
+    sans-serif;
+}
+.orb-brain__icon {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+  padding: 4px 10px;
+  border: 1px solid rgba(201, 211, 255, 0.55);
+  border-radius: 999px;
+  background: rgba(7, 8, 12, 0.75);
+  color: #e8ecff;
+  font:
+    600 12px/1.4 ui-sans-serif,
+    system-ui,
+    sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.orb-brain__icon[aria-pressed="true"] {
+  border-color: #c9d3ff;
+  box-shadow: 0 0 12px rgba(201, 211, 255, 0.45);
+}
+.orb-brain__icon:focus-visible {
+  outline: 2px solid #c9d3ff;
+  outline-offset: 2px;
+}
 .orb-label:focus-visible {
   outline: 2px solid var(--c);
   outline-offset: 2px;

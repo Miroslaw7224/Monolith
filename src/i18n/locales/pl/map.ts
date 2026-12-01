@@ -67,4 +67,9 @@ export const map = {
   mapBlockersEmpty:
     "Blokery pojawią się, gdy pliki bugs.md dostaną pole blokera. Do tego czasu radar jest pusty.",
   mapInvalidResponse: "Nieprawidłowa odpowiedź {{path}}",
+  orbBrainTitle: "CLAUDE.md · mózg",
+  orbBrainOpen: "Mózg: globalny CLAUDE.md",
+  orbBrainNotes: "Notatki",
+  orbBrainFiles: "Pliki",
+  orbBrainEmpty: "Mózg nie wskazuje jeszcze projektów, skilli ani notatek.",
 };
