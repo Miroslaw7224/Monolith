@@ -30,7 +30,7 @@ export type KnowledgeMapProps = {
 
 const MOTION_KEY = "monolith.map.motion";
 
-/** `?mapMock=N` (1–5000): graf z generatora zamiast danych z vaulta (O3). */
+/** `?mapMock=N` (1–5000): graf z generatora zamiast danych z vaulta (O3); `&mapBrain=1` dokłada mózg. */
 function mockSize(): number | null {
   const raw = new URLSearchParams(window.location.search).get("mapMock");
   const n = raw === null ? NaN : Number(raw);
@@ -73,7 +73,15 @@ export function KnowledgeMap({ graph, apiFetch, onOpenProject }: KnowledgeMapPro
   const skillBodies = useRef<Promise<Map<string, string>> | null>(null);
 
   const mock = useMemo(() => mockSize(), []);
-  const dto = useMemo(() => (mock === null ? graph : makeMockGraph(mock, 1)), [graph, mock]);
+  const dto = useMemo(
+    () =>
+      mock === null
+        ? graph
+        : makeMockGraph(mock, 1, {
+            brain: new URLSearchParams(window.location.search).get("mapBrain") === "1",
+          }),
+    [graph, mock]
+  );
   const orb = useMemo(() => toOrbGraph(dto), [dto]);
   const layouts = useMemo(
     () => ({ sphere: LAYOUTS.sphere(orb), circle: LAYOUTS.circle(orb), rings: LAYOUTS.rings(orb) }),

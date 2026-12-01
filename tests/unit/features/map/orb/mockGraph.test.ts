@@ -59,3 +59,26 @@ describe("mockExcerpt", () => {
     expect(mockExcerpt("x")).toBe(mockExcerpt("x"));
   });
 });
+
+describe("makeMockGraph: mózg", () => {
+  it("bez opcji brak klucza brain", () => {
+    expect("brain" in makeMockGraph(50, 1)).toBe(false);
+  });
+
+  it("z brain: przechodzi schemat, linki wskazują istniejące cele", () => {
+    const g = makeMockGraph(1000, 1, { brain: true });
+    expect(() => MapGraphDtoSchema.parse(g)).not.toThrow();
+    const links = g.brain?.links ?? [];
+    const projects = new Set(g.clusters.map((c) => c.projectId).filter(Boolean));
+    const groups = new Set((g.skills ?? []).map((s) => s.id));
+    const nodes = new Set(g.nodes.map((n) => n.id));
+    expect(links.filter((l) => l.kind === "project")).toHaveLength(2);
+    expect(links.filter((l) => l.kind === "note")).toHaveLength(3);
+    expect(links.filter((l) => l.kind === "leaf")).toHaveLength(5);
+    for (const l of links) {
+      if (l.kind === "project") expect(projects.has(l.id)).toBe(true);
+      if (l.kind === "skill") expect(groups.has(l.groupId)).toBe(true);
+      if (l.kind === "note") expect(nodes.has(l.id)).toBe(true);
+    }
+  });
+});
