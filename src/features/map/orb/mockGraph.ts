@@ -111,7 +111,15 @@ function mockSkills(): MapSkillGroupDto[] {
   });
 }
 
-export function makeMockGraph(n: number, seed: number): MapGraphDto {
+/** Liście mózgu w mocku: pliki spoza mapy. */
+const BRAIN_LEAVES = ["AGENTS.md", "hc-gotowe.mdc", "ask-helper.sh", "settings.json", "kodeks.md"];
+
+/** `brain`: mózg z linkami do 2 projektów, 1 kategorii skilli, 3 notatek i 5 liści (`?mapBrain=1`). */
+export function makeMockGraph(
+  n: number,
+  seed: number,
+  opts: { brain?: boolean } = {}
+): MapGraphDto {
   const rand = rng(seed);
   const pick = <T>(xs: T[]): T => xs[Math.floor(rand() * xs.length)];
   const projectFiles = PROJECTS.length * FILES_PER_PROJECT;
@@ -241,6 +249,26 @@ export function makeMockGraph(n: number, seed: number): MapGraphDto {
       url: `https://${label.toLowerCase()}.example.com/`,
     })),
     skills,
+    ...(opts.brain === true
+      ? {
+          brain: {
+            path: "NEXUS/CLAUDE.global.md" as const,
+            links: [
+              ...PROJECTS.slice(0, 2).map((p) => ({ kind: "project" as const, id: p.id })),
+              {
+                kind: "skill" as const,
+                slug: skills[0].skills[0].slug,
+                groupId: skills[0].id,
+              },
+              ...nodes
+                .filter((x) => x.id.startsWith("Knowledge/"))
+                .slice(0, 3)
+                .map((x) => ({ kind: "note" as const, id: x.id })),
+              ...BRAIN_LEAVES.map((label) => ({ kind: "leaf" as const, label })),
+            ],
+          },
+        }
+      : {}),
     warnings: [],
   };
 }

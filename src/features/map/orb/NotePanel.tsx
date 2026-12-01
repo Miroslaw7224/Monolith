@@ -9,7 +9,8 @@ export type PanelTarget =
   | { kind: "project"; id: string }
   | { kind: "skillGroup"; id: string }
   | { kind: "projects" }
-  | { kind: "skills" };
+  | { kind: "skills" }
+  | { kind: "brain" };
 
 /** `body`: pełna treść markdown do podglądu w modalu (brak = tylko fragment). */
 export type Excerpt = { excerpt: string | null; body?: string | null; hidden?: "work" };
@@ -26,8 +27,99 @@ export type NotePanelProps = {
   /** Podgląd treści skilla w modalu. */
   onPreviewSkill: (slug: string, name: string) => void;
   onOpenProject: (id: string) => void;
+  /** Podgląd treści mózgu (`GET /api/map/brain`) w modalu. */
+  onPreviewBrain: () => void;
   onClose: () => void;
 };
+
+/** B18: panel mózgu; sekcje bez wpisów są ukryte. */
+function BrainBody({ graph, p }: { graph: OrbGraph; p: NotePanelProps }) {
+  const t = useT();
+  const links = graph.brain?.links ?? [];
+  const projects = links.flatMap((l) =>
+    l.kind === "project" ? graph.projects.filter((x) => x.id === l.id).slice(0, 1) : []
+  );
+  const groupIds = [...new Set(links.flatMap((l) => (l.kind === "skill" ? [l.groupId] : [])))];
+  const groups = groupIds.flatMap((id) => graph.skills.filter((g) => g.id === id));
+  const notes = links.flatMap((l) => {
+    const index = l.kind === "note" ? graph.index.get(l.id) : undefined;
+    return index === undefined ? [] : [index];
+  });
+  const files = links.flatMap((l) => (l.kind === "leaf" ? [l.label] : []));
+  const empty = projects.length + groups.length + notes.length + files.length === 0;
+  return (
+    <>
+      <h2 className="orb-panel__title">{t("map:orbBrainTitle")}</h2>
+      <p className="orb-panel__meta">NEXUS/CLAUDE.global.md</p>
+      {empty ? <p className="orb-panel__excerpt">{t("map:orbBrainEmpty")}</p> : null}
+      {projects.length > 0 ? (
+        <>
+          <h3 className="orb-panel__h">{t("map:orbProjects")}</h3>
+          <ul className="orb-panel__list orb-panel__list--hex">
+            {projects.map((x) => (
+              <li key={x.id}>
+                <button
+                  type="button"
+                  className="orb-panel__hex"
+                  onClick={() => p.onSelectProject(x.id)}
+                >
+                  {x.label}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
+      {groups.length > 0 ? (
+        <>
+          <h3 className="orb-panel__h">{t("map:orbSkills")}</h3>
+          <ul className="orb-panel__list">
+            {groups.map((g) => (
+              <li key={g.id}>
+                <button
+                  type="button"
+                  className="orb-panel__link"
+                  onClick={() => p.onSelectSkillGroup(g.id)}
+                >
+                  {g.label}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
+      {notes.length > 0 ? (
+        <>
+          <h3 className="orb-panel__h">{t("map:orbBrainNotes")}</h3>
+          <ul className="orb-panel__list">
+            {notes.map((i) => (
+              <li key={graph.ids[i]}>
+                <button type="button" className="orb-panel__link" onClick={() => p.onJump(i)}>
+                  {graph.labels[i]}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
+      {files.length > 0 ? (
+        <>
+          <h3 className="orb-panel__h">{t("map:orbBrainFiles")}</h3>
+          <ul className="orb-panel__list">
+            {files.map((f) => (
+              <li key={f} className="orb-panel__file">
+                {f}
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
+      <button type="button" className="orb-panel__primary" onClick={p.onPreviewBrain}>
+        {t("map:orbPreview")}
+      </button>
+    </>
+  );
+}
 
 type ExcerptState = { status: "loading" } | { status: "ok"; data: Excerpt } | { status: "error" };
 
@@ -206,6 +298,8 @@ export function NotePanel(p: NotePanelProps) {
         </ul>
       </>
     ) : null;
+  } else if (target.kind === "brain") {
+    body = <BrainBody graph={graph} p={p} />;
   } else if (target.kind === "projects") {
     body = (
       <>

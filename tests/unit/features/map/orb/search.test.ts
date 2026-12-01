@@ -54,6 +54,11 @@ describe("computeDim", () => {
   it("bez filtrów wszystko jasne", () => {
     expect(Array.from(computeDim(clusterOf, null, null))).toEqual([1, 1, 1, 1]);
   });
+  it("mózg (keep): jasne tylko wskazane notatki", () => {
+    expect(Array.from(computeDim(clusterOf, null, null, new Set([2])))).toEqual(
+      [DIMMED, DIMMED, 1, DIMMED].map(Math.fround)
+    );
+  });
   it("izolacja kategorii przygasza resztę", () => {
     expect(Array.from(computeDim(clusterOf, 1, null))).toEqual(
       [DIMMED, DIMMED, 1, 1].map(Math.fround)

@@ -6,13 +6,13 @@ import { test, expect, type Page } from "@playwright/test";
  */
 const SHOTS = "test-results/orb";
 
-async function openOrb(page: Page, mock = 1000): Promise<void> {
+async function openOrb(page: Page, mock = 1000, extra = ""): Promise<void> {
   page.on("pageerror", (err) => console.log(`[orb] pageerror: ${err.message}`));
   page.on("console", (msg) => {
     if (msg.type() === "error") console.log(`[orb] console: ${msg.text()}`);
   });
   await page.setViewportSize({ width: 1600, height: 1000 });
-  await page.goto(`/dashboard?mapMock=${mock}`);
+  await page.goto(`/dashboard?mapMock=${mock}${extra}`);
   await expect(page).toHaveURL(/\/dashboard/, { timeout: 20000 });
   // Skróty kart działają dopiero po hydratacji: ponawiamy Alt+8, aż płótno się pojawi.
   await expect(async () => {
@@ -101,6 +101,29 @@ test.describe("Mapa: nowy widok (Orb)", () => {
     await page.waitForTimeout(900);
     await page.locator(".orb").screenshot({ path: `${SHOTS}/07-panel.png` });
     await page.keyboard.press("Escape");
+  });
+
+  test("mózg w środku mapy 2D: ikona, panel, podgląd, Esc", async ({ page }) => {
+    // `mapBrain=1`: mock z mózgiem; podgląd w trybie mocka nie woła API.
+    await openOrb(page, 1000, "&mapBrain=1");
+    const icon = page.getByRole("button", { name: "Mózg: globalny CLAUDE.md" });
+    await expect(icon).toBeHidden();
+    await page.getByRole("button", { name: "2D Map" }).click();
+    await expect(icon).toBeVisible({ timeout: 5000 });
+    await icon.click();
+    await expect(icon).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator(".orb-panel h2")).toHaveText("CLAUDE.md · mózg");
+    await expect(page.locator(".orb-brain__leaf-label").first()).toBeVisible();
+    await page.waitForTimeout(900);
+    await page.locator(".orb").screenshot({ path: `${SHOTS}/08-brain.png` });
+    await page.locator(".orb-panel").getByRole("button", { name: "Podgląd" }).click();
+    const modal = page.getByRole("dialog");
+    await expect(modal).toContainText("CLAUDE.md");
+    await expect(modal).toContainText("Notatka testowa");
+    await modal.getByRole("button", { name: "Zamknij" }).click();
+    await page.keyboard.press("Escape");
+    await expect(page.locator(".orb-panel")).toBeHidden();
+    await expect(icon).toHaveAttribute("aria-pressed", "false");
   });
 
   test("legenda izoluje kategorię", async ({ page }) => {

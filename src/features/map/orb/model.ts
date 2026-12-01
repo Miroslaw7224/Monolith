@@ -1,4 +1,9 @@
-import type { MapGraphDto, MapSkillGroupDto, MapToolDto } from "@/contexts/bc_map/schemas";
+import type {
+  MapBrainDto,
+  MapGraphDto,
+  MapSkillGroupDto,
+  MapToolDto,
+} from "@/contexts/bc_map/schemas";
 import { colorOf, rgb01 } from "./palette";
 
 /** Płat na kuli: kategoria Wiedzy albo AI-2030. */
@@ -42,6 +47,8 @@ export type OrbGraph = {
   tools: MapToolDto[];
   /** Heksy pierścienia Skille: kategorie z wagami projektów. */
   skills: MapSkillGroupDto[];
+  /** Mózg (globalny `CLAUDE.md`) w środku mapy 2D; `null` = brak węzła mózgu. */
+  brain: MapBrainDto | null;
 };
 
 /** O10: rozmiar punktu z liczby linków i długości notatki, w `[1, 4]`. */
@@ -137,5 +144,6 @@ export function toOrbGraph(dto: MapGraphDto): OrbGraph {
     projects,
     tools: dto.tools,
     skills: dto.skills ?? [],
+    brain: dto.brain ?? null,
   };
 }

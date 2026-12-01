@@ -124,3 +124,17 @@ describe("pointSize (O10)", () => {
     expect(pointSize(0, 200)).toBeCloseTo(1.3, 5);
   });
 });
+
+describe("toOrbGraph: mózg", () => {
+  it("bez pola brain → null", () => {
+    expect(toOrbGraph(dto).brain).toBeNull();
+  });
+
+  it("z mózgiem → te same linki", () => {
+    const brain = {
+      path: "NEXUS/CLAUDE.global.md" as const,
+      links: [{ kind: "leaf" as const, label: "AGENTS.md" }],
+    };
+    expect(toOrbGraph({ ...dto, brain }).brain).toEqual(brain);
+  });
+});

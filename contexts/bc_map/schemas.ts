@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { Agent, MapGraph, MapNotePreview } from "./models";
+import type { Agent, BrainLink, MapGraph, MapNotePreview } from "./models";
 
 const count = z.number().int().nonnegative();
 
@@ -57,6 +57,23 @@ export const MapClusterEdgeDtoSchema = z.object({
   weight: z.number().int().positive(),
 });
 
+/** Cel wskazany przez mózg (globalny `CLAUDE.md`). */
+export const BrainLinkDtoSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("project"), id: z.string() }),
+  z.object({ kind: z.literal("skill"), slug: z.string(), groupId: z.string() }),
+  z.object({ kind: z.literal("note"), id: z.string() }),
+  z.object({ kind: z.literal("leaf"), label: z.string() }),
+]);
+
+/** `path` to stała etykieta (jak `BRAIN_PATH_LABEL` w models; schemas importuje stamtąd tylko typy), nigdy ścieżka z `$HOME`. */
+export const MapBrainDtoSchema = z.object({
+  path: z.literal("NEXUS/CLAUDE.global.md"),
+  links: z.array(BrainLinkDtoSchema),
+});
+
+/** `GET /api/map/brain`: treść pliku mózgu dla panelu. */
+export const MapBrainBodyDtoSchema = z.object({ body: z.string() });
+
 export const MapGraphDtoSchema = z.object({
   clusters: z.array(MapClusterDtoSchema),
   nodes: z.array(MapNodeDtoSchema),
@@ -71,6 +88,8 @@ export const MapGraphDtoSchema = z.object({
   tools: z.array(MapToolDtoSchema),
   /** Opcjonalne: starsze fixtury i mock nowej mapy mogą go nie mieć. */
   skills: z.array(MapSkillGroupDtoSchema).optional(),
+  /** Opcjonalne: brak pola = graf sprzed mózgu, `null` = plik mózgu niedostępny. */
+  brain: MapBrainDtoSchema.nullable().optional(),
   warnings: z.array(z.string()),
 });
 
@@ -105,6 +124,9 @@ export type MapClusterEdgeDto = z.infer<typeof MapClusterEdgeDtoSchema>;
 export type MapGraphDto = z.infer<typeof MapGraphDtoSchema>;
 export type MapToolDto = z.infer<typeof MapToolDtoSchema>;
 export type MapSkillGroupDto = z.infer<typeof MapSkillGroupDtoSchema>;
+export type BrainLinkDto = z.infer<typeof BrainLinkDtoSchema>;
+export type MapBrainDto = z.infer<typeof MapBrainDtoSchema>;
+export type MapBrainBodyDto = z.infer<typeof MapBrainBodyDtoSchema>;
 export type MapNoteDto = z.infer<typeof MapNoteDtoSchema>;
 export type AgentDto = z.infer<typeof AgentDtoSchema>;
 export type MapAgentsDto = z.infer<typeof MapAgentsDtoSchema>;
@@ -148,8 +170,34 @@ export function toGraphDto(graph: MapGraph): MapGraphDto {
       })),
       projects: g.projects.map((p) => ({ id: p.id, weight: p.weight })),
     })),
+    ...(graph.brain !== undefined
+      ? {
+          brain:
+            graph.brain === null
+              ? null
+              : { path: graph.brain.path, links: graph.brain.links.map(toBrainLinkDto) },
+        }
+      : {}),
     warnings: [...graph.warnings],
   };
+}
+
+/** Jawne kopiowanie pól wg rodzaju: nic spoza schematu nie przejdzie do odpowiedzi. */
+function toBrainLinkDto(l: BrainLink): BrainLinkDto {
+  switch (l.kind) {
+    case "project":
+      return { kind: "project", id: l.id };
+    case "skill":
+      return { kind: "skill", slug: l.slug, groupId: l.groupId };
+    case "note":
+      return { kind: "note", id: l.id };
+    case "leaf":
+      return { kind: "leaf", label: l.label };
+  }
+}
+
+export function toBrainBodyDto(r: { body: string }): MapBrainBodyDto {
+  return { body: r.body };
 }
 
 export function toNoteDto(p: MapNotePreview): MapNoteDto {

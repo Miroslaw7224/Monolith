@@ -45,6 +45,143 @@
   transition: opacity 0.2s;
   text-shadow: 0 0 8px color-mix(in srgb, var(--c) 70%, transparent);
 }
+/* Mózg (B11, B13): warstwa nad etykietami skupisk; klikalna tylko ikona. */
+.orb-brain {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  overflow: hidden;
+}
+.orb-brain[hidden] {
+  display: none;
+}
+.orb-brain__center {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+}
+.orb-brain__lines {
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: visible;
+}
+.orb-brain__lines line {
+  stroke: #c9d3ff;
+  stroke-opacity: 0.35;
+  stroke-width: 1;
+}
+.orb-brain__leaf {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+.orb-brain__dot {
+  position: absolute;
+  left: -3px;
+  top: -3px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #c9d3ff;
+  opacity: 0.7;
+}
+.orb-brain__leaf-label {
+  position: absolute;
+  left: 6px;
+  top: -8px;
+  white-space: nowrap;
+  color: #c9d3ff;
+  font:
+    500 10px/1.4 ui-sans-serif,
+    system-ui,
+    sans-serif;
+}
+.orb-brain__leaf--left .orb-brain__leaf-label {
+  left: auto;
+  right: 6px;
+}
+.orb-brain__icon {
+  position: absolute;
+  width: 64px;
+  height: 64px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+  cursor: pointer;
+}
+/* Cienki zewnętrzny okrąg z kreskami. */
+.orb-brain__halo {
+  position: absolute;
+  left: -28px;
+  top: -28px;
+  width: 120px;
+  height: 120px;
+  overflow: visible;
+  pointer-events: none;
+}
+.orb-brain__halo circle,
+.orb-brain__halo line {
+  fill: none;
+  stroke: #e8ecff;
+  stroke-opacity: 0.4;
+  stroke-width: 1;
+}
+/* Ciemny krąg z pomarańczowym pierścieniem i glifem. */
+.orb-brain__disc {
+  position: absolute;
+  inset: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 3px solid #d97757;
+  border-radius: 50%;
+  background: radial-gradient(circle, #2a1a14 0%, #0b0b10 75%);
+  box-shadow: 0 0 18px rgba(217, 119, 87, 0.35);
+  transition: box-shadow 0.2s;
+}
+.orb-brain__glyph {
+  width: 26px;
+  height: 26px;
+}
+.orb-brain__name {
+  position: absolute;
+  top: calc(100% + 22px);
+  left: 50%;
+  transform: translateX(-50%);
+  color: #f2f3f8;
+  font:
+    700 12px/1 ui-sans-serif,
+    system-ui,
+    sans-serif;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
+}
+.orb-brain__icon:hover .orb-brain__disc,
+.orb-brain__icon[aria-pressed="true"] .orb-brain__disc {
+  box-shadow: 0 0 26px rgba(217, 119, 87, 0.7);
+}
+.orb-brain__icon[aria-pressed="true"] .orb-brain__halo circle,
+.orb-brain__icon[aria-pressed="true"] .orb-brain__halo line {
+  stroke-opacity: 0.75;
+}
+.orb-brain__icon:focus-visible {
+  outline: 2px solid #d97757;
+  outline-offset: 4px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .orb-brain__disc {
+    transition: none;
+  }
+}
 .orb-label:focus-visible {
   outline: 2px solid var(--c);
   outline-offset: 2px;

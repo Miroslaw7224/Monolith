@@ -28,11 +28,14 @@ export function SearchBox({
   onHits,
   onFly,
   onPick,
+  resetKey = 0,
 }: {
   items: SearchItem[];
   onHits: (hits: SearchHit[] | null) => void;
   onFly: (index: number) => void;
   onPick: (index: number) => void;
+  /** Zmiana wartości czyści zapytanie (zaznaczenie mózgu, B16). */
+  resetKey?: number;
 }) {
   const t = useT();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -44,6 +47,11 @@ export function SearchBox({
     onPick(i);
   };
   const hits = useMemo(() => search(query, items), [query, items]);
+
+  useEffect(() => {
+    setQuery("");
+    setOpen(true);
+  }, [resetKey]);
 
   useEffect(() => {
     onHits(query.trim() === "" ? null : hits);

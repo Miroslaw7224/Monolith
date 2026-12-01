@@ -35,7 +35,7 @@ import {
   relationToHead,
   snapshotRepo,
 } from "@/lib/git/project-git";
-import { readRepoFile } from "@/lib/git/repo-file";
+import { readRepoFile, type RepoFileName } from "@/lib/git/repo-file";
 import { resolveRepoPath } from "@/lib/git/repo-path";
 import { parseFrontmatter } from "@/lib/nexus/frontmatter";
 import { getVaultRoot } from "@/lib/nexus/vault-path";
@@ -535,11 +535,14 @@ export function readGitSubjects(
   return commitSubjects(repo.path, from, to);
 }
 
-/** `CLAUDE.md` z repozytorium projektu (zwykły plik, do 64 KB). */
-export function readRepoRules(entry: RegistryEntry): RepoRulesResult {
+/** Plik `name` z repozytorium projektu, domyślnie `CLAUDE.md` (zwykły plik, do 64 KB). */
+export function readRepoRules(
+  entry: RegistryEntry,
+  name: RepoFileName = "CLAUDE.md"
+): RepoRulesResult {
   const repo = resolveRepoPath(entry.localPath);
   if (repo.ok === false) return { ok: false, reason: repo.reason };
-  const file = readRepoFile(repo.path, "CLAUDE.md");
+  const file = readRepoFile(repo.path, name);
   if (file.ok === false) {
     return { ok: false, reason: file.reason === "missing" ? "no-file" : "unsafe-file" };
   }

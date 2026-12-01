@@ -27,8 +27,13 @@ void main() {
 }
 `;
 
-/** `ring`: łuk heks ↔ heks; biegnie blisko cięciwy, zamiast okrążać kulę. */
-export type ArcTarget = { pos: THREE.Vector3; color: THREE.Color; ring?: boolean };
+/** `ring`: łuk heks ↔ heks; biegnie blisko cięciwy, zamiast okrążać kulę. `center`: łuk z (0,0,0) (mózg, B14). */
+export type ArcTarget = {
+  pos: THREE.Vector3;
+  color: THREE.Color;
+  ring?: boolean;
+  center?: boolean;
+};
 
 /** Wygięcie łuku heks ↔ heks jako ułamek długości cięciwy. */
 export const RING_BEND = 0.2;
@@ -72,6 +77,18 @@ export function arcControlRing(
   }
   if (dir.lengthSq() < 1e-12) return out;
   return out.addScaledVector(dir.normalize(), RING_BEND * len);
+}
+
+/**
+ * Łuk z (0,0,0) (ikona mózgu): połowa odcinka odsunięta w płaszczyźnie ekranu, prostopadle do niego, o
+ * `RING_BEND · |to|`. `arcControlSphere` z (0,0,0) dałby NaN, a dzisiejsze wygięcie 2D zakłada dwa końce poza środkiem.
+ */
+export function arcControlCenter(to: THREE.Vector3, out: THREE.Vector3): THREE.Vector3 {
+  out.copy(to).multiplyScalar(0.5);
+  const dir = new THREE.Vector3().crossVectors(to, SCREEN_Z);
+  if (dir.lengthSq() < 1e-12) dir.crossVectors(to, SCREEN_Y);
+  if (dir.lengthSq() < 1e-12) return out;
+  return out.addScaledVector(dir.normalize(), RING_BEND * to.length());
 }
 
 /**
@@ -119,14 +136,19 @@ export class Arcs {
     let v = 0;
     for (let k = 0; k < n; k += 1) {
       const to = targets[k].pos;
-      // 3D: punkt kontrolny nad środkiem cięciwy, tym wyżej, im dalej końce.
-      if (targets[k].ring) arcControlRing(from, to, ctrl3);
-      else arcControlSphere(from, to, ctrl3);
-      // 2D: łuk w bok od cięciwy.
-      const dx = to.x - from.x;
-      const dy = to.y - from.y;
-      ctrl2.set((from.x + to.x) / 2 - dy * 0.25, (from.y + to.y) / 2 + dx * 0.25, 0.02);
-      ctrl.copy(ctrl3).lerp(ctrl2, mix);
+      if (targets[k].center) {
+        // Łuk ze środka mapy: ten sam punkt kontrolny w 3D i 2D.
+        arcControlCenter(to, ctrl);
+      } else {
+        // 3D: punkt kontrolny nad środkiem cięciwy, tym wyżej, im dalej końce.
+        if (targets[k].ring) arcControlRing(from, to, ctrl3);
+        else arcControlSphere(from, to, ctrl3);
+        // 2D: łuk w bok od cięciwy.
+        const dx = to.x - from.x;
+        const dy = to.y - from.y;
+        ctrl2.set((from.x + to.x) / 2 - dy * 0.25, (from.y + to.y) / 2 + dx * 0.25, 0.02);
+        ctrl.copy(ctrl3).lerp(ctrl2, mix);
+      }
       const c = targets[k].color;
       for (let s = 0; s < SEGMENTS; s += 1) {
         const t0 = s / SEGMENTS;

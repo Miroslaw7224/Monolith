@@ -1,12 +1,14 @@
 import { describe, expect, it } from "vitest";
-import type { Agent, MapGraph } from "@/contexts/bc_map/models";
+import type { Agent, MapBrain, MapGraph } from "@/contexts/bc_map/models";
 import { composeGraph } from "@/contexts/bc_map/services";
 import {
   MapAgentsDtoSchema,
+  MapBrainBodyDtoSchema,
   MapGraphDtoSchema,
   MapNoteDtoSchema,
   MapNoteQuerySchema,
   toAgentsDto,
+  toBrainBodyDto,
   toGraphDto,
   toNoteDto,
 } from "@/contexts/bc_map/schemas";
@@ -125,5 +127,46 @@ describe("DTO skilli", () => {
       },
     ]);
     expect(MapGraphDtoSchema.parse(dto).skills).toEqual(dto.skills);
+  });
+});
+
+describe("DTO mózgu", () => {
+  const brain: MapBrain = {
+    path: "NEXUS/CLAUDE.global.md",
+    links: [
+      { kind: "project", id: "nexus" },
+      { kind: "skill", slug: "a", groupId: "skill:git" },
+      { kind: "note", id: "Knowledge/a" },
+      { kind: "leaf", label: "docs/x.md" },
+    ],
+  };
+
+  it("graf bez pola brain przechodzi schemat, a DTO nie ma klucza brain", () => {
+    const dto = toGraphDto(graph);
+    expect("brain" in dto).toBe(false);
+    expect(MapGraphDtoSchema.safeParse(dto).success).toBe(true);
+  });
+
+  it("brain: null przechodzi schemat i zostaje w DTO", () => {
+    const dto = toGraphDto({ ...graph, brain: null });
+    expect(dto.brain).toBeNull();
+    expect(MapGraphDtoSchema.safeParse(dto).success).toBe(true);
+  });
+
+  it("odrzuca ścieżkę inną niż stała etykieta", () => {
+    const dto = { ...toGraphDto(graph), brain: { path: "/home/u/x", links: [] } };
+    expect(MapGraphDtoSchema.safeParse(dto).success).toBe(false);
+  });
+
+  it("toGraphDto zachowuje linki wszystkich czterech rodzajów", () => {
+    const dto = toGraphDto({ ...graph, brain });
+    expect(dto.brain).toEqual(brain);
+    expect(MapGraphDtoSchema.safeParse(dto).success).toBe(true);
+  });
+
+  it("toBrainBodyDto niesie samo body i przechodzi schemat", () => {
+    const dto = toBrainBodyDto({ body: "T" });
+    expect(dto).toEqual({ body: "T" });
+    expect(MapBrainBodyDtoSchema.safeParse(dto).success).toBe(true);
   });
 });

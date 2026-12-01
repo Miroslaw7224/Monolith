@@ -1,6 +1,11 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { RING_BEND, arcControlRing, arcControlSphere } from "@/src/features/map/orb/scene/arcs";
+import {
+  RING_BEND,
+  arcControlCenter,
+  arcControlRing,
+  arcControlSphere,
+} from "@/src/features/map/orb/scene/arcs";
 
 const v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
@@ -55,5 +60,18 @@ describe("arcControlRing", () => {
       expect(maxR).toBeLessThanOrEqual(Math.max(a.length(), b.length()) + 0.35);
       expect(maxZ).toBeLessThanOrEqual(Math.max(a.z, b.z) + 0.35);
     }
+  });
+});
+
+describe("arcControlCenter", () => {
+  it("łuk ze środka do heksu: skończony punkt odsunięty od połowy odcinka", () => {
+    const to = v(1.15, 0, 0);
+    const c = arcControlCenter(to, new THREE.Vector3());
+    expect([c.x, c.y, c.z].every(Number.isFinite)).toBe(true);
+    expect(c.distanceTo(to.clone().multiplyScalar(0.5))).toBeCloseTo(RING_BEND * 1.15, 5);
+  });
+
+  it("cel w środku: (0,0,0)", () => {
+    expect(arcControlCenter(v(0, 0, 0), new THREE.Vector3()).toArray()).toEqual([0, 0, 0]);
   });
 });

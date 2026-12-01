@@ -3,6 +3,9 @@ import { describe, expect, it } from "vitest";
 import { force2dLayout } from "@/src/features/map/orb/layouts/force2d";
 import { makeMockGraph } from "@/src/features/map/orb/mockGraph";
 import { toOrbGraph } from "@/src/features/map/orb/model";
+import { describeCore } from "./coreCases";
+
+describeCore("force2dLayout", force2dLayout);
 
 describe("force2dLayout na mocku 1000", () => {
   const g = toOrbGraph(makeMockGraph(1000, 1));
