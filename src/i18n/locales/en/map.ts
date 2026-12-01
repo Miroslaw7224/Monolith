@@ -69,6 +69,7 @@ export const map = {
   mapInvalidResponse: "Invalid response from {{path}}",
   orbBrainTitle: "CLAUDE.md · brain",
   orbBrainOpen: "Brain: global CLAUDE.md",
+  orbSkillDot: "Skill: {{name}} ({{group}})",
   orbBrainNotes: "Notes",
   orbBrainFiles: "Files",
   orbBrainEmpty: "The brain does not point to any projects, skills or notes yet.",

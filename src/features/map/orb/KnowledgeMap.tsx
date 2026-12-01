@@ -14,6 +14,7 @@ import { computeDim } from "./dim";
 import { NO_FOCUS, effectiveFocus, reduceFocus, type FocusEvent, type FocusState } from "./focus";
 import { computeForce, type ForceJob } from "./forceAsync";
 import { BrainOverlay } from "./BrainOverlay";
+import { SkillRing2d } from "./SkillRing2d";
 import { brainNoteIndices } from "./brainLinks";
 import { LAYOUTS } from "./layouts";
 import { makeMockGraph, mockExcerpt } from "./mockGraph";
@@ -150,6 +151,12 @@ export function KnowledgeMap({ graph, apiFetch, onOpenProject }: KnowledgeMapPro
   }, [dispatchFocus]);
   const hoverBrain = useCallback(
     (on: boolean) => dispatchFocus({ type: "hover", target: on ? { kind: "brain" } : null }),
+    [dispatchFocus]
+  );
+  /** P10: hover kropki pierścienia skilli = hover heksu jej kategorii (łuki do projektów). */
+  const hoverSkillGroup = useCallback(
+    (id: string | null) =>
+      dispatchFocus({ type: "hover", target: id ? { kind: "hex", id, ring: "skills" } : null }),
     [dispatchFocus]
   );
 
@@ -385,6 +392,14 @@ export function KnowledgeMap({ graph, apiFetch, onOpenProject }: KnowledgeMapPro
         role="img"
       />
       <div ref={labelsRef} className="orb__labels" />
+      <SkillRing2d
+        scene={liveScene}
+        groups={orb.skills}
+        activeGroup={panel?.kind === "skillGroup" ? panel.id : null}
+        dimmed={isolated !== null}
+        onHover={hoverSkillGroup}
+        onPreview={previewSkill}
+      />
       <BrainOverlay
         scene={liveScene}
         brain={orb.brain}

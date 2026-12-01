@@ -126,6 +126,26 @@ test.describe("Mapa: nowy widok (Orb)", () => {
     await expect(icon).toHaveAttribute("aria-pressed", "false");
   });
 
+  test("skille w 2D: bąbel w Circle i Force, pierścień wokół mózgu w Rings", async ({ page }) => {
+    await openOrb(page, 1000, "&mapBrain=1");
+    const dots = page.locator(".orb-skills__dot");
+    await expect(dots.first()).toBeHidden();
+    await page.getByRole("button", { name: "2D Map" }).click();
+    await expect(dots.first()).toBeVisible({ timeout: 5000 });
+    await expect(page.locator(".orb-skills__bubble")).toHaveCSS("opacity", "1");
+    await page.waitForTimeout(900);
+    await page.locator(".orb").screenshot({ path: `${SHOTS}/08b-skills-circle.png` });
+    await page.getByRole("button", { name: "Force" }).click();
+    await page.waitForTimeout(1500);
+    await page.locator(".orb").screenshot({ path: `${SHOTS}/08c-skills-force.png` });
+    await page.getByRole("button", { name: "Rings" }).click();
+    await expect(page.locator(".orb-skills__bubble")).toHaveCSS("opacity", "0");
+    await page.waitForTimeout(900);
+    await page.locator(".orb").screenshot({ path: `${SHOTS}/08d-skills-rings.png` });
+    await dots.first().hover();
+    await expect(page.locator(".orb-skills__tip")).toBeVisible();
+  });
+
   test("legenda izoluje kategorię", async ({ page }) => {
     await openOrb(page);
     const item = page
