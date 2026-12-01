@@ -17,7 +17,7 @@ Nowe skille i zmiany istniejących skilli robię skillem `skill-creator` (Anthro
 
 Ikona „Monolith" (Windows) startuje wersję produkcyjną `main` z osobnego worktree `~/projects/Brain_7224/Monolith-prod`
 na porcie 3101; `npm run dev` (3100) działa niezależnie. Skrypty: `scripts/prod/` (instalacja: `bash scripts/prod/setup-prod.sh`
-z głównego katalogu po merge'u do `main`). Zmiana kodu trafia do ikony po merge'u do `main` (przy starcie robi się `git fetch origin main` i build; gdy na 3101 działa serwer Monolith ze starszego builda, ikona sama go zatrzymuje (SIGTERM, tylko `next-server` z `Monolith-prod`) i buduje oraz startuje aktualną wersję; ten sam build tylko otwiera okno).
+z głównego katalogu po merge'u do `main`). Zmiana kodu trafia do ikony po merge'u do `main` (szczegóły: `scripts/prod/CLAUDE.md`).
 Spec: `docs/superpowers/specs/2026-11-16-aplikacja-desktopowa-skrot-design.md`.
 
 ## Struktura kodu
@@ -36,6 +36,21 @@ Infrastruktura wspólna: `lib/nexus/`, `lib/git/` (odczyt repozytoriów projekt�
 Test `tests/unit/architecture.static.test.ts` pilnuje reguł 1–7 oraz warstwy plikowej (bez listy wyjątków); **zmiany testu zawsze osobnym commitem,
 nigdy razem z kodem**, a pękający test naprawia się kodem, nie testem. Starej warstwy (`services/`, `types/`, `lib/validation/`,
 `lib/nexus/repos/`, `lib/firestore-db.ts`) już nie ma; test pilnuje, żeby nie wróciła.
+
+## Projektowanie nowej funkcji (spec przed kodem)
+
+Dotyczy skilli `brainstorming` i `writing-plans`; te reguły mają pierwszeństwo nad ich domyślnym przebiegiem.
+
+- Z użytkownikiem rozmawiam i specy piszę po polsku (nazwy plików też): `docs/superpowers/specs/RRRR-MM-DD-<temat>-design.md`;
+  plany w `docs/superpowers/plans/`. Makiety kart UI: `docs/mockups/karty/cards/` (zaglądam tam najpierw).
+- Projekt, który coś zapisuje, mówi, co i gdzie trafia do vaulta; przy `Work/` lub `owner: work` potrzebna jest
+  jawna decyzja o prywatności.
+- Projekt wskazuje kontekst `bc_*`, pięć plików, których dotyka, oraz nowe DTO i trasy. Zmiany w teście architektury
+  to osobny commit (zob. „Struktura kodu”).
+- Zbyt duża zmiana na jeden spec: dzielę na etapy („etap 1-1”, „etap 1-2”, po jednym kontekście lub karcie),
+  każdy etap ma własny spec → plan → wdrożenie.
+- Przy wyborze podejścia, gdy dwa są równie dobre lub biblioteka jest niepewna, wolno poprosić pomocnika o drugą
+  opinię (`--role advice`); większy spec recenzuje pomocnik, nie podagent Claude.
 
 ## Współpraca wielu agentów (herdr-core / `hc`)
 
