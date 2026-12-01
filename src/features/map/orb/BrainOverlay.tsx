@@ -27,6 +27,11 @@ type Props = {
 /** Widoczna dopiero po zakończeniu morfologii do 2D (B11), nie według stanu Reacta. */
 const MORPH_DONE = 0.99;
 
+/** Kąt liścia `k` z `n` na okręgu wokół ikony; pierwszy u góry. */
+const leafAngle = (k: number, n: number): number => (2 * Math.PI * k) / n - Math.PI / 2;
+/** Liść po lewej stronie ikony: podpis na zewnątrz okręgu, czyli w lewo od kropki. */
+const leafOnLeft = (k: number, n: number): boolean => Math.cos(leafAngle(k, n)) < -1e-6;
+
 /**
  * Ikona „CLAUDE.md” w (0,0) mapy 2D z liśćmi (pliki spoza mapy) na okręgu wokół (B11, B13). Pozycja co klatkę z
  * `scene.project` przez style elementów, bez renderu Reacta; render tylko przy zmianie widoczności. Klikalna jest
@@ -52,7 +57,7 @@ export function BrainOverlay({ scene, brain, selected, onToggle, onHover }: Prop
       centerRef.current?.style.setProperty("transform", `translate(${out.x}px, ${out.y}px)`);
       const r = scene.brainLeafRadiusPx();
       leaves.forEach((_, k) => {
-        const a = (2 * Math.PI * k) / leaves.length - Math.PI / 2;
+        const a = leafAngle(k, leaves.length);
         const x = Math.cos(a) * r;
         const y = Math.sin(a) * r;
         leafRefs.current[k]?.style.setProperty("transform", `translate(${x}px, ${y}px)`);
@@ -90,7 +95,7 @@ export function BrainOverlay({ scene, brain, selected, onToggle, onHover }: Prop
             ref={(el) => {
               leafRefs.current[k] = el;
             }}
-            className="orb-brain__leaf"
+            className={`orb-brain__leaf${leafOnLeft(k, leaves.length) ? " orb-brain__leaf--left" : ""}`}
           >
             <span className="orb-brain__dot" />
             {selected ? <span className="orb-brain__leaf-label">{label}</span> : null}

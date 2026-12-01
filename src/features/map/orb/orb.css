@@ -100,6 +100,10 @@
     system-ui,
     sans-serif;
 }
+.orb-brain__leaf--left .orb-brain__leaf-label {
+  left: auto;
+  right: 6px;
+}
 .orb-brain__icon {
   position: absolute;
   transform: translate(-50%, -50%);
