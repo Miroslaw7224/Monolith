@@ -14,6 +14,8 @@ export const notes = {
   notesRetry: "Try again",
   notesSaveFailed: "Not saved: {{message}}",
   notesDeleteFailed: "Not deleted: {{message}}",
+  notesDeleteConfirm: "Delete the note “{{title}}”? This cannot be undone.",
+  notesDiscardConfirm: "You have unsaved changes. Discard them?",
   notesNoResults: "No results",
   notesPopularTags: "Popular tags",
   notesNoFrontmatterTags: "No tags in frontmatter",

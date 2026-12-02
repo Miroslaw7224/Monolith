@@ -210,3 +210,103 @@ describe("NotesPanel: błędy i blokada zapisu", () => {
     expect(second).not.toHaveBeenCalled();
   });
 });
+
+describe("NotesPanel: potwierdzenia", () => {
+  const alfa = { ...note("treść"), id: "a", title: "Alfa" };
+  const beta = { ...note("inna"), id: "b", title: "Beta" };
+  const props = (over: Partial<NotesPanelProps> = {}): NotesPanelProps => ({
+    notes: [alfa, beta],
+    selectedNote: alfa,
+    setSelectedNote: vi.fn(),
+    noteEditMode: false,
+    setNoteEditMode: vi.fn(),
+    onSaveNote: vi.fn(async () => {}),
+    onDeleteNote: vi.fn(),
+    newNote: "Nowa notatka",
+    noteTitlePlaceholder: "Tytuł",
+    noteContentPlaceholder: "Zacznij pisać",
+    noteCancelEdit: "Anuluj",
+    saveNote: "Zapisz",
+    noteEdit: "Edytuj",
+    deleteNote: "Usuń",
+    ...over,
+  });
+  const dirty = { ...alfa, title: "Alfa zmieniona" };
+  const confirmMock = (answer: boolean) => vi.spyOn(window, "confirm").mockReturnValue(answer);
+
+  afterEach(() => vi.restoreAllMocks());
+
+  it("kosz pyta o potwierdzenie: Anuluj nie usuwa, OK usuwa", () => {
+    const onDeleteNote = vi.fn();
+    const { getByLabelText } = render(<NotesPanel {...props({ onDeleteNote })} />);
+    confirmMock(false);
+    fireEvent.click(getByLabelText("Usuń"));
+    expect(onDeleteNote).not.toHaveBeenCalled();
+    confirmMock(true);
+    fireEvent.click(getByLabelText("Usuń"));
+    expect(onDeleteNote).toHaveBeenCalledExactlyOnceWith("a");
+  });
+
+  it("zmiana notatki w trakcie edycji ze zmianami pyta; Anuluj zostawia wszystko", () => {
+    const setSelectedNote = vi.fn();
+    const setNoteEditMode = vi.fn();
+    const { getByText } = render(
+      <NotesPanel
+        {...props({ selectedNote: dirty, noteEditMode: true, setSelectedNote, setNoteEditMode })}
+      />
+    );
+    const ask = confirmMock(false);
+    fireEvent.click(getByText("Beta"));
+    expect(ask).toHaveBeenCalledTimes(1);
+    expect(setSelectedNote).not.toHaveBeenCalled();
+    expect(setNoteEditMode).not.toHaveBeenCalled();
+    confirmMock(true);
+    fireEvent.click(getByText("Beta"));
+    expect(setSelectedNote).toHaveBeenCalledExactlyOnceWith(beta);
+    expect(setNoteEditMode).toHaveBeenCalledWith(false);
+  });
+
+  it("„Nowa notatka” w trakcie edycji ze zmianami też pyta", () => {
+    const setSelectedNote = vi.fn();
+    const { getByText } = render(
+      <NotesPanel {...props({ selectedNote: dirty, noteEditMode: true, setSelectedNote })} />
+    );
+    confirmMock(false);
+    fireEvent.click(getByText("Nowa notatka"));
+    expect(setSelectedNote).not.toHaveBeenCalled();
+  });
+
+  it("edycja bez zmian nie pyta", () => {
+    const setSelectedNote = vi.fn();
+    const { getByText } = render(
+      <NotesPanel {...props({ selectedNote: alfa, noteEditMode: true, setSelectedNote })} />
+    );
+    const ask = confirmMock(false);
+    fireEvent.click(getByText("Beta"));
+    expect(ask).not.toHaveBeenCalled();
+    expect(setSelectedNote).toHaveBeenCalledWith(beta);
+  });
+
+  it("pusta nowa notatka nie pyta, nowa z tekstem pyta", () => {
+    const empty = { id: "", title: "", content: "", created_at: "" };
+    const setSelectedNote = vi.fn();
+    const first = render(
+      <NotesPanel {...props({ selectedNote: empty, noteEditMode: true, setSelectedNote })} />
+    );
+    const ask = confirmMock(false);
+    fireEvent.click(first.getByText("Beta"));
+    expect(ask).not.toHaveBeenCalled();
+    first.unmount();
+    const second = render(
+      <NotesPanel
+        {...props({
+          selectedNote: { ...empty, content: "coś" },
+          noteEditMode: true,
+          setSelectedNote,
+        })}
+      />
+    );
+    fireEvent.click(second.getByText("Beta"));
+    expect(ask).toHaveBeenCalledTimes(1);
+  });
+});

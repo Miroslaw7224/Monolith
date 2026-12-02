@@ -109,12 +109,14 @@ export function NotesPanel({
   );
 
   const selectNexus = (path: string) => {
+    if (!confirmDiscard()) return;
     setNexusPath(path);
     setSelectedNote(null);
     setNoteEditMode(false);
   };
 
   const handleCreateNew = () => {
+    if (!confirmDiscard()) return;
     setNexusPath(null);
     setSelectedNote({
       id: "",
@@ -134,6 +136,17 @@ export function NotesPanel({
   // Nowa (niezapisana) notatka zawsze pokazuje formularz, więc zakładka i chip mają to odzwierciedlać.
   const editing = noteEditMode || (selectedNote !== null && selectedNote.id === "");
   const showSplit = split && editing;
+
+  // Niezapisane zmiany: nowa notatka z tekstem albo różnica względem zapisanej wersji z listy.
+  const savedNote = selectedNote?.id ? notes.find((n) => n.id === selectedNote.id) : undefined;
+  const isDirty =
+    editing &&
+    selectedNote !== null &&
+    (selectedNote.id === ""
+      ? selectedNote.title.trim() !== "" || selectedNote.content.trim() !== ""
+      : savedNote !== undefined &&
+        (savedNote.title !== selectedNote.title || savedNote.content !== selectedNote.content));
+  const confirmDiscard = () => !isDirty || window.confirm(t("notes:notesDiscardConfirm"));
 
   const tiles = useMemo(
     () => computeNoteTiles(notes, new Date(), inboxOpen, lang),
@@ -205,7 +218,12 @@ export function NotesPanel({
           {selectedNote && selectedNote.id !== "" && (
             <button
               type="button"
-              onClick={() => onDeleteNote(selectedNote.id)}
+              onClick={() => {
+                const title = selectedNote.title || t("notes:notesUntitled");
+                if (window.confirm(t("notes:notesDeleteConfirm", { title }))) {
+                  onDeleteNote(selectedNote.id);
+                }
+              }}
               className="btn not-btn not-btn--danger"
               title={deleteNote}
               aria-label={deleteNote}
@@ -296,6 +314,7 @@ export function NotesPanel({
                         <button
                           type="button"
                           onClick={() => {
+                            if (!confirmDiscard()) return;
                             setNexusPath(null);
                             setSelectedNote(note);
                             setNoteEditMode(false);

@@ -184,3 +184,16 @@ describe("NotesPanel: baza wiedzy NEXUS", () => {
     expect(utils.queryByTestId("nexus-readonly-badge")).toBeNull();
   });
 });
+
+describe("NotesPanel: ochrona niezapisanej edycji przy wejściu w NEXUS", () => {
+  it("Anuluj w potwierdzeniu zostawia edytowaną notatkę", async () => {
+    const ask = vi.spyOn(window, "confirm").mockReturnValue(false);
+    const p = props({ selectedNote: { ...note, title: "zmieniony" }, noteEditMode: true });
+    const utils = render(<NotesPanel {...p} />);
+    await openDoc(utils, "Alfa");
+    expect(ask).toHaveBeenCalledTimes(1);
+    expect(p.setSelectedNote).not.toHaveBeenCalled();
+    expect(p.setNoteEditMode).not.toHaveBeenCalled();
+    ask.mockRestore();
+  });
+});

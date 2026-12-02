@@ -16,6 +16,8 @@ export const notes = {
   notesRetry: "Spróbuj ponownie",
   notesSaveFailed: "Nie zapisano: {{message}}",
   notesDeleteFailed: "Nie usunięto: {{message}}",
+  notesDeleteConfirm: "Usunąć notatkę „{{title}}”? Tej operacji nie da się cofnąć.",
+  notesDiscardConfirm: "Masz niezapisane zmiany. Odrzucić je?",
   notesNoResults: "Brak wyników",
   notesPopularTags: "Popularne tagi",
   notesNoFrontmatterTags: "Brak tagów we frontmatterze",
