@@ -146,3 +146,67 @@ describe("NotesPanel layout wg makiety 05", () => {
     expect(container.querySelector(".not-title-input")).not.toBeNull();
   });
 });
+
+describe("NotesPanel: błędy i blokada zapisu", () => {
+  const saved = { ...note("treść"), id: "a", title: "Alfa" };
+  const props = (over: Partial<NotesPanelProps> = {}): NotesPanelProps => ({
+    notes: [saved],
+    selectedNote: saved,
+    setSelectedNote: vi.fn(),
+    noteEditMode: true,
+    setNoteEditMode: vi.fn(),
+    onSaveNote: vi.fn(async () => {}),
+    onDeleteNote: vi.fn(),
+    newNote: "Nowa notatka",
+    noteTitlePlaceholder: "Tytuł",
+    noteContentPlaceholder: "Zacznij pisać",
+    noteCancelEdit: "Anuluj",
+    saveNote: "Zapisz",
+    noteEdit: "Edytuj",
+    deleteNote: "Usuń",
+    ...over,
+  });
+
+  it("błąd ładowania przy pustej liście pokazuje komunikat i ponowienie, nie „Brak notatek”", () => {
+    const onRetryNotes = vi.fn();
+    const { container, getByText } = render(
+      <NotesPanel
+        {...props({ notes: [], selectedNote: null, notesLoadError: true, onRetryNotes })}
+      />
+    );
+    expect(container.textContent).toContain("Nie udało się wczytać notatek");
+    expect(container.textContent).not.toContain("Brak notatek");
+    fireEvent.click(getByText("Spróbuj ponownie"));
+    expect(onRetryNotes).toHaveBeenCalledTimes(1);
+  });
+
+  it("błąd ładowania przy niepustej liście zostawia listę i pokazuje komunikat", () => {
+    const { container } = render(<NotesPanel {...props({ notesLoadError: true })} />);
+    expect(container.querySelector(".not-file__name")?.textContent).toBe("Alfa");
+    expect(container.textContent).toContain("Nie udało się wczytać notatek");
+  });
+
+  it("actionError trafia do elementu role=alert", () => {
+    const { getByRole } = render(
+      <NotesPanel {...props({ actionError: "Nie zapisano: HTTP 500" })} />
+    );
+    expect(getByRole("alert").textContent).toBe("Nie zapisano: HTTP 500");
+  });
+
+  it("w trakcie zapisu przycisk Zapisz jest zablokowany", () => {
+    const { getByText } = render(<NotesPanel {...props({ saving: true })} />);
+    expect((getByText(/^Zapisz/).closest("button") as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("Ctrl+S zapisuje w edycji, ale nie w trakcie zapisu", () => {
+    const onSaveNote = vi.fn(async () => {});
+    const first = render(<NotesPanel {...props({ onSaveNote })} />);
+    fireEvent.keyDown(window, { key: "s", ctrlKey: true });
+    expect(onSaveNote).toHaveBeenCalledTimes(1);
+    first.unmount();
+    const second = vi.fn(async () => {});
+    render(<NotesPanel {...props({ onSaveNote: second, saving: true })} />);
+    fireEvent.keyDown(window, { key: "s", ctrlKey: true });
+    expect(second).not.toHaveBeenCalled();
+  });
+});

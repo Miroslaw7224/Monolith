@@ -34,6 +34,13 @@ export interface NotesPanelProps {
   setNoteEditMode: (v: boolean) => void;
   onSaveNote: () => Promise<void>;
   onDeleteNote: (id: string) => void;
+  /** Ostatnie wczytanie listy się nie udało: pokazujemy błąd zamiast „Brak notatek”. */
+  notesLoadError?: boolean;
+  onRetryNotes?: () => void;
+  /** Trwa zapis: blokuje przycisk Zapisz i Ctrl+S. */
+  saving?: boolean;
+  /** Komunikat o nieudanym zapisie lub usunięciu. */
+  actionError?: string | null;
   newNote: string;
   noteTitlePlaceholder: string;
   noteContentPlaceholder: string;
@@ -64,6 +71,10 @@ export function NotesPanel({
   setNoteEditMode,
   onSaveNote,
   onDeleteNote,
+  notesLoadError = false,
+  onRetryNotes,
+  saving = false,
+  actionError = null,
   newNote,
   noteTitlePlaceholder,
   noteContentPlaceholder,
@@ -157,12 +168,12 @@ export function NotesPanel({
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
         e.preventDefault();
-        void onSaveNote();
+        if (!saving) void onSaveNote();
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [editing, onSaveNote]);
+  }, [editing, saving, onSaveNote]);
 
   const previewHtml = (body: string) =>
     markdownToHtml(body) || '<p class="not-placeholder">' + noteContentPlaceholder + "</p>";
@@ -206,11 +217,16 @@ export function NotesPanel({
             <button
               type="button"
               onClick={onSaveNote}
-              disabled={!editing}
+              disabled={!editing || saving}
               className="btn btn--primary not-btn--primary"
             >
               {saveNote} (Ctrl+S)
             </button>
+          )}
+          {actionError && (
+            <p role="alert" className="not-state">
+              {actionError}
+            </p>
           )}
         </div>
       </header>
@@ -248,8 +264,21 @@ export function NotesPanel({
             aria-label={t("notes:notesFilterAria")}
           />
 
+          {notesLoadError && (
+            <div className="not-state">
+              <p>{t("notes:notesLoadError")}</p>
+              {onRetryNotes && (
+                <button type="button" className="btn not-btn" onClick={onRetryNotes}>
+                  {t("notes:notesRetry")}
+                </button>
+              )}
+            </div>
+          )}
+
           {notes.length === 0 ? (
-            <p className="not-state">{t("notes:notesEmptyNotes")}</p>
+            notesLoadError ? null : (
+              <p className="not-state">{t("notes:notesEmptyNotes")}</p>
+            )
           ) : visibleNotes.length === 0 ? (
             <p className="not-state">{t("notes:notesNoResults")}</p>
           ) : (

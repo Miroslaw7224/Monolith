@@ -1,6 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { useNotesData } from "@/src/features/notes/useNotesData";
+import { useNotesData, type Note } from "@/src/features/notes/useNotesData";
 
 const NOTE = { id: "n1", title: "T", content: "C", created_at: "2026-03-02T10:00:00.000Z" };
 
@@ -59,11 +59,8 @@ describe("useNotesData: saveNote", () => {
       expect.objectContaining({ method: "POST" })
     );
     expect(apiFetch).toHaveBeenCalledWith("/api/notes");
-    expect(out?.ok).toBe(true);
-    if (out?.ok) {
-      expect(out.value.id).toBe("n2");
-      expect(out.value.created_at).toBeTruthy();
-    }
+    expect(out).toMatchObject({ ok: true, value: { id: "n2", title: "N" } });
+    expect((out as { value: Note }).value.created_at).toBeTruthy();
   });
 
   it("istniejąca notatka idzie PUT-em i zwraca wysłaną wartość", async () => {
