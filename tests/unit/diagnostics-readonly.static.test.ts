@@ -31,9 +31,11 @@ const FEATURE_DIRS = [
 ];
 
 describe("Diagnostyka: tylko odczyt", () => {
-  it("kod aplikacji nie ma żadnego wywołania zabijającego proces", () => {
+  it("kod aplikacji nie ma żadnego wywołania zabijającego proces (poza lib/launch)", () => {
     const hits: string[] = [];
-    for (const file of APP_DIRS.flatMap(walk)) {
+    // `lib/launch/` zatrzymuje wyłącznie procesy uruchomione przez Monolith z listy `apps.yaml` (etap 2-1);
+    // reszta kodu, w tym cała Diagnostyka, nadal niczego nie zabija.
+    for (const file of APP_DIRS.flatMap(walk).filter((f) => !f.startsWith("lib/launch/"))) {
       read(file)
         .split("\n")
         .forEach((line, i) => {
