@@ -74,19 +74,14 @@ Trzy agenty działają w terminalach tego samego workspace `hc` („Brain_7224")
 promptu i sprawdzenia wyniku, zgody na zatwierdzanie poleceń pomocników): skill `pomocnicy-hc`; wczytaj go przed
 każdym zleceniem pomocnikowi i zanim zatwierdzisz polecenie pomocnika, który czeka na zgodę.
 
-### Ekonomia tokenów (zasada nadrzędna przy delegowaniu)
+### Ekonomia tokenów i pisanie planów
 
-Deleguj to, co zalałoby mój kontekst dużą ilością tekstu, a wraca jako krótki wniosek:
+Pełne zasady: `docs/agent-ekonomia-i-plany.md`; czytaj ten plik przed delegowaniem pomocnikowi i przed pisaniem planu.
 
-- **Wyszukiwanie i czytanie wielu plików** tylko po to, by coś znaleźć („gdzie jest X", „co używa Y",
-  „jak działa moduł Z w skrócie") → `agy`. Sam czytam tylko pliki, które zaraz zmieniam.
-- **Testy, lint, typecheck, build** (`npx vitest`, `npx tsc`, `npm run lint`, `npm run build`) → `cursor`
-  z prośbą: „przeszło" z kodem wyjścia każdego polecenia albo kody wyjścia i lista `plik:linia + przyczyna`. Pełny output czytam tylko, gdy podsumowanie nie wystarcza.
-- **Długie logi i stack trace'y** → pomocnik streszcza przyczynę.
-- **Review diffa** → pomocnik zamiast moich podagentów (podagenci zużywają tokeny Claude).
-- **Mechaniczne edycje w wielu plikach** → `cursor --role task`; potem sprawdzam `git diff --stat` i testy.
-
-Nie deleguj drobnych pytań, które sprawdzę jednym `grep`/`Read`: prompt + odpowiedź kosztują więcej.
+- **Delegowanie:** pomocnikom oddaję to, co zalałoby mój kontekst tekstem, a wraca jako krótki wniosek (szukanie w wielu plikach → `agy`;
+  testy, lint, typecheck, build i długie logi → `cursor`; review diffa zamiast podagentów Claude). Drobiazgu sprawdzalnego jednym `grep`/`Read` nie deleguję.
+- **Plan** piszę z rozumowania i odczytu istniejącego kodu. Nie buduję kodu ani środowiska testowego „na próbę", żeby plan napisać;
+  weryfikacja należy do wykonawcy planu (TDD).
 
 Claude Code: domyślnie Sonnet 5.5, Opus 5.5 tylko do architektury, trudnych bugów i dużych zmian bez jasnego planu.
 Modelu Claude Code nie zmieniam sam: gdy zadanie wymaga Opusa (albo wystarczy Sonnet, a działa Opus),
@@ -95,19 +90,6 @@ gdy zadanie wymaga high (np. destylacja chaotycznego źródła, scalanie lub aud
 mówię o tym na początku zadania, a on przełącza `/effort`.
 
 Przed pisaniem kodu (implementacja kroku planu, poprawka po znalezieniu przyczyny) przejdź skill `minimalny-kod`: najpierw użyj istniejącego kodu lub usuń, dopiero potem dopisuj.
-
-### Pisanie planów (zakaz budowania kodu „na próbę")
-
-Plan (`docs/superpowers/plans/`) piszę z samego rozumowania i odczytu istniejącego kodu. **Nie buduję kodu
-ani środowiska testowego (scratch projekt, instalacja pakietów, uruchamianie testów) po to, by plan napisać**:
-to spalanie tokenów, a implementacja i tak powstanie w kroku wykonania, w TDD.
-
-- W planie: ścieżki plików, interfejsy (sygnatury), reguły działania, konkretne przypadki testowe z oczekiwanymi
-  wartościami i komendy. Pełny kod tylko dla małych, współdzielonych formatów (np. `lib/nexus/`), i to napisany
-  bez uruchamiania.
-- Wolno sprawdzić fakty potrzebne do planu jednym `grep`/`Read` (typy rekordów, format zrzutu, wersje pakietów).
-  Nie wolno prototypować całych modułów ani fuzzować ich „dla pewności".
-- Weryfikacja kodu należy do wykonawcy planu (czerwony test, zielony test), nie do autora planu.
 
 ### Czego nie delegować i co sprawdzić przed końcem
 
