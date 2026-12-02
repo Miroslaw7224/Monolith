@@ -21,7 +21,7 @@
   border-bottom: 2px solid transparent;
   background: transparent;
   color: var(--muted);
-  font: 500 var(--fs-sm) / 1.4 var(--font-body);
+  font: 500 var(--fs-sm, 13px) / 1.4 var(--font-body, inherit);
   cursor: pointer;
   white-space: nowrap;
 }

@@ -62,7 +62,7 @@ export default function App() {
     activeCard,
     selectCard: selectCardRaw,
   } = useCardNavigation();
-  const appTabs = useAppTabs();
+  const appTabs = useAppTabs(`${activeCard}|${appMode}|${planningTab}`);
   const { showMonolith } = appTabs;
   /** Wybór karty (pasek kart, Alt+cyfra, paleta) zawsze wraca z zakładki aplikacji do Monolith. */
   const selectCard = useCallback(
