@@ -51,7 +51,11 @@ function appEnv(): NodeJS.ProcessEnv {
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+/** Sygnał do grupy procesów tylko dla prawdziwego pid (> 1): `-pid` z `pid <= 1` trafiłby w init albo w cały system. */
+const validPid = (pid: number) => Number.isInteger(pid) && pid > 1;
+
 function signalGroup(pid: number, signal: NodeJS.Signals): void {
+  if (!validPid(pid)) return;
   try {
     process.kill(-pid, signal);
   } catch {
@@ -60,6 +64,7 @@ function signalGroup(pid: number, signal: NodeJS.Signals): void {
 }
 
 function groupAlive(pid: number): boolean {
+  if (!validPid(pid)) return false;
   try {
     process.kill(-pid, 0);
     return true;
@@ -147,6 +152,12 @@ export function launchApp(id: string, command: string, cwd: string): LaunchInfo 
     lines: [],
   };
   holder.entries.set(id, entry);
+  if (!validPid(entry.pid)) {
+    // spawn nie nadał pid (np. brak katalogu): to nieudany start, a nie proces do zatrzymania
+    entry.exited = true;
+    entry.failed = true;
+    pushLines(entry, Buffer.from("Nie udało się uruchomić procesu"));
+  }
 
   child.stdout?.on("data", (chunk: Buffer) => pushLines(entry, chunk));
   child.stderr?.on("data", (chunk: Buffer) => pushLines(entry, chunk));

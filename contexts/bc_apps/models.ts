@@ -7,7 +7,7 @@ export type AppEntry = {
   created?: string;
   /** Komenda startu (np. `npm start`); uruchamiana przez Monolith tylko po kliknięciu „Uruchom”, razem z `dir`. */
   start?: string;
-  /** Katalog roboczy komendy startu (`~/…` albo ścieżka bezwzględna w katalogu domowym). */
+  /** Katalog roboczy komendy startu (`~/projects/…`). */
   dir?: string;
 };
 

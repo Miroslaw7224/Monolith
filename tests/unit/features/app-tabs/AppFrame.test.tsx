@@ -120,11 +120,21 @@ describe("AppFrame: aplikacja nie działa", () => {
     await act(async () => {
       vi.advanceTimersByTime(2000);
     });
-    expect(onRefresh).not.toHaveBeenCalled();
+    expect(onRefresh).not.toHaveBeenCalledWith(expect.objectContaining({ running: true }));
     await act(async () => {
       vi.advanceTimersByTime(2000);
     });
     expect(onRefresh).toHaveBeenCalledWith(running);
+  });
+
+  test("after a successful start the tab snapshot is refreshed, so closing it mid-start stops the server", async () => {
+    vi.useFakeTimers();
+    const started = { ...DOWN, starting: true, startedByMonolith: true };
+    const apiFetch = vi.fn().mockResolvedValue(json(started));
+    renderFrame(DOWN, apiFetch);
+    fireEvent.click(screen.getByRole("button", { name: "Uruchom" }));
+    await act(async () => {});
+    expect(onRefresh).toHaveBeenCalledWith(started);
   });
 
   test("shows the last output lines when the launch failed", async () => {
@@ -159,7 +169,7 @@ describe("AppFrame: aplikacja nie działa", () => {
       });
     }
     expect(screen.getByText(/nie odpowiada po 90 s/)).toBeTruthy();
-    expect(onRefresh).not.toHaveBeenCalled();
+    expect(onRefresh).not.toHaveBeenCalledWith(expect.objectContaining({ running: true }));
   });
 
   test("shows the server error when the start request is rejected", async () => {

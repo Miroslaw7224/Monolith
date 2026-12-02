@@ -71,7 +71,8 @@ export function AppFrame({ app, visible, apiFetch, onRefresh }: Props) {
       const body = (await res.json()) as Partial<AppDTO> & { error?: string };
       if (!res.ok) {
         setPhase({ kind: "failed", lines: [body.error ?? `HTTP ${res.status}`] });
-      } else if (body.running === true) {
+      } else {
+        // Migawka zakładki dostaje `startedByMonolith: true` od razu: zamknięcie zakładki w trakcie startu też zatrzyma serwer.
         onRefresh(body as AppDTO);
       }
     } catch (err) {

@@ -3,7 +3,7 @@ import { spawn } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   getLaunch,
   killAllLaunched,
@@ -158,6 +158,21 @@ describe("launch registry", () => {
     }
     expect(keys).toContain("MONOLITH_TEST_KEEP");
     expect(keys).toContain("PATH");
+  });
+
+  it("a spawn that gets no pid is a failed launch and never signals pid 1 or a negative group", async () => {
+    const kill = vi.spyOn(process, "kill").mockImplementation(() => true);
+    try {
+      const info = launchApp("a12", "true", path.join(dir, "does-not-exist"));
+      expect(info).toMatchObject({ startedByMonolith: false, failed: true });
+      killAllLaunched();
+      await expect(stopApp("a12")).resolves.toBe(false);
+      for (const call of kill.mock.calls) {
+        expect(Math.abs(Number(call[0]))).toBeGreaterThan(1);
+      }
+    } finally {
+      kill.mockRestore();
+    }
   });
 
   it("a process that exits cleanly disappears from the registry", async () => {
