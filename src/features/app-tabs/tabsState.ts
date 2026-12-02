@@ -10,6 +10,7 @@ export type TabsAction =
   | { type: "open"; app: AppDTO }
   | { type: "close"; id: string }
   | { type: "activate"; id: string }
+  | { type: "refresh"; app: AppDTO }
   | { type: "showMonolith" };
 
 export const initialTabs: TabsState = { open: [], active: MONOLITH_TAB };
@@ -32,6 +33,10 @@ export function tabsReducer(state: TabsState, action: TabsAction): TabsState {
     }
     case "activate":
       return state.open.some((a) => a.id === action.id) ? { ...state, active: action.id } : state;
+    case "refresh":
+      return state.open.some((a) => a.id === action.app.id)
+        ? { ...state, open: state.open.map((a) => (a.id === action.app.id ? action.app : a)) }
+        : state;
     case "showMonolith":
       return state.active === MONOLITH_TAB ? state : { ...state, active: MONOLITH_TAB };
   }

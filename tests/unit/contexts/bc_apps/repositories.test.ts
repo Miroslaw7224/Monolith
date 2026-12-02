@@ -98,4 +98,20 @@ describe("apps repository", () => {
     expect(apps[0].start).toBeUndefined();
     expect(apps[1].start).toBeUndefined();
   });
+
+  it("reads optional dir", () => {
+    seed(
+      `apps:\n  - id: p\n    name: P\n    url: http://127.0.0.1:8000\n    port: 8000\n    dir: ~/projects/Portfolio\n    start: npm start\n`
+    );
+    expect(readApps().apps[0]).toMatchObject({ dir: "~/projects/Portfolio", start: "npm start" });
+  });
+
+  it("dir is undefined when missing or blank", () => {
+    seed(
+      `apps:\n  - id: a\n    name: A\n    url: http://127.0.0.1:3000\n    port: 3000\n  - id: b\n    name: B\n    url: http://127.0.0.1:3001\n    port: 3001\n    dir: "  "\n`
+    );
+    const { apps } = readApps();
+    expect(apps[0].dir).toBeUndefined();
+    expect(apps[1].dir).toBeUndefined();
+  });
 });

@@ -19,6 +19,12 @@ export const shell = {
     down: "{{name}} nie działa",
     startHint: "Uruchom w terminalu:",
     noStart: "Uruchom aplikację ręcznie.",
+    run: "Uruchom",
+    starting: "Uruchamianie…",
+    dirLabel: "Katalog:",
+    failed: "Nie udało się uruchomić:",
+    timeout: "Aplikacja nie odpowiada po 90 s.",
+    cannotStart: "Nie można uruchomić z Monolith (sprawdź dir w apps.yaml).",
   },
   rail: {
     aria: "Karty",

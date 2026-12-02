@@ -10,6 +10,9 @@ const APP: AppDTO = {
   url: "http://127.0.0.1:3000",
   icon: "A",
   running: true,
+  startedByMonolith: false,
+  starting: false,
+  canStart: false,
 };
 
 describe("useAppTabs: powrót do Monolith przy zmianie nawigacji", () => {

@@ -17,6 +17,7 @@ import { useCardNavigation } from "@/src/features/cards/useCardNavigation";
 import { useCardHotkeys } from "@/src/features/cards/useCardHotkeys";
 import { CardRail } from "@/src/features/cards/CardRail";
 import { AppShellTabs } from "@/src/features/app-tabs/AppShellTabs";
+import { closeAndStop } from "@/src/features/app-tabs/closeAndStop";
 import { useAppTabs } from "@/src/features/app-tabs/useAppTabs";
 import { CommandPalette } from "@/src/features/cards/CommandPalette";
 import { buildCardCommands } from "@/src/features/cards/cards";
@@ -124,8 +125,10 @@ export default function App() {
       <AppShellTabs
         tabs={appTabs.tabs}
         onActivate={appTabs.activate}
-        onClose={appTabs.closeTab}
+        onClose={(id) => closeAndStop(appTabs.tabs.open, id, apiFetch, appTabs.closeTab)}
         onShowMonolith={appTabs.showMonolith}
+        onRefresh={appTabs.refreshApp}
+        apiFetch={apiFetch}
       >
         {!projectsOpen && !mapOpen && !codexOpen && !diagnosticsOpen && appMode === "home" ? (
           <HomeView

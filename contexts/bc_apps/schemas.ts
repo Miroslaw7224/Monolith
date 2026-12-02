@@ -7,6 +7,11 @@ export type AppDTO = {
   icon: string;
   running: boolean;
   start?: string;
+  dir?: string;
+  startedByMonolith: boolean;
+  starting: boolean;
+  canStart: boolean;
+  launchError?: string[];
 };
 export type AppsResponseDTO = { apps: AppDTO[]; skipped: number };
 
@@ -16,7 +21,12 @@ export const toAppDTO = (app: AppStatus): AppDTO => ({
   url: app.url,
   icon: app.icon,
   running: app.running,
+  startedByMonolith: app.startedByMonolith,
+  starting: app.starting,
+  canStart: app.canStart,
   ...(app.start === undefined ? {} : { start: app.start }),
+  ...(app.dir === undefined ? {} : { dir: app.dir }),
+  ...(app.launchError === undefined ? {} : { launchError: app.launchError }),
 });
 
 export const toAppsResponseDTO = (list: {

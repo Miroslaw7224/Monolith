@@ -14,6 +14,9 @@ const app = (id: string, running = true): AppDTO => ({
   url: `http://127.0.0.1:3000/${id}`,
   icon: "x",
   running,
+  startedByMonolith: false,
+  starting: false,
+  canStart: false,
 });
 
 const state = (ids: string[], active: string): TabsState => ({
@@ -83,5 +86,23 @@ describe("tabsReducer", () => {
     const next = tabsReducer(state(["a", "b"], "b"), { type: "showMonolith" });
     expect(next.active).toBe(MONOLITH_TAB);
     expect(ids(next)).toEqual(["a", "b"]);
+  });
+});
+
+describe("tabsReducer: refresh", () => {
+  it("replaces the snapshot of an open app without changing the active tab or order", () => {
+    const start: TabsState = { open: [app("a", false), app("b")], active: "b" };
+    const next = tabsReducer(start, {
+      type: "refresh",
+      app: { ...app("a", true), startedByMonolith: true },
+    });
+    expect(ids(next)).toEqual(["a", "b"]);
+    expect(next.open[0]).toMatchObject({ running: true, startedByMonolith: true });
+    expect(next.active).toBe("b");
+  });
+
+  it("refresh of an unknown id returns the same state", () => {
+    const start = state(["a"], "a");
+    expect(tabsReducer(start, { type: "refresh", app: app("zzz") })).toBe(start);
   });
 });
