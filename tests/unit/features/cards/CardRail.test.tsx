@@ -7,7 +7,7 @@ import { setLanguage } from "@/src/i18n";
 beforeEach(() => cleanup());
 
 describe("CardRail", () => {
-  test("pokazuje 10 kart w nawigacji, Diagnostyka ostatnia", () => {
+  test("pokazuje 10 kart w nawigacji, Stan ostatni", () => {
     render(<CardRail activeCard="kokpit" onSelect={vi.fn()} onOpenPalette={vi.fn()} />);
     const nav = screen.getByRole("navigation", { name: "Karty" });
     const items = nav.querySelectorAll("[data-card-id]");
@@ -21,10 +21,7 @@ describe("CardRail", () => {
       "title",
       "Kodeks (Alt+9)"
     );
-    expect(screen.getByRole("button", { name: /Diagnostyka/ })).toHaveAttribute(
-      "title",
-      "Diagnostyka (Alt+0)"
-    );
+    expect(screen.getByRole("button", { name: /Stan/ })).toHaveAttribute("title", "Stan (Alt+0)");
   });
 
   test("oznacza aktywną kartę", () => {
@@ -64,7 +61,7 @@ describe("CardRail", () => {
       "Arsenal",
       "NEXUS",
       "Codex",
-      "Diagnostics",
+      "Status",
     ]);
     expect(screen.getByRole("button", { name: /Canvas/ })).toHaveAttribute(
       "title",

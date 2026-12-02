@@ -121,6 +121,7 @@ export function InboxPanel({
       <div className="kok-panel__head">
         <h3 className="kok-panel__title">
           <b>{t("home:inbox.title")}</b>
+          {inbox && inbox.items.length > 0 ? ` (${inbox.items.length})` : ""}
         </h3>
         <kbd className="kok-kbd">Alt+I</kbd>
       </div>

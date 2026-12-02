@@ -11,21 +11,10 @@ import { projectKindLabel } from "@/src/i18n/projectKind";
 import { EnergySwitch } from "./EnergySwitch";
 import { InboxPanel } from "./InboxPanel";
 import { QueueItemDialog } from "./QueueItemDialog";
-import { CommitHistory } from "./CommitHistory";
 import { OpenPrs } from "./OpenPrs";
-import { ReviewHistory } from "./ReviewHistory";
 import { ReviewRequests } from "./ReviewRequests";
 import { WeekReview } from "./WeekReview";
-import {
-  briefLines,
-  hhmm,
-  meetingDayLabel,
-  minutesToHm,
-  minutesUntil,
-  projectsLabel,
-  relativeDays,
-  upcomingWindows,
-} from "./cockpitFormat";
+import { briefLines, hhmm, meetingDayLabel, relativeDays, upcomingWindows } from "./cockpitFormat";
 import { useT } from "@/src/i18n/useT";
 
 type ApiFetch = (url: string, options?: RequestInit) => Promise<Response>;
@@ -292,10 +281,13 @@ function QueueGroupCard({
 function EventRow({
   event,
   current,
+  highlight,
   nowMinutes,
 }: {
   event: DayEventDto;
   current: boolean;
+  /** Najbliższe (albo trwające) spotkanie: akcent w osi czasu. */
+  highlight: boolean;
   nowMinutes: number;
 }) {
   const t = useT();
@@ -303,7 +295,11 @@ function EventRow({
   const brief =
     event.startMinutes + event.durationMinutes > nowMinutes ? briefLines(event.brief) : [];
   return (
-    <li className={`kok-tl__item${current ? " kok-tl__item--current" : ""}`}>
+    <li
+      className={`kok-tl__item${current ? " kok-tl__item--current" : ""}${
+        highlight ? " kok-tl__item--next" : ""
+      }`}
+    >
       <span className="kok-tl__time">{hhmm(event.startMinutes)}</span>
       <span className="kok-tl__node" />
       <div className="kok-tl__body">
@@ -374,10 +370,14 @@ function Timeline({
   events,
   windows,
   now,
+  next,
+  today,
 }: {
   events: DayEventDto[];
   windows: DeepWindowDto[];
   now: Date;
+  next: CockpitDto["nextMeeting"];
+  today: string;
 }) {
   const nowMinutes = now.getHours() * 60 + now.getMinutes();
   type Entry =
@@ -403,7 +403,20 @@ function Timeline({
     const { event } = entry;
     const current =
       event.startMinutes <= nowMinutes && nowMinutes < event.startMinutes + event.durationMinutes;
-    items.push(<EventRow key={event.id} event={event} current={current} nowMinutes={nowMinutes} />);
+    const highlight =
+      next !== null &&
+      next.date === today &&
+      next.startMinutes === event.startMinutes &&
+      next.title === event.title;
+    items.push(
+      <EventRow
+        key={event.id}
+        event={event}
+        current={current}
+        highlight={highlight}
+        nowMinutes={nowMinutes}
+      />
+    );
   }
   if (!markerPlaced) items.push(<NowMarker key="now" nowMinutes={nowMinutes} />);
   return <ol className="kok-tl">{items}</ol>;
@@ -437,7 +450,6 @@ export function CockpitSections({
   const t = useT();
   const [energyFilter, setEnergyFilter] = useState<EnergyFilter>("all");
   const allItems = data.queue.flatMap((g) => g.items);
-  const totalQueueTasks = allItems.length;
   const deepCount = allItems.filter((i) => i.energy === "deep").length;
   const quickCount = allItems.filter((i) => i.energy === "quick").length;
   const hasEnergy = deepCount + quickCount > 0;
@@ -524,7 +536,6 @@ export function CockpitSections({
       return { ...g, items };
     })
     .filter((g) => g.items.length > 0);
-  const nowMinutes = now.getHours() * 60 + now.getMinutes();
   const next = data.nextMeeting;
   const free = 3 - data.topics.length;
 
@@ -608,83 +619,9 @@ export function CockpitSections({
           ) : null}
         </div>
       ) : null}
-      <section className="kok-tiles tiles" aria-label={t("home:cockpit.tilesAria")}>
-        <div className="kok-tile kok-tile--accent tile tile--accent">
-          <span className="kok-tile__label">{t("home:cockpit.nextMeetingLabel")}</span>
-          <span className="kok-tile__value">{next ? hhmm(next.startMinutes) : "—"}</span>
-          <span className="kok-tile__meta">
-            {next
-              ? next.date !== data.date
-                ? `${meetingDayLabel(next.date, data.date)} · ${next.title}`
-                : next.startMinutes <= nowMinutes
-                  ? t("home:cockpit.meetingInProgress", { title: next.title })
-                  : t("home:cockpit.meetingInMinutes", {
-                      when: minutesToHm(minutesUntil(nowMinutes, next.startMinutes)),
-                      title: next.title,
-                    })
-              : t("home:cockpit.noUpcomingMeetings")}
-          </span>
-          {next?.link ? (
-            <a
-              className="kok-btn kok-btn--sm kok-tile__join"
-              href={next.link}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={t("home:cockpit.joinMeetingAria", { title: next.title })}
-            >
-              {t("home:cockpit.joinMeeting")}
-            </a>
-          ) : null}
-        </div>
-        <div className="kok-tile tile">
-          <span className="kok-tile__label">{t("home:cockpit.queueTileLabel")}</span>
-          <span className="kok-tile__value">{totalQueueTasks}</span>
-          <span className="kok-tile__meta">
-            {hasEnergy
-              ? t("home:cockpit.queueTileEnergyMeta", { deep: deepCount, quick: quickCount })
-              : t("home:cockpit.queueTileGroupsMeta", { count: data.queue.length })}
-          </span>
-        </div>
-        <div className="kok-tile tile">
-          <span className="kok-tile__label">{t("home:cockpit.activeTopicsLabel")}</span>
-          <span className="kok-tile__value">
-            {data.topics.length}
-            <span className="kok-tile__sub"> / 3</span>
-          </span>
-          <span className="kok-tile__meta">
-            {free === 0
-              ? t("home:cockpit.topicsLimit")
-              : free === 3
-                ? t("home:cockpit.pinProjectsHint")
-                : free === 1
-                  ? t("home:cockpit.oneFreeSlot")
-                  : t("home:cockpit.twoFreeSlots")}
-          </span>
-        </div>
-        {data.inbox ? (
-          <div className="kok-tile tile">
-            <span className="kok-tile__label">{t("home:inbox.title")}</span>
-            <span className="kok-tile__value">{data.inbox.open}</span>
-            <span className="kok-tile__meta">
-              {data.inbox.open === 0
-                ? t("home:cockpit.inboxEmpty")
-                : t("home:cockpit.inboxEveningSort")}
-            </span>
-          </div>
-        ) : null}
-        {data.git ? (
-          <div className="kok-tile tile">
-            <span className="kok-tile__label">{t("home:cockpit.commitsTodayLabel")}</span>
-            <span className="kok-tile__value">{data.git.commitsToday}</span>
-            <span className="kok-tile__meta">{projectsLabel(data.git.projectsWithCommits)}</span>
-          </div>
-        ) : null}
-      </section>
 
       <div className="kok-grid">
         <div className="kok-col">
-          <ReviewRequests apiFetch={apiFetch} />
-
           <section className="kok-panel" aria-label={t("home:cockpit.dayAxisAria")}>
             <div className="kok-panel__head">
               <h3 className="kok-panel__title">
@@ -692,15 +629,30 @@ export function CockpitSections({
               </h3>
               <span className="kok-chip">00–24</span>
             </div>
+            {next && next.date !== data.date ? (
+              <p className="kok-tl__later">
+                <span className="kok-chip kok-chip--accent">
+                  {t("home:cockpit.nextMeetingLater", {
+                    day: meetingDayLabel(next.date, data.date),
+                    time: hhmm(next.startMinutes),
+                    title: next.title,
+                  })}
+                </span>
+              </p>
+            ) : null}
             {data.events.length === 0 ? (
               <p className="kok-empty-msg">{t("home:cockpit.noEventsToday")}</p>
             ) : (
-              <Timeline events={data.events} windows={data.windows} now={now} />
+              <Timeline
+                events={data.events}
+                windows={data.windows}
+                now={now}
+                next={next}
+                today={data.date}
+              />
             )}
           </section>
 
-          <ReviewHistory apiFetch={apiFetch} day={data.date} />
-          <CommitHistory apiFetch={apiFetch} day={data.date} />
           <WeekReview
             key={data.date}
             apiFetch={apiFetch}
@@ -711,6 +663,7 @@ export function CockpitSections({
         </div>
 
         <div className="kok-col">
+          <ReviewRequests apiFetch={apiFetch} />
           <OpenPrs apiFetch={apiFetch} />
 
           <section className="kok-panel kok-queue" aria-label={t("home:cockpit.queueTodayAria")}>
@@ -791,7 +744,9 @@ export function CockpitSections({
             <h3 className="kok-panel__title">
               <b>{t("home:cockpit.focusBold")}</b> · {t("home:cockpit.focusSaveState")}
             </h3>
-            <span className="kok-focus__limit">{t("home:cockpit.focusLimit")}</span>
+            <span className="kok-focus__limit">
+              {t("home:cockpit.focusCount", { count: data.topics.length })}
+            </span>
             <button
               type="button"
               onClick={onChangeActive}

@@ -49,7 +49,6 @@ describe("WeekReview po angielsku", () => {
       />
     );
     expect(screen.getByText("Week review")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Show" }));
     expect(await screen.findByText("commits 5 · PRs 1")).toBeTruthy();
     expect(screen.getByText("Reviews: approved 1, comments 1, PRs 2")).toBeTruthy();
     expect(screen.getByText("Meetings: 3 (180 min)")).toBeTruthy();

@@ -103,7 +103,12 @@ describe("DiagnosticsView", () => {
     render(<DiagnosticsView apiFetch={apiFetch} />);
     await screen.findByText("node");
     await userEvent.click(screen.getByRole("button", { name: "Odśwież" }));
-    await waitFor(() => expect(apiFetch).toHaveBeenCalledTimes(2));
+    // statystyki (historia review i commitów) pobierają własne dane, liczymy tylko porty
+    await waitFor(() =>
+      expect(
+        apiFetch.mock.calls.filter((c) => String(c[0]) === "/api/diagnostics/ports")
+      ).toHaveLength(2)
+    );
   });
 
   it("błąd API pokazuje komunikat", async () => {

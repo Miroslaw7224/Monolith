@@ -1,5 +1,7 @@
 export const diagnostics = {
-  title: "Diagnostyka",
+  title: "Stan",
+  statsTitle: "Statystyki",
+  portsTitle: "Porty",
   subtitle:
     "Porty TCP w stanie LISTEN w WSL i Windows. Tylko odczyt; aplikacja niczego nie zabija.",
   refresh: "Odśwież",

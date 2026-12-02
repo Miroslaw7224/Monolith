@@ -19,12 +19,12 @@ test("ostatnia komenda przechodzi do Kodeksu z hintem Alt+9", () => {
   expect(selectCard).toHaveBeenCalledWith("kodeks");
 });
 
-test("ostatnia komenda przechodzi do Diagnostyki z hintem Alt+0", () => {
+test("ostatnia komenda przechodzi do karty Stan z hintem Alt+0", () => {
   const selectCard = vi.fn();
   const cmds = buildCardCommands(selectCard, i18n.t);
   expect(cmds[9]).toMatchObject({
     id: "go-diagnostyka",
-    label: "Przejdź: Diagnostyka",
+    label: "Przejdź: Stan",
     hint: "Alt+0",
   });
   cmds[9].run();

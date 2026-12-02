@@ -49,22 +49,18 @@ afterEach(() => {
 });
 
 describe("WeekReview", () => {
-  test("zwinięty panel nie pobiera danych; rozwinięcie pobiera raz", async () => {
+  test("panel jest rozwinięty na stałe: pobiera dane raz, bez przycisku Pokaż/Ukryj", async () => {
     const { apiFetch } = mount();
     expect(screen.getByText("Przegląd tygodnia")).toBeTruthy();
-    expect(apiFetch).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Pokaż" }));
+    expect(screen.queryByRole("button", { name: "Pokaż" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Ukryj" })).toBeNull();
     expect(await screen.findByText("Monolith")).toBeTruthy();
     expect(apiFetch).toHaveBeenCalledTimes(1);
     expect(apiFetch).toHaveBeenCalledWith("/api/cockpit/week-review");
-    fireEvent.click(screen.getByRole("button", { name: "Ukryj" }));
-    fireEvent.click(screen.getByRole("button", { name: "Pokaż" }));
-    expect(apiFetch).toHaveBeenCalledTimes(1);
   });
 
   test("pokazuje projekty, zamknięcia dnia, review i spotkania", async () => {
     mount();
-    fireEvent.click(screen.getByRole("button", { name: "Pokaż" }));
     expect(await screen.findByText("commity 5 · PR 1")).toBeTruthy();
     expect(screen.getByText("Zaczep Monolith", { exact: false })).toBeTruthy();
     expect(screen.getByText("Review: zatwierdzone 1, komentarze 1, PR 2")).toBeTruthy();
@@ -74,7 +70,6 @@ describe("WeekReview", () => {
   test("ostrzeżenie o danych firmy tylko przy containsWork", async () => {
     const apiFetch = vi.fn().mockResolvedValue(ok(REVIEW));
     const first = mount({ apiFetch });
-    fireEvent.click(screen.getByRole("button", { name: "Pokaż" }));
     await screen.findByText("Monolith");
     expect(screen.queryByText("Dane z firmy: sprawdź, gdzie wklejasz.")).toBeNull();
     cleanup();
@@ -88,7 +83,6 @@ describe("WeekReview", () => {
       })
     );
     render(<WeekReview {...first} />);
-    fireEvent.click(screen.getByRole("button", { name: "Pokaż" }));
     expect(await screen.findByText("Dane z firmy: sprawdź, gdzie wklejasz.")).toBeTruthy();
   });
 
@@ -96,7 +90,6 @@ describe("WeekReview", () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
     mount();
-    fireEvent.click(screen.getByRole("button", { name: "Pokaż" }));
     fireEvent.click(await screen.findByRole("button", { name: "Kopiuj prompt dla agenta" }));
     await waitFor(() => expect(writeText).toHaveBeenCalledWith(REVIEW.prompt));
     expect(await screen.findByText("Skopiowano")).toBeTruthy();
@@ -110,7 +103,6 @@ describe("WeekReview", () => {
       apiFetch,
       focus: { weekStart: "2026-11-16", text: "Stary focus" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Pokaż" }));
     const input = (await screen.findByLabelText("Focus na ten tydzień")) as HTMLInputElement;
     expect(input.value).toBe("Stary focus");
     fireEvent.change(input, { target: { value: "Domknąć słownik tagów" } });
@@ -128,7 +120,6 @@ describe("WeekReview", () => {
       Promise.resolve(url === "/api/cockpit/week-focus" ? fail() : ok(REVIEW))
     );
     const { onFocusSaved } = mount({ apiFetch });
-    fireEvent.click(screen.getByRole("button", { name: "Pokaż" }));
     const save = (await screen.findByRole("button", { name: "Zapisz" })) as HTMLButtonElement;
     expect(save.disabled).toBe(true);
     fireEvent.change(screen.getByLabelText("Focus na ten tydzień"), { target: { value: "X" } });
@@ -139,20 +130,17 @@ describe("WeekReview", () => {
 
   test("„Zmień aktywne tematy” woła onChangeActive", async () => {
     const { onChangeActive } = mount();
-    fireEvent.click(screen.getByRole("button", { name: "Pokaż" }));
     fireEvent.click(await screen.findByRole("button", { name: "Zmień aktywne tematy" }));
     expect(onChangeActive).toHaveBeenCalledTimes(1);
   });
 
-  test("po nieudanym pobraniu ponowne otwarcie panelu ponawia żądanie", async () => {
+  test("po nieudanym pobraniu przycisk Ponów ponawia żądanie", async () => {
     const apiFetch = vi.fn().mockResolvedValueOnce(fail()).mockResolvedValueOnce(ok(REVIEW));
     mount({ apiFetch });
-    fireEvent.click(screen.getByRole("button", { name: "Pokaż" }));
-    expect(await screen.findByText("Nie udało się wczytać przeglądu")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Ukryj" }));
-    fireEvent.click(screen.getByRole("button", { name: "Pokaż" }));
+    expect(await screen.findByText(/Nie udało się wczytać przeglądu/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Ponów" }));
     expect(await screen.findByText("Monolith")).toBeTruthy();
-    expect(screen.queryByText("Nie udało się wczytać przeglądu")).toBeNull();
+    expect(screen.queryByText(/Nie udało się wczytać przeglądu/)).toBeNull();
     expect(apiFetch).toHaveBeenCalledTimes(2);
   });
 
@@ -161,7 +149,6 @@ describe("WeekReview", () => {
     ["odpowiedź bez projects", () => ok({ git: {} })],
   ])("błąd pobierania: %s pokazuje komunikat", async (_name, response) => {
     mount({ apiFetch: vi.fn().mockResolvedValue(response()) });
-    fireEvent.click(screen.getByRole("button", { name: "Pokaż" }));
-    expect(await screen.findByText("Nie udało się wczytać przeglądu")).toBeTruthy();
+    expect(await screen.findByText(/Nie udało się wczytać przeglądu/)).toBeTruthy();
   });
 });

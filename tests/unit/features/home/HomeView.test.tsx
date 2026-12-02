@@ -415,7 +415,7 @@ test("oś dnia: godzina i tytuł; pusty stan", async () => {
   respond(FULL);
   const { unmount } = render(<HomeView {...defaultProps} />);
   expect(await screen.findByText("Spotkanie zespołu")).toBeInTheDocument();
-  expect(screen.getAllByText("09:30")).toHaveLength(2); // oś czasu + kafel
+  expect(screen.getAllByText("09:30")).toHaveLength(1);
   unmount();
 
   respond(EMPTY);
@@ -445,7 +445,11 @@ test("„Zmień aktywne”: wybór, zapis PUT i odświeżenie Kokpitu", async ()
   fireEvent.click(screen.getByRole("button", { name: "Zmień aktywne" }));
   const monolith = await screen.findByLabelText("Monolith");
   fireEvent.click(monolith);
-  fireEvent.click(screen.getByRole("button", { name: "Zapisz" }));
+  fireEvent.click(
+    within(screen.getByRole("dialog", { name: "Zmień aktywne tematy" })).getByRole("button", {
+      name: "Zapisz",
+    })
+  );
 
   await waitFor(() => {
     const put = mockApiFetch.mock.calls.find(
@@ -524,7 +528,7 @@ describe("odświeżanie Kokpitu po zmianach z zewnątrz (agent, API)", () => {
     respond({
       ...FULL,
       nextMeeting: {
-        date: "2026-11-13",
+        date: "2026-11-14",
         title: "QA Testers",
         startMinutes: 20 * 60,
         durationMinutes: 60,
@@ -589,7 +593,11 @@ test("picker: przypięty projekt, który chwilowo nie wczytał się w tematach, 
   await screen.findByText("NEXUS");
   fireEvent.click(screen.getByRole("button", { name: "Zmień aktywne" }));
   expect(await screen.findByLabelText("Inny")).toBeChecked();
-  fireEvent.click(screen.getByRole("button", { name: "Zapisz" }));
+  fireEvent.click(
+    within(screen.getByRole("dialog", { name: "Zmień aktywne tematy" })).getByRole("button", {
+      name: "Zapisz",
+    })
+  );
   await waitFor(() => {
     const put = mockApiFetch.mock.calls.find(
       ([url, init]) => url === "/api/cockpit/pinned" && init?.method === "PUT"
@@ -625,9 +633,17 @@ test("picker: błąd PUT (np. 409) pokazuje komunikat serwera i nie zamyka okna"
   );
   fireEvent.click(screen.getByRole("button", { name: "Zmień aktywne" }));
   await screen.findByLabelText("Monolith");
-  fireEvent.click(screen.getByRole("button", { name: "Zapisz" }));
+  fireEvent.click(
+    within(screen.getByRole("dialog", { name: "Zmień aktywne tematy" })).getByRole("button", {
+      name: "Zapisz",
+    })
+  );
   expect(await screen.findByText("Plik zmienił się w międzyczasie")).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "Zapisz" })).toBeInTheDocument();
+  expect(
+    within(screen.getByRole("dialog", { name: "Zmień aktywne tematy" })).getByRole("button", {
+      name: "Zapisz",
+    })
+  ).toBeInTheDocument();
 });
 
 describe("K1: układ wg makiety", () => {
@@ -648,27 +664,13 @@ describe("K1: układ wg makiety", () => {
     expect(screen.getByText("1 spotkanie dziś · 1 okno Deep Work")).toBeInTheDocument();
   });
 
-  test("kafel następnego spotkania: godzina i „za N min”", async () => {
+  test("oś dnia: najbliższe (tu trwające) spotkanie ma akcent, pozostałe wydarzenia nie", async () => {
     respond(FULL);
     render(<HomeView {...defaultProps} />);
-    await screen.findByText("Następne spotkanie");
-    expect(screen.getAllByText("09:30")).toHaveLength(2);
-    expect(screen.getByText(/trwa · Spotkanie zespołu/)).toBeInTheDocument();
-  });
-
-  test("kafel następnego spotkania: odliczanie powyżej godziny w godzinach i minutach", async () => {
-    respond({
-      ...FULL,
-      nextMeeting: {
-        date: "2026-11-13",
-        title: "QA Testers",
-        startMinutes: 18 * 60 + 23, // teraz 09:48 → za 8 h 35 min
-        durationMinutes: 60,
-        link: null,
-      },
-    });
-    render(<HomeView {...defaultProps} />);
-    expect(await screen.findByText("za 8 h 35 min · QA Testers")).toBeInTheDocument();
+    const axis = await screen.findByRole("region", { name: "Oś dnia" });
+    const next = within(axis).getByText("Spotkanie zespołu").closest("li") as HTMLElement;
+    expect(next).toHaveClass("kok-tl__item--next");
+    expect(axis.querySelectorAll(".kok-tl__item--next")).toHaveLength(1);
   });
 
   test("karta tematu: branch, bloker, ostatnio z pewnością i chipy liczników", async () => {
@@ -714,7 +716,12 @@ describe("K1: układ wg makiety", () => {
     render(<HomeView {...defaultProps} />);
     await screen.findByText("NEXUS");
     fireEvent.click(screen.getByText("Wolne miejsce na trzeci temat"));
-    expect(await screen.findByRole("button", { name: "Zapisz" })).toBeInTheDocument();
+    expect(
+      within(await screen.findByRole("dialog", { name: "Zmień aktywne tematy" })).getByRole(
+        "button",
+        { name: "Zapisz" }
+      )
+    ).toBeInTheDocument();
   });
 
   test("oś dnia: znacznik „teraz” i zakres godzin", async () => {
@@ -735,22 +742,17 @@ describe("K1: układ wg makiety", () => {
     expect(await screen.findByText("1 ostrzeżenie")).toBeInTheDocument();
   });
 
-  test("kafel „Commity dziś” i gałąź w pasku statusu (K7)", async () => {
+  test("gałąź w pasku statusu (K7)", async () => {
     respond(FULL);
     render(<HomeView {...defaultProps} />);
-    expect(await screen.findByText("Commity dziś")).toBeInTheDocument();
-    const tile = screen.getByText("Commity dziś").closest(".kok-tile") as HTMLElement;
-    expect(tile).toHaveTextContent("4");
-    expect(tile).toHaveTextContent("2 projekty");
-    const bar = screen.getByLabelText("Pasek statusu");
-    expect(bar).toHaveTextContent("branch feat/k7");
+    const bar = await screen.findByLabelText("Pasek statusu");
+    await waitFor(() => expect(bar).toHaveTextContent("branch feat/k7"));
   });
 
-  test("bez dostępnego gita: brak kafla i brak gałęzi w pasku (nic nie zmyślamy)", async () => {
+  test("bez dostępnego gita: brak gałęzi w pasku (nic nie zmyślamy)", async () => {
     respond(EMPTY);
     render(<HomeView {...defaultProps} />);
     await screen.findByText("zsynchronizowany");
-    expect(screen.queryByText("Commity dziś")).not.toBeInTheDocument();
     expect(screen.getByLabelText("Pasek statusu")).not.toHaveTextContent("branch");
   });
 
@@ -850,67 +852,15 @@ describe("K1: układ wg makiety", () => {
     const list = await screen.findByRole("list", { name: "Ostrzeżenia" });
     expect(list).toHaveTextContent("pominięto błędny termin");
     expect(screen.queryByText("stan spójny")).not.toBeInTheDocument();
-    const labels = [...document.querySelectorAll(".kok-tile__label")].map((n) => n.textContent);
-    expect(labels).not.toContain("Ostrzeżenia");
     expect(screen.getByLabelText("Pasek statusu")).toHaveTextContent("1 ostrzeżenie");
   });
 
-  test("historia commitów: słupki dzień po dniu z sumą i podziałem na projekty (K8)", async () => {
+  test("nagłówek panelu Inbox pokazuje liczbę otwartych wpisów (K3)", async () => {
     respond(FULL);
     render(<HomeView {...defaultProps} />);
-    const panel = await screen.findByRole("region", { name: "Historia commitów" });
-    expect(panel).toHaveTextContent("7 commitów · 1 PR w 3 dni");
-    expect(
-      within(panel).getByText("PR", { selector: ".kok-history__legend-pr" })
-    ).toBeInTheDocument();
-    expect(mockApiFetch).toHaveBeenCalledWith("/api/cockpit/commits?days=7");
-    const bars = within(panel).getAllByRole("img");
-    expect(bars).toHaveLength(3);
-    expect(bars[0]).toHaveAccessibleName("11 listopada: brak commitów");
-    expect(bars[1]).toHaveAccessibleName("12 listopada: 5 commitów (NEXUS 4, Monolith 1), 1 PR");
-    expect(bars[2]).toHaveAccessibleName("13 listopada: 2 commity (NEXUS 2)");
-  });
-
-  test("historia commitów: bez dostępnych repo panelu nie ma, błąd API nic nie psuje", async () => {
-    respond(FULL);
-    const base = mockApiFetch.getMockImplementation()!;
-    mockApiFetch.mockImplementation((url: string, init?: RequestInit) =>
-      url.startsWith("/api/cockpit/commits")
-        ? Promise.resolve({
-            ok: true,
-            json: async () => ({ ...HISTORY, available: false, total: 0, days: [] }),
-          })
-        : base(url, init)
-    );
-    const { unmount } = render(<HomeView {...defaultProps} />);
-    await screen.findByText("Commity dziś");
-    await waitFor(() => expect(mockApiFetch).toHaveBeenCalledWith("/api/cockpit/commits?days=7"));
-    expect(screen.queryByRole("region", { name: "Historia commitów" })).not.toBeInTheDocument();
-    unmount();
-
-    mockApiFetch.mockImplementation((url: string, init?: RequestInit) =>
-      url.startsWith("/api/cockpit/commits")
-        ? Promise.resolve({ ok: false, status: 500, json: async () => ({}) })
-        : base(url, init)
-    );
-    render(<HomeView {...defaultProps} />);
-    expect(await screen.findByText("Commity dziś")).toBeInTheDocument();
-    expect(screen.queryByRole("region", { name: "Historia commitów" })).not.toBeInTheDocument();
-  });
-
-  test("kafel Inbox: liczba otwartych; bez danych kafla nie ma (K3)", async () => {
-    respond(FULL);
-    const { unmount } = render(<HomeView {...defaultProps} />);
-    const tile = (await screen.findByText("Inbox", { selector: ".kok-tile__label" })).closest(
-      ".kok-tile"
-    ) as HTMLElement;
-    expect(tile).toHaveTextContent("2");
-    expect(tile).toHaveTextContent("do segregacji wieczorem");
-    unmount();
-    respond(EMPTY);
-    render(<HomeView {...defaultProps} />);
-    await screen.findByText("zsynchronizowany");
-    expect(screen.queryByText("Inbox", { selector: ".kok-tile__label" })).not.toBeInTheDocument();
+    const panel = await screen.findByRole("region", { name: "Inbox" });
+    const heading = within(panel).getByRole("heading", { name: /Inbox/ });
+    await waitFor(() => expect(heading).toHaveTextContent(/Inbox \(\d+\)/));
   });
 
   test("panel Inbox: lista z typami, dodanie wpisu (POST) i oznaczenie jako gotowe (PATCH)", async () => {
@@ -1249,14 +1199,10 @@ describe("K1: układ wg makiety", () => {
     expect(onInboxFocused).toHaveBeenCalled();
   });
 
-  test("energia: znaczniki w kolejce, podsumowanie w kaflu i filtr deep/quick (K2)", async () => {
+  test("energia: znaczniki w kolejce i filtr deep/quick (K2)", async () => {
     respond(FULL);
     render(<HomeView {...defaultProps} />);
     const queue = await screen.findByRole("region", { name: "Kolejka na dziś" });
-    const tile = screen
-      .getByText("Kolejka zadań", { selector: ".kok-tile__label" })
-      .closest(".kok-tile") as HTMLElement;
-    expect(tile).toHaveTextContent("1 deep · 1 quick");
 
     expect(within(queue).getByText("Zaległa faktura")).toBeInTheDocument();
     expect(within(queue).getByText("Wysłać wniosek")).toBeInTheDocument();
@@ -1284,7 +1230,7 @@ describe("K1: układ wg makiety", () => {
     expect(within(queue).getByText("Wysłać wniosek")).toBeInTheDocument();
   });
 
-  test("bez zadań z energią: kafel pokazuje liczbę grup, filtry się nie pojawiają", async () => {
+  test("bez zadań z energią: filtry się nie pojawiają", async () => {
     const noEnergy: CockpitDto = {
       ...FULL,
       queue: FULL.queue.map((g) => ({ ...g, items: g.items.map((i) => ({ ...i, energy: null })) })),
@@ -1292,10 +1238,6 @@ describe("K1: układ wg makiety", () => {
     respond(noEnergy);
     render(<HomeView {...defaultProps} />);
     const queue = await screen.findByRole("region", { name: "Kolejka na dziś" });
-    const tile = screen
-      .getByText("Kolejka zadań", { selector: ".kok-tile__label" })
-      .closest(".kok-tile") as HTMLElement;
-    expect(tile).toHaveTextContent("2 grup projektowych");
     expect(within(queue).queryByRole("button", { name: "deep" })).not.toBeInTheDocument();
   });
 
@@ -1303,18 +1245,14 @@ describe("K1: układ wg makiety", () => {
     respond(FULL);
     render(<HomeView {...defaultProps} />);
     await screen.findByText("Spotkanie zespołu");
-    // kafel „Następne spotkanie” i wiersz osi czasu; wydarzenie bez linku nie ma przycisku
+    // tylko wiersz osi czasu z linkiem; wydarzenie bez linku nie ma przycisku
     const links = screen.getAllByRole("link", { name: /Dołącz/ });
-    expect(links).toHaveLength(2);
+    expect(links).toHaveLength(1);
     for (const a of links) {
       expect(a).toHaveAttribute("href", "https://meet.google.com/gon-fztr-zrn");
       expect(a).toHaveAttribute("target", "_blank");
       expect(a).toHaveAttribute("rel", "noopener noreferrer");
     }
-    const tile = screen
-      .getByText("Następne spotkanie", { selector: ".kok-tile__label" })
-      .closest(".kok-tile") as HTMLElement;
-    expect(within(tile).getByRole("link", { name: /Dołącz/ })).toBeInTheDocument();
   });
 
   test("oś dnia: BRIEF jako lista punktów tylko przy wydarzeniach, które się nie skończyły (K4)", async () => {
@@ -1346,14 +1284,12 @@ describe("K1: układ wg makiety", () => {
     expect(screen.queryByText("Stary")).not.toBeInTheDocument();
   });
 
-  test("układ: commity pod osią czasu, inbox pod kolejką (te same kolumny)", async () => {
+  test("układ: inbox pod kolejką (ta sama kolumna), oś dnia w drugiej", async () => {
     respond(FULL);
     render(<HomeView {...defaultProps} />);
     const timeline = await screen.findByRole("region", { name: "Oś dnia" });
     const queue = screen.getByRole("region", { name: "Kolejka na dziś" });
-    const history = await screen.findByRole("region", { name: "Historia commitów" });
     const inbox = await screen.findByRole("region", { name: "Inbox" });
-    expect(timeline.parentElement).toBe(history.parentElement);
     expect(queue.parentElement).toBe(inbox.parentElement);
     expect(timeline.parentElement).not.toBe(queue.parentElement);
   });
@@ -1418,7 +1354,7 @@ describe("K1: układ wg makiety", () => {
     expect(within(queue).getByText("bez terminu")).toBeInTheDocument();
   });
 
-  test("pilne zadania są na samej górze Kokpitu, przed kafelkami, i nie dublują się w kolejce", async () => {
+  test("pilne zadania są na samej górze Kokpitu, przed osią dnia, i nie dublują się w kolejce", async () => {
     respond({
       ...FULL,
       queue: [
@@ -1453,8 +1389,8 @@ describe("K1: układ wg makiety", () => {
     render(<HomeView {...defaultProps} />);
     const urgent = await screen.findByRole("region", { name: "Pilne" });
     expect(within(urgent).getByText("Zadzwonić do banku")).toBeInTheDocument();
-    const tiles = screen.getByRole("region", { name: "Liczby dnia" });
-    expect(urgent.compareDocumentPosition(tiles) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const axis = screen.getByRole("region", { name: "Oś dnia" });
+    expect(urgent.compareDocumentPosition(axis) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
     const queue = screen.getByRole("region", { name: "Kolejka na dziś" });
     expect(within(queue).getByText("Zwykłe zadanie")).toBeInTheDocument();
@@ -1663,15 +1599,6 @@ describe("K1: układ wg makiety", () => {
     expect(
       within(queue).queryByRole("button", { name: /Pokaż wszystkie/ })
     ).not.toBeInTheDocument();
-  });
-
-  test("historia: liczba commitów i liczba PR mają osobne znaczniki kolorów", async () => {
-    respond(FULL);
-    render(<HomeView {...defaultProps} />);
-    const panel = await screen.findByRole("region", { name: "Historia commitów" });
-    expect(panel.querySelectorAll(".kok-history__commit-value")).toHaveLength(3);
-    expect(panel.querySelectorAll(".kok-history__pr-value")).toHaveLength(1);
-    expect(panel.querySelector(".kok-history__pr-value")).toHaveTextContent("1");
   });
 
   const completeCalls = () =>
@@ -1961,7 +1888,7 @@ describe("K1: układ wg makiety", () => {
     expect(within(queue).getByText("Wysłać wniosek")).toBeInTheDocument();
   });
 
-  test("następne spotkanie z innego dnia: godzina i dzień, odnośnik Dołącz", async () => {
+  test("następne spotkanie z innego dnia: dzień, godzina i tytuł w nagłówku osi dnia", async () => {
     respond({
       ...FULL,
       nextMeeting: {
@@ -1973,19 +1900,11 @@ describe("K1: układ wg makiety", () => {
       },
     });
     render(<HomeView {...defaultProps} />);
-    const tile = (
-      await screen.findByText("Następne spotkanie", { selector: ".kok-tile__label" })
-    ).closest(".kok-tile") as HTMLElement;
-    expect(tile).toHaveTextContent("20:00");
-    expect(tile).toHaveTextContent("Środa, 18 listopada · Career Guide");
-    expect(tile).not.toHaveTextContent("za ");
-    expect(within(tile).getByRole("link", { name: /Dołącz/ })).toHaveAttribute(
-      "href",
-      "https://meet.google.com/gon-fztr-zrn"
-    );
+    const axis = await screen.findByRole("region", { name: "Oś dnia" });
+    expect(axis).toHaveTextContent("Środa, 18 listopada · 20:00 · Career Guide");
   });
 
-  test("jutrzejsze spotkanie jest podpisane „jutro”; brak spotkań to „brak nadchodzących spotkań”", async () => {
+  test("jutrzejsze spotkanie jest podpisane „jutro” w nagłówku osi dnia", async () => {
     respond({
       ...FULL,
       nextMeeting: {
@@ -1996,27 +1915,17 @@ describe("K1: układ wg makiety", () => {
         link: null,
       },
     });
-    const { unmount } = render(<HomeView {...defaultProps} />);
-    const tile = (
-      await screen.findByText("Następne spotkanie", { selector: ".kok-tile__label" })
-    ).closest(".kok-tile") as HTMLElement;
-    expect(tile).toHaveTextContent("jutro · Daily");
-    unmount();
-    respond({ ...FULL, nextMeeting: null });
     render(<HomeView {...defaultProps} />);
-    const tile2 = (
-      await screen.findByText("Następne spotkanie", { selector: ".kok-tile__label" })
-    ).closest(".kok-tile") as HTMLElement;
-    expect(tile2).toHaveTextContent("brak nadchodzących spotkań");
+    const axis = await screen.findByRole("region", { name: "Oś dnia" });
+    expect(axis).toHaveTextContent("jutro · 09:00 · Daily");
   });
 });
 
 describe("panel „Do zrecenzowania”", () => {
-  test("kolejność w lewej kolumnie: Do zrecenzowania, oś dnia, Review, Commity", async () => {
+  test("kolejność w środkowej kolumnie: Do zrecenzowania, Otwarte PR, Kolejka", async () => {
     respond(FULL);
     render(<HomeView {...defaultProps} />);
-    await screen.findByRole("region", { name: "Historia review" });
-    const names = ["Prośby o review", "Oś dnia", "Historia review", "Historia commitów"];
+    const names = ["Prośby o review", "Otwarte PR", "Kolejka na dziś"];
     const panels = await Promise.all(names.map((name) => screen.findByRole("region", { name })));
     for (let i = 0; i < panels.length - 1; i++) {
       expect(
@@ -2025,12 +1934,14 @@ describe("panel „Do zrecenzowania”", () => {
     }
   });
 
-  test("stoi nad osią dnia", async () => {
+  test("oś dnia i Przegląd tygodnia są w lewej kolumnie, Do zrecenzowania w środkowej", async () => {
     respond(FULL);
     render(<HomeView {...defaultProps} />);
     const reviews = await screen.findByRole("region", { name: "Prośby o review" });
     const axis = screen.getByRole("region", { name: "Oś dnia" });
-    expect(reviews.compareDocumentPosition(axis) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const week = screen.getByRole("region", { name: "Przegląd tygodnia" });
+    expect(axis.parentElement).toBe(week.parentElement);
+    expect(reviews.parentElement).not.toBe(axis.parentElement);
   });
 });
 
@@ -2045,9 +1956,9 @@ test("pokazuje focus tygodnia u góry Kokpitu; bez focusu nie ma linii", async (
   expect(screen.queryByText(/Focus tygodnia:/)).toBeNull();
 });
 
-test("panel Przegląd tygodnia jest w Kokpicie, zwinięty, i nie pobiera danych", async () => {
+test("panel Przegląd tygodnia jest w Kokpicie rozwinięty na stałe i pobiera dane", async () => {
   render(<HomeView {...defaultProps} />);
   const panel = await screen.findByRole("region", { name: "Przegląd tygodnia" });
-  expect(within(panel).getByRole("button", { name: "Pokaż" })).toBeInTheDocument();
-  expect(mockApiFetch).not.toHaveBeenCalledWith("/api/cockpit/week-review");
+  expect(within(panel).queryByRole("button", { name: "Pokaż" })).toBeNull();
+  await waitFor(() => expect(mockApiFetch).toHaveBeenCalledWith("/api/cockpit/week-review"));
 });

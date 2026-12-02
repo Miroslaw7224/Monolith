@@ -207,13 +207,10 @@ describe("HomeView po angielsku", () => {
     respond(cockpitWithEnergyQueue);
     render(<HomeView {...defaultProps} />);
     await screen.findByRole("region", { name: "Kolejka na dziś" });
-    // Historia commitów woła API we własnym efekcie, już po nagłówku kolejki:
-    // bez tego oczekiwania jej fetch mógł trafić do licznika dopiero po zmianie języka.
     // (InboxPanel renderuje się tylko przy `data.inbox`, którego ten zestaw nie ma.)
     await waitFor(() => {
       const urls = mockApiFetch.mock.calls.map((call) => String(call[0]));
       expect(urls).toContain("/api/cockpit");
-      expect(urls.some((url) => url.startsWith("/api/cockpit/commits"))).toBe(true);
     });
     const callsBefore = mockApiFetch.mock.calls.length;
 
