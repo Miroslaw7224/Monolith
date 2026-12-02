@@ -1,0 +1,25 @@
+[
+  {
+    "filePath": "/home/miro7224/projects/Brain_7224/Monolith/src/features/mind-maps/MindMapEditor.tsx",
+    "messages": [
+      {
+        "ruleId": null,
+        "message": "Unused eslint-disable directive (no problems were reported from 'react-hooks/exhaustive-deps').",
+        "line": 94,
+        "column": 3,
+        "severity": 1,
+        "fix": {
+          "range": [3443, 3491],
+          "text": " "
+        }
+      }
+    ],
+    "suppressedMessages": [],
+    "errorCount": 0,
+    "fatalErrorCount": 0,
+    "warningCount": 1,
+    "fixableErrorCount": 0,
+    "fixableWarningCount": 1,
+    "usedDeprecatedRules": []
+  }
+]

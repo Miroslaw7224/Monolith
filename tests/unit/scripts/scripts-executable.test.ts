@@ -13,6 +13,7 @@ const EXECUTABLE = [
   "scripts/helpers-check.py",
   "scripts/collect-decide.py",
   "scripts/open-agent",
+  "scripts/verify-summary.py",
 ];
 
 describe("skrypty pomocników w indeksie gita", () => {
