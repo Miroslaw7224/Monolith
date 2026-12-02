@@ -22,17 +22,17 @@
 
       /* kafle statystyk notatek */
       .not-tiles {
-        --cols: 4;
+        --cols: 3;
         margin-bottom: var(--s-5);
       }
       .not-tiles .tile__value {
         font-size: var(--fs-2xl);
       }
 
-      /* układ trzykolumnowy */
+      /* układ dwukolumnowy */
       .not-layout {
         display: grid;
-        grid-template-columns: 250px minmax(0, 1fr) 300px;
+        grid-template-columns: 1fr 1fr;
         gap: var(--s-4);
         align-items: start;
       }
@@ -274,38 +274,6 @@
         margin: 4px 0;
       }
 
-      /* PRAWA KOLUMNA: METADANE, BACKLINKI I DECYZJE */
-      .not-meta-col {
-        display: flex;
-        flex-direction: column;
-        gap: var(--s-4);
-      }
-      .not-card {
-        background: var(--surface);
-        border: 1px solid var(--line);
-        border-radius: var(--r-lg);
-        padding: var(--s-3) var(--s-4);
-      }
-      .not-card__head {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: var(--s-2);
-        margin-bottom: var(--s-3);
-        padding-bottom: var(--s-2);
-        border-bottom: 1px solid var(--line);
-      }
-      .not-card__title {
-        font: 600 var(--fs-xs)/1 var(--font-mono);
-        text-transform: uppercase;
-        letter-spacing: 1px;
-        color: var(--muted);
-        margin: 0;
-      }
-      .not-card__title b {
-        color: var(--text);
-      }
-
       /* metadane */
       .not-kv {
         display: grid;
@@ -328,82 +296,42 @@
       }
 
       /* linki zwrotne */
-      .not-backlinks {
-        list-style: none;
-        margin: 0;
-        padding: 0;
-        display: flex;
-        flex-direction: column;
-        gap: var(--s-2);
+
+      /* dwie szerokie kolumny, zwijane do paska */
+      .not-col { position: relative; min-width: 0; }
+      .not-col__toggle {
+        align-self: flex-end;
+        display: inline-flex; align-items: center; justify-content: center;
+        background: transparent; border: 1px solid var(--line); border-radius: var(--r-sm);
+        color: var(--muted); cursor: pointer; padding: 2px 6px;
       }
-      .not-backlink-item {
-        background: var(--surface-2);
-        border: 1px solid var(--line);
-        border-radius: var(--r-sm);
-        padding: var(--s-2) var(--s-3);
-        display: flex;
-        flex-direction: column;
-        gap: 2px;
-        font-size: var(--fs-xs);
-      }
-      .not-backlink-item:hover {
-        border-color: var(--accent);
-      }
-      .not-backlink-item a {
-        color: var(--text);
-        font-weight: 500;
-        text-decoration: none;
-      }
-      .not-backlink-item span {
-        font-family: var(--font-mono);
-        color: var(--muted);
-        font-size: 11px;
+      .not-col__toggle:hover { color: var(--text); border-color: var(--accent); }
+      .not-col--collapsed { overflow: hidden; padding: var(--s-2); }
+      .not-col--collapsed > :not(.not-col__toggle) { display: none; }
+      .not-col--collapsed .not-col__toggle { align-self: stretch; flex: 1; border: 0; }
+      .not-col__vlabel {
+        writing-mode: vertical-rl;
+        font: 600 var(--fs-xs)/1 var(--font-mono);
+        text-transform: uppercase; letter-spacing: 1px;
       }
 
-      /* wyszukiwarka decyzji w devlogach */
-      .not-decisions {
-        list-style: none;
-        margin: var(--s-2) 0 0;
-        padding: 0;
-        display: flex;
-        flex-direction: column;
-        gap: var(--s-2);
+      /* okno (modal) notatki */
+      .not-modal-overlay[hidden] { display: none; }
+      .not-modal-overlay {
+        position: fixed; inset: 0; z-index: 50;
+        background: rgba(13, 13, 16, 0.75); backdrop-filter: blur(4px);
+        display: flex; align-items: center; justify-content: center; padding: var(--s-4);
       }
-      .not-decision-item {
-        background: var(--surface-2);
-        border: 1px solid var(--line);
-        border-radius: var(--r-sm);
-        padding: var(--s-2) var(--s-3);
-        display: flex;
-        flex-direction: column;
-        gap: 3px;
-        font-size: var(--fs-xs);
+      .not-modal {
+        position: relative; width: 100%; max-width: 960px; max-height: 90vh; overflow-y: auto;
+        background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg);
+        box-shadow: 0 20px 48px rgba(0, 0, 0, 0.6);
       }
-      .not-decision-item__meta {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        font: 500 11px/1 var(--font-mono);
-        color: var(--muted);
-      }
-      .not-decision-item__prj {
-        color: var(--accent-text);
-        font-weight: 600;
-      }
-      .not-decision-item__title {
-        font-weight: 600;
-        color: var(--text);
-        line-height: 1.3;
-      }
-      .not-decision-item__why {
-        color: var(--muted);
-        font-family: var(--font-mono);
-        line-height: 1.35;
-      }
-      .not-decision-item__why b {
-        color: var(--text);
-        font-weight: 500;
-      }
+      .not-modal .not-editor-wrap { border: 0; border-radius: 0; min-height: 0; }
+      .not-modal .not-toolbar { padding-right: 56px; }
+      .not-modal .not-kv { padding: var(--s-3) var(--s-4) 0; grid-template-columns: 88px 1fr 88px 1fr; }
+      .not-modal__close { position: absolute; top: var(--s-2); right: var(--s-2); z-index: 1; }
+
     </style>
   </head>
   <body>
@@ -413,35 +341,24 @@
           <div>
             <p class="view-head__eyebrow">Alt+5 · Notatki</p>
             <h1 class="view-head__title">Baza wiedzy i notatki</h1>
-            <p class="view-head__sub">
-              Środa, 11 listopada 2026 · 142 notatki w vault · aktywna: Decyzja: porty V2 w Gen
-              Podsum AI
-            </p>
+            <p class="view-head__sub">142 notatki w bazie</p>
           </div>
           <div class="view-head__actions">
-            <button class="btn" data-toast="Nowa notatka w Inbox (atrapa)">+ Nowa notatka</button>
-            <button class="btn btn--primary" data-toast="Notatka zapisana w vault (atrapa)">
-              Zapisz (Ctrl+S)
-            </button>
+            <button class="btn" data-toast="Nowa notatka (atrapa)">+ Nowa notatka</button>
           </div>
         </header>
 
         <!-- kafle statystyk notatek -->
         <section class="tiles not-tiles" aria-label="Statystyki bazy wiedzy">
-          <div class="tile tile--accent" data-src="Vault/ · statystyki">
+          <div class="tile tile--accent" data-src="Vault/Notes/ · statystyki">
             <span class="tile__label">Notatki w bazie</span>
             <span class="tile__value">142</span>
-            <span class="tile__meta">8 katalogów głównych</span>
+            <span class="tile__meta">katalog Notes/</span>
           </div>
-          <div class="tile" data-src="Vault/ · zmodyfikowane">
-            <span class="tile__label">Zmienione dziś</span>
+          <div class="tile" data-src="Vault/Notes/ · dodane dziś">
+            <span class="tile__label">Dodane dziś</span>
             <span class="tile__value">4</span>
-            <span class="tile__meta">ostatnia zmiana 09:22</span>
-          </div>
-          <div class="tile" data-src="Projects/*/devlog.md · decyzje">
-            <span class="tile__label">Decyzje w devlogach</span>
-            <span class="tile__value">28</span>
-            <span class="tile__meta">ze wszystkich 7 projektów</span>
+            <span class="tile__meta">ostatnia 09:22</span>
           </div>
           <div class="tile" data-src="Inbox/inbox.md · elementy">
             <span class="tile__label">Do segregacji (Inbox)</span>
@@ -450,120 +367,80 @@
           </div>
         </section>
 
-        <!-- główny układ 3-kolumnowy -->
+        <!-- dwie kolumny, każda zwijana do paska (klik w « zwija) -->
         <div class="not-layout">
-          <!-- LEWA KOLUMNA: DRZEWO NOTATEK -->
-          <aside class="not-sidebar" aria-labelledby="not-tree-h" data-src="Vault/ · tree">
+          <aside class="not-sidebar not-col" aria-labelledby="not-tree-h" data-src="Vault/Notes/">
+            <button class="not-col__toggle" aria-label="Zwiń kolumnę Pliki">«</button>
             <div class="not-sidebar__head">
               <h2 class="not-sidebar__title" id="not-tree-h"><b>Pliki</b> · Markdown</h2>
-              <span class="chip">vault</span>
+              <span class="chip">142</span>
             </div>
-
-            <input
-              class="input"
-              placeholder="Szukaj notatki (Ctrl+P)..."
-              aria-label="Filtruj notatki"
-            />
-
+            <input class="input" placeholder="Szukaj notatki…" aria-label="Filtruj notatki" />
             <ul class="not-tree">
-              <!-- Folder Knowledge -->
               <li class="not-folder">
-                <div class="not-folder__name">
-                  <span>▾ Knowledge/</span>
-                  <span class="muted">42</span>
-                </div>
+                <div class="not-folder__name"><span>▾ Notes/</span><span class="muted">142</span></div>
                 <ul class="not-files">
-                  <li>
-                    <a class="not-file" href="#" data-toast="Otwarto wzorce-agentowe.md">
-                      <span class="not-file__name">wzorce-agentowe.md</span>
-                    </a>
-                  </li>
-                  <li>
-                    <a class="not-file" href="#" data-toast="Otwarto architektura-promptow.md">
-                      <span class="not-file__name">architektura-promptow.md</span>
-                    </a>
-                  </li>
+                  <li><a class="not-file not-file--active" href="#" aria-current="page"><span class="not-file__name">decyzja-porty-v2.md</span></a></li>
+                  <li><a class="not-file" href="#"><span class="not-file__name">stan-integracji-vite.md</span></a></li>
+                  <li><a class="not-file" href="#"><span class="not-file__name">code-sensei-complexity.md</span></a></li>
+                  <li><a class="not-file" href="#"><span class="not-file__name">wzorce-agentowe.md</span></a></li>
                 </ul>
-              </li>
-
-              <!-- Folder Projects -->
-              <li class="not-folder">
-                <div class="not-folder__name">
-                  <span>▾ Projects/</span>
-                  <span class="muted">64</span>
-                </div>
-                <ul class="not-files">
-                  <li>
-                    <!-- Aktywna notatka -->
-                    <a class="not-file not-file--active" href="#" aria-current="page">
-                      <span class="not-file__name">decyzja-porty-v2.md</span>
-                    </a>
-                  </li>
-                  <li>
-                    <a class="not-file" href="#" data-toast="Otwarto stan-integracji-vite.md">
-                      <span class="not-file__name">stan-integracji-vite.md</span>
-                    </a>
-                  </li>
-                  <li>
-                    <a class="not-file" href="#" data-toast="Otwarto code-sensei-complexity.md">
-                      <span class="not-file__name">code-sensei-complexity.md</span>
-                    </a>
-                  </li>
-                  <li>
-                    <a class="not-file" href="#" data-toast="Otwarto second-brain-karty.md">
-                      <span class="not-file__name">second-brain-karty.md</span>
-                    </a>
-                  </li>
-                </ul>
-              </li>
-
-              <!-- Folder Inbox -->
-              <li class="not-folder">
-                <div class="not-folder__name">
-                  <span>▸ Inbox/</span>
-                  <span class="muted">5</span>
-                </div>
-              </li>
-
-              <!-- Folder Sessions -->
-              <li class="not-folder">
-                <div class="not-folder__name">
-                  <span>▸ Sessions/</span>
-                  <span class="muted">31</span>
-                </div>
               </li>
             </ul>
-
-            <!-- Tagi -->
-            <div class="not-tags-sec" data-src="Vault/ · tags">
+            <div class="not-tags-sec" data-src="Notes/ · tagi z frontmattera">
               <h3 class="not-tags-title">Popularne tagi</h3>
               <div class="not-tags-wrap">
                 <button class="chip chip--accent" aria-pressed="true">#architektura</button>
                 <button class="chip" aria-pressed="false">#decyzje</button>
                 <button class="chip" aria-pressed="false">#gen-podsum-ai</button>
-                <button class="chip" aria-pressed="false">#save-state</button>
                 <button class="chip" aria-pressed="false">#prompting</button>
               </div>
             </div>
           </aside>
 
-          <!-- ŚRODKOWA KOLUMNA: EDYTOR I PODGLĄD MARKDOWN -->
-          <main class="not-editor-col" data-src="Projects/gen-podsum-ai/decyzja-porty-v2.md">
-            <div class="not-editor-wrap">
-              <div class="not-toolbar">
-                <div class="not-toolbar__path">
-                  <span>Projects/gen-podsum-ai/</span><b>decyzja-porty-v2.md</b>
-                </div>
-                <div class="not-toolbar__tools">
-                  <span class="chip chip--ok">zsynchronizowany</span>
-                  <div class="tabs" role="tablist">
-                    <button class="tabs__btn" role="tab" aria-selected="true">Podgląd</button>
-                    <button class="tabs__btn" role="tab" aria-selected="false">Edycja</button>
-                    <button class="tabs__btn" role="tab" aria-selected="false">Split</button>
-                  </div>
-                </div>
-              </div>
+          <aside class="not-sidebar not-col" aria-labelledby="not-nx-h" data-src="NEXUS/Vault/ · tylko odczyt">
+            <button class="not-col__toggle" aria-label="Zwiń kolumnę Baza wiedzy NEXUS">«</button>
+            <div class="not-sidebar__head">
+              <h2 class="not-sidebar__title" id="not-nx-h"><b>Baza wiedzy NEXUS</b> · tylko odczyt</h2>
+              <span class="chip">96</span>
+            </div>
+            <input class="input" placeholder="Szukaj w bazie NEXUS…" aria-label="Filtruj bazę NEXUS" />
+            <ul class="not-tree">
+              <li class="not-folder">
+                <div class="not-folder__name"><span>▾ Knowledge/</span><span class="muted">42</span></div>
+                <ul class="not-files">
+                  <li><a class="not-file" href="#"><span class="not-file__name">kodeks.md</span></a></li>
+                  <li><a class="not-file" href="#"><span class="not-file__name">ui-inspiracje-dashboardy.md</span></a></li>
+                </ul>
+              </li>
+              <li class="not-folder">
+                <div class="not-folder__name"><span>▸ Projects/</span><span class="muted">54</span></div>
+              </li>
+            </ul>
+          </aside>
+        </div>
+      </main>
 
+      <!-- notatka otwiera się w oknie, nie w kolumnie -->
+      <div class="not-modal-overlay" id="not-modal" hidden role="dialog" aria-modal="true" aria-label="Notatka">
+        <div class="not-modal" data-src="Notes/decyzja-porty-v2.md">
+          <button class="btn btn--sm not-modal__close" aria-label="Zamknij">×</button>
+          <div class="not-editor-wrap">
+            <div class="not-toolbar">
+              <div class="not-toolbar__path"><span>Notes/</span><b>decyzja-porty-v2.md</b></div>
+              <div class="not-toolbar__tools">
+                <div class="tabs" role="tablist">
+                  <button class="tabs__btn" role="tab" aria-selected="true">Podgląd</button>
+                  <button class="tabs__btn" role="tab" aria-selected="false">Edycja</button>
+                </div>
+                <button class="btn btn--sm btn--primary" data-toast="Notatka zapisana (atrapa)">Zapisz (Ctrl+S)</button>
+              </div>
+            </div>
+            <dl class="not-kv">
+              <dt>Utworzono</dt><dd>2026-11-10 17:40</dd>
+              <dt>Rozmiar</dt><dd>2.4 KB (410 słów)</dd>
+              <dt>Tagi</dt><dd>#architektura #decyzje</dd>
+            </dl>
               <article class="not-sheet">
                 <!-- Frontmatter -->
                 <div
@@ -642,120 +519,18 @@
                   >.
                 </p>
               </article>
-            </div>
-          </main>
-
-          <!-- PRAWA KOLUMNA: METADANE, BACKLINKI I WYSZUKIWARKA DECYZJI -->
-          <aside class="not-meta-col" aria-label="Szczegóły i powiązania notatki">
-            <!-- Metadane notatki -->
-            <section
-              class="not-card"
-              data-src="Projects/gen-podsum-ai/decyzja-porty-v2.md · metadane"
-            >
-              <div class="not-card__head">
-                <h3 class="not-card__title"><b>Metadane</b> · plik</h3>
-                <span class="chip">Markdown</span>
-              </div>
-              <dl class="not-kv">
-                <dt>Projekt</dt>
-                <dd><b>gen-podsum-ai</b></dd>
-                <dt>Utworzono</dt>
-                <dd>2026-11-10 17:40</dd>
-                <dt>Zmieniono</dt>
-                <dd>Dziś, 09:22</dd>
-                <dt>Rozmiar</dt>
-                <dd>2.4 KB (410 słów)</dd>
-                <dt>Tagi</dt>
-                <dd>#architektura #decyzje</dd>
-              </dl>
-            </section>
-
-            <!-- Linki zwrotne (Backlinks) -->
-            <section class="not-card" data-src="Vault/ · backlinks">
-              <div class="not-card__head">
-                <h3 class="not-card__title"><b>Linki zwrotne</b> (3)</h3>
-                <span class="chip">backlinks</span>
-              </div>
-              <ul class="not-backlinks">
-                <li class="not-backlink-item">
-                  <a href="#" data-toast="Otwarto devlog projektu gen-podsum-ai"
-                    >Projects/gen-podsum-ai/devlog.md</a
-                  >
-                  <span>wpis z dnia 10 listopada 2026</span>
-                </li>
-                <li class="not-backlink-item">
-                  <a href="#" data-toast="Otwarto zadania projektu gen-podsum-ai"
-                    >Projects/gen-podsum-ai/tasks.md</a
-                  >
-                  <span>zadanie GP-001 porty V2</span>
-                </li>
-                <li class="not-backlink-item">
-                  <a href="#" data-toast="Otwarto wzorce-agentowe.md"
-                    >Knowledge/wzorce-agentowe.md</a
-                  >
-                  <span>sekcja: izolacja portów lokalnych</span>
-                </li>
-              </ul>
-            </section>
-
-            <!-- Wyszukiwarka decyzji we wszystkich devlogach -->
-            <section class="not-card" data-src="Projects/*/devlog.md · decyzje">
-              <div class="not-card__head">
-                <h3 class="not-card__title"><b>Baza decyzji</b> · devlogi</h3>
-                <span class="chip">7 projektów</span>
-              </div>
-
-              <input
-                class="input"
-                style="height: 32px; font-size: var(--fs-xs)"
-                placeholder="Szukaj decyzji we wszystkich devlogach..."
-                value="porty"
-                aria-label="Szukaj decyzji"
-              />
-
-              <ul class="not-decisions">
-                <li class="not-decision-item">
-                  <div class="not-decision-item__meta">
-                    <span class="not-decision-item__prj">gen-podsum-ai</span>
-                    <span>10 lis 2026</span>
-                  </div>
-                  <div class="not-decision-item__title">Ujednolicenie PORT=5000 w start_v2.bat</div>
-                  <div class="not-decision-item__why">
-                    <b>Dlaczego:</b> Eliminacja konfliktu z serwerem deweloperskim Vite.
-                  </div>
-                </li>
-
-                <li class="not-decision-item">
-                  <div class="not-decision-item__meta">
-                    <span class="not-decision-item__prj">code-sensei</span>
-                    <span>06 lis 2026</span>
-                  </div>
-                  <div class="not-decision-item__title">
-                    Przeniesienie bazy wektorowej na port 6333
-                  </div>
-                  <div class="not-decision-item__why">
-                    <b>Dlaczego:</b> Usunięcie kolizji z lokalną bazą danych PostgreSQL.
-                  </div>
-                </li>
-
-                <li class="not-decision-item">
-                  <div class="not-decision-item__meta">
-                    <span class="not-decision-item__prj">tester-ai</span>
-                    <span>02 lis 2026</span>
-                  </div>
-                  <div class="not-decision-item__title">
-                    Statyczny port 8080 dla serwera atrap HTTP
-                  </div>
-                  <div class="not-decision-item__why">
-                    <b>Dlaczego:</b> Powtarzalność uruchamiania testów w środowisku CI.
-                  </div>
-                </li>
-              </ul>
-            </section>
-          </aside>
+          </div>
         </div>
-      </main>
+      </div>
     </div>
     <script src="../shell.js"></script>
+    <script>
+      // klik w plik z kolumny „Pliki” otwiera okno notatki; × albo Esc zamyka
+      const m = document.getElementById("not-modal");
+      document.querySelectorAll(".not-file").forEach((a) =>
+        a.addEventListener("click", (e) => { e.preventDefault(); m.hidden = false; }));
+      m.querySelector(".not-modal__close").addEventListener("click", () => (m.hidden = true));
+      document.addEventListener("keydown", (e) => { if (e.key === "Escape") m.hidden = true; });
+    </script>
   </body>
 </html>

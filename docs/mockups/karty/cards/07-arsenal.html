@@ -23,7 +23,7 @@
 
       /* kafle liczbowe u góry */
       .ars-tiles {
-        --cols: 4;
+        --cols: 3;
         margin-bottom: var(--s-5);
       }
       .ars-tiles .tile__value {
@@ -354,9 +354,9 @@
         <header class="view-head">
           <div>
             <p class="view-head__eyebrow">Alt+7 · Arsenał</p>
-            <h1 class="view-head__title">Zbrojownia modułów i skilli</h1>
+            <h1 class="view-head__title">Arsenał</h1>
             <p class="view-head__sub">
-              Środa, 11 listopada 2026 · 42 moduły, prompty i skille · baza wzorców dla 7 projektów
+              42 skille i prompty · baza wzorców dla 7 projektów
             </p>
           </div>
           <div class="view-head__actions">
@@ -371,20 +371,20 @@
               <button class="tabs__btn" role="tab" data-tab="courses" aria-selected="false">
                 Kursy
               </button>
-              <button class="tabs__btn" role="tab" data-tab="bugs" aria-selected="false">
-                Baza bugów
+              <button class="tabs__btn" role="tab" data-tab="agents" aria-selected="false">
+                Agenci i polecenia
+              </button>
+              <button class="tabs__btn" role="tab" data-tab="tags" aria-selected="false">
+                Tagi
               </button>
             </div>
-            <button class="btn btn--primary" data-toast="Nowy moduł w Arsenale (atrapa)">
-              + Nowy moduł
-            </button>
           </div>
         </header>
 
         <!-- kafle statystyk u góry -->
         <section class="tiles ars-tiles" aria-label="Statystyki arsenału">
           <div class="tile tile--accent" data-src="Vault/Arsenal/skills/ · statystyki">
-            <span class="tile__label">Skille i reguły</span>
+            <span class="tile__label">Skille</span>
             <span class="tile__value">24</span>
             <span class="tile__meta">gotowe procedury inżynierskie</span>
           </div>
@@ -397,11 +397,6 @@
             <span class="tile__label">Kursy w toku</span>
             <span class="tile__value">2</span>
             <span class="tile__meta">Next.js App Router · moduł 5 z 9</span>
-          </div>
-          <div class="tile" data-src="Projects/*/bugs.md · resolved">
-            <span class="tile__label">Rozwiązane bugi</span>
-            <span class="tile__value">37</span>
-            <span class="tile__meta">baza rozwiązań dla 7 projektów</span>
           </div>
         </section>
 
@@ -421,7 +416,6 @@
                   <button class="chip" aria-pressed="true">wszystkie</button>
                   <button class="chip" aria-pressed="false">skille</button>
                   <button class="chip" aria-pressed="false">prompty</button>
-                  <button class="chip" aria-pressed="false">reguły</button>
                 </div>
               </div>
 
@@ -448,7 +442,6 @@
                     <span class="chip">tester-ai</span>
                   </div>
                   <div class="ars-card__foot">
-                    <span class="ars-card__uses">42 użycia</span>
                     <button
                       class="btn btn--sm"
                       data-toast="Skopiowano wywołanie skilla systematic-debugging"
@@ -480,7 +473,6 @@
                     <span class="chip">second-brain</span>
                   </div>
                   <div class="ars-card__foot">
-                    <span class="ars-card__uses">29 użyć</span>
                     <button
                       class="btn btn--sm"
                       data-toast="Skopiowano wywołanie promptu brainstorming"
@@ -512,7 +504,6 @@
                     <span class="chip">portfolio</span>
                   </div>
                   <div class="ars-card__foot">
-                    <span class="ars-card__uses">35 użyć</span>
                     <button
                       class="btn btn--sm"
                       data-toast="Skopiowano wywołanie skilla writing-plans"
@@ -532,7 +523,7 @@
                   <div class="ars-card__head">
                     <h2 class="ars-card__name">ask-helper</h2>
                     <span class="ars-card__slot-badge" style="color: var(--ars-slot-agent)"
-                      >Agent CLI</span
+                      >Skill</span
                     >
                   </div>
                   <p class="ars-card__desc">
@@ -545,7 +536,6 @@
                     <span class="chip">nexus</span>
                   </div>
                   <div class="ars-card__foot">
-                    <span class="ars-card__uses">56 użyć</span>
                     <button class="btn btn--sm" data-toast="Skopiowano wywołanie agenta ask-helper">
                       Kopiuj
                     </button>
@@ -562,7 +552,7 @@
                   <div class="ars-card__head">
                     <h2 class="ars-card__name">paczka-kontekstu</h2>
                     <span class="ars-card__slot-badge" style="color: var(--ars-slot-rule)"
-                      >Reguła</span
+                      >Skill</span
                     >
                   </div>
                   <p class="ars-card__desc">
@@ -575,7 +565,6 @@
                     <span class="chip">english-agent</span>
                   </div>
                   <div class="ars-card__foot">
-                    <span class="ars-card__uses">61 użyć</span>
                     <button class="btn btn--sm" data-toast="Skopiowano regułę paczki kontekstu">
                       Kopiuj
                     </button>
@@ -604,7 +593,6 @@
                     <span class="chip">portfolio</span>
                   </div>
                   <div class="ars-card__foot">
-                    <span class="ars-card__uses">24 użycia</span>
                     <button
                       class="btn btn--sm"
                       data-toast="Skopiowano wywołanie promptu code-review"
@@ -629,14 +617,11 @@
                   >
                   <h3 class="ars-sidebar__title">systematic-debugging</h3>
                 </div>
-                <span class="chip chip--accent">v1.4</span>
               </div>
 
               <dl class="ars-kv">
                 <dt>Plik</dt>
                 <dd><span class="mono">skills/systematic-debugging.md</span></dd>
-                <dt>Użycia</dt>
-                <dd><b>42 wywołania</b></dd>
                 <dt>Kategoria</dt>
                 <dd>Diagnostyka i testy</dd>
                 <dt>Projekty</dt>
@@ -664,7 +649,6 @@
                 <button class="btn btn--primary" data-toast="Skopiowano treść procedury do schowka">
                   Kopiuj prompt
                 </button>
-                <button class="btn" data-toast="Otwarto plik w edytorze">Edytuj w Vault</button>
               </div>
             </aside>
           </div>
@@ -830,74 +814,39 @@
         </div>
 
         <!-- ZAKŁADKA 4: BAZA BUGÓW (UKRYTA) -->
-        <div data-tab-group="ars-tabs" data-tab="bugs" hidden>
-          <ul class="ars-bugs-list" data-src="Projects/*/bugs.md · resolved">
-            <!-- Bug 1: gen-podsum-ai -->
-            <li class="ars-bug-card">
-              <div class="ars-bug-card__head">
-                <div class="row" style="--gap: var(--s-2)">
-                  <span class="chip chip--danger">BUG-GP-001</span>
-                  <h2 class="ars-bug-card__title">
-                    Konflikt portów backendu i frontendu (5000 vs 5001)
-                  </h2>
-                </div>
-                <span class="chip">gen-podsum-ai</span>
-              </div>
-              <div class="ars-bug-card__body">
-                <b>Objaw:</b> Frontend Vite odrzucał zapytania fetch z błędem Connection Refused.<br />
-                <b>Rozwiązanie:</b> Wymuszenie PORT=5000 w server.js oraz dedykowany skrypt
-                start_v2.bat.
-              </div>
-              <div class="ars-bug-card__hint">
-                <b>Podobny problem w:</b> tester-ai (konflikt portu atrap 8080) oraz code-sensei
-                (baza wektorowa port 6333).
-              </div>
-            </li>
+        <div data-tab-group="ars-tabs" data-tab="agents" hidden>
+          <div class="stack" data-src="Vault/Arsenal/ · agenci, presety, skrypty">
+          <section class="panel">
+            <div class="panel__head"><h2 class="panel__title"><b>Agenci</b></h2><span class="chip">2</span></div>
+            <ul class="list">
+              <li class="list__item"><span class="list__main"><span class="list__title">code-reviewer</span><span class="list__meta">review diffa, tylko odczyt</span></span></li>
+              <li class="list__item"><span class="list__main"><span class="list__title">explorer</span><span class="list__meta">szukanie w wielu plikach</span></span></li>
+            </ul>
+          </section>
+          <section class="panel">
+            <div class="panel__head"><h2 class="panel__title"><b>Presety</b></h2><span class="chip">2</span></div>
+            <ul class="list">
+              <li class="list__item"><span class="list__main"><span class="list__title">lekka sesja</span><span class="list__meta">model, wysiłek, narzędzia</span></span></li>
+              <li class="list__item"><span class="list__main"><span class="list__title">głęboka analiza</span><span class="list__meta">model, wysiłek, narzędzia</span></span></li>
+            </ul>
+          </section>
+          <section class="panel">
+            <div class="panel__head"><h2 class="panel__title"><b>Skrypty</b></h2><span class="chip">2</span></div>
+            <ul class="list">
+              <li class="list__item"><span class="list__main"><span class="list__title">scripts/ask-helper.sh</span><span class="list__meta">zlecenie pomocnikowi</span></span></li>
+              <li class="list__item"><span class="list__main"><span class="list__title">scripts/helpers.sh</span><span class="list__meta">status pomocników</span></span></li>
+            </ul>
+          </section>
+          </div>
+        </div>
 
-            <!-- Bug 2: code-sensei -->
-            <li class="ars-bug-card">
-              <div class="ars-bug-card__head">
-                <div class="row" style="--gap: var(--s-2)">
-                  <span class="chip chip--warn">BUG-CS-044</span>
-                  <h2 class="ars-bug-card__title">
-                    Wyciek pamięci cache embeddings przy dużej liczbie chunków
-                  </h2>
-                </div>
-                <span class="chip">code-sensei</span>
-              </div>
-              <div class="ars-bug-card__body">
-                <b>Objaw:</b> Proces Node przekraczał alokację 1.5 GB podczas batchowego generowania
-                wektorów.<br />
-                <b>Rozwiązanie:</b> Wprowadzenie LRU Cache z limitem rozmiaru 256 MB i automatycznym
-                czyszczeniem.
-              </div>
-              <div class="ars-bug-card__hint">
-                <b>Podobny problem w:</b> english-agent (bufor audio dla lekcji podcastowych).
-              </div>
-            </li>
-
-            <!-- Bug 3: nexus -->
-            <li class="ars-bug-card">
-              <div class="ars-bug-card__head">
-                <div class="row" style="--gap: var(--s-2)">
-                  <span class="chip">BUG-NX-012</span>
-                  <h2 class="ars-bug-card__title">
-                    Cykliczny import między modułem core a schematem rejestru
-                  </h2>
-                </div>
-                <span class="chip">nexus</span>
-              </div>
-              <div class="ars-bug-card__body">
-                <b>Objaw:</b> Błąd kompilacji TypeScript podczas generowania typów d.ts dla
-                biblioteki.<br />
-                <b>Rozwiązanie:</b> Wydzielenie wspólnych interfejsów do pliku types.d.ts bez kodu
-                wykonywalnego.
-              </div>
-              <div class="ars-bug-card__hint">
-                <b>Podobny problem w:</b> second-brain (współdzielone tokeny kart w shell.js).
-              </div>
-            </li>
-          </ul>
+        <div data-tab-group="ars-tabs" data-tab="tags" hidden>
+          <section class="panel" data-src="Resources/tags.yaml">
+            <div class="panel__head"><h2 class="panel__title"><b>Tagi</b></h2></div>
+            <div class="row" style="flex-wrap: wrap; --gap: 6px">
+              <span class="chip">architektura</span><span class="chip">debugowanie</span><span class="chip">testy</span><span class="chip">ui</span>
+            </div>
+          </section>
         </div>
       </main>
     </div>

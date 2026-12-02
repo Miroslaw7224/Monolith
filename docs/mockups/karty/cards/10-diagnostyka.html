@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Diagnostyka · Second Brain</title>
+    <title>Stan · Second Brain</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -14,13 +14,29 @@
     <link rel="stylesheet" href="../shell.css" />
     <style>
       /* --- Karta Diagnostyka: porty LISTEN w WSL i Windows (prefiks .diag-) --- */
+      .diag-head { display: flex; justify-content: space-between; align-items: flex-end; gap: var(--s-3); margin-bottom: var(--s-3); }
+      .diag-h2 { font: 700 var(--fs-lg)/1.2 var(--font-display); margin: 0 0 var(--s-1); }
+      .diag-sub { color: var(--muted); font-size: var(--fs-sm); margin: 0; }
+      .diag-stats { margin-bottom: var(--s-5); }
+      .diag-stats__grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-4); }
+      .diag-legend { color: var(--muted); font-size: var(--fs-xs); }
+      .diag-swatch { display: inline-block; width: 8px; height: 8px; border-radius: 2px; background: var(--accent); margin: 0 2px 0 8px; }
+      .diag-swatch--pr { background: var(--info, #4aa8ff); }
+      .diag-bars { display: flex; gap: var(--s-2); align-items: flex-end; height: 120px; padding-top: var(--s-2); }
+      .diag-bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; height: 100%; gap: 4px; }
+      .diag-bar-val, .diag-bar-day { font: 500 var(--fs-xs)/1 var(--font-mono); color: var(--muted); min-height: 12px; }
+      .diag-bar-pair { flex: 1; width: 100%; display: flex; gap: 2px; align-items: flex-end; }
+      .diag-bar { flex: 1; background: var(--accent); border-radius: 3px 3px 0 0; }
+      .diag-bar--pr { background: var(--info, #4aa8ff); }
+      .diag-pr { color: var(--info, #4aa8ff); }
       .diag-tools {
         display: flex;
         flex-wrap: wrap;
         gap: var(--s-2);
         align-items: center;
-        margin-bottom: var(--s-3);
       }
+      .diag-tools .input { width: auto; min-width: 180px; }
+      .diag-tools { flex-wrap: nowrap; }
       .diag-meta {
         color: var(--muted);
         font-size: var(--fs-xs);
@@ -102,35 +118,102 @@
       <main class="view">
         <header class="view-head">
           <div>
-            <p class="view-head__eyebrow">Alt+0 · Diagnostyka</p>
-            <h1 class="view-head__title">Diagnostyka</h1>
-            <p class="view-head__sub">
-              Porty TCP w stanie LISTEN w WSL i Windows. Tylko odczyt; aplikacja niczego nie zabija,
-              a komendę kill kopiujesz i uruchamiasz sam.
-            </p>
-          </div>
-          <div class="view-head__actions">
-            <button
-              class="btn btn--sm"
-              type="button"
-              data-toast="Odświeżono: 42 porty Windows, 13 WSL"
-            >
-              Odśwież
-            </button>
+            <p class="view-head__eyebrow">Alt+0 · Stan</p>
+            <h1 class="view-head__title">Stan</h1>
           </div>
         </header>
 
-        <div class="diag-tools">
-          <input
-            class="input"
-            type="search"
-            aria-label="Filtr portów"
-            placeholder="Port, proces lub projekt"
-          />
-          <span class="chip">Sortowanie: port</span>
-          <label class="chip"><input type="checkbox" /> Pokaż wszystkie porty</label>
-        </div>
+        <!-- statystyki: review i commity z ostatnich dni (dane z gh i git, tylko odczyt) -->
+        <section class="diag-stats" aria-labelledby="diag-stats-h">
+          <h2 class="diag-h2" id="diag-stats-h">Statystyki</h2>
+          <div class="diag-stats__grid">
+            <section class="panel" aria-label="Historia review" data-src="gh · review (tylko odczyt)">
+              <div class="panel__head">
+                <h3 class="panel__title"><b>Review</b> · ostatnie dni</h3>
+                <span class="diag-legend"><i class="diag-swatch"></i> zatwierdzone <i class="diag-swatch diag-swatch--pr"></i> komentarze</span>
+              </div>
+              <div class="diag-bars">
+              <div class="diag-bar-col"><span class="diag-bar-val"></span>
+                <div class="diag-bar-pair"><div class="diag-bar" style="height:2%"></div><div class="diag-bar diag-bar--pr" style="height:0%"></div></div>
+                <span class="diag-bar-day">wt 24</span></div>
+              <div class="diag-bar-col"><span class="diag-bar-val"><b>2</b> · <b class="diag-pr">1</b></span>
+                <div class="diag-bar-pair"><div class="diag-bar" style="height:66%"></div><div class="diag-bar diag-bar--pr" style="height:33%"></div></div>
+                <span class="diag-bar-day">śr 25</span></div>
+              <div class="diag-bar-col"><span class="diag-bar-val"><b>1</b></span>
+                <div class="diag-bar-pair"><div class="diag-bar" style="height:33%"></div><div class="diag-bar diag-bar--pr" style="height:0%"></div></div>
+                <span class="diag-bar-day">czw 26</span></div>
+              <div class="diag-bar-col"><span class="diag-bar-val"><b>3</b> · <b class="diag-pr">2</b></span>
+                <div class="diag-bar-pair"><div class="diag-bar" style="height:100%"></div><div class="diag-bar diag-bar--pr" style="height:66%"></div></div>
+                <span class="diag-bar-day">pt 27</span></div>
+              <div class="diag-bar-col"><span class="diag-bar-val"></span>
+                <div class="diag-bar-pair"><div class="diag-bar" style="height:2%"></div><div class="diag-bar diag-bar--pr" style="height:0%"></div></div>
+                <span class="diag-bar-day">sob 28</span></div>
+              <div class="diag-bar-col"><span class="diag-bar-val"></span>
+                <div class="diag-bar-pair"><div class="diag-bar" style="height:2%"></div><div class="diag-bar diag-bar--pr" style="height:0%"></div></div>
+                <span class="diag-bar-day">nd 29</span></div>
+              <div class="diag-bar-col"><span class="diag-bar-val"><b>1</b></span>
+                <div class="diag-bar-pair"><div class="diag-bar" style="height:33%"></div><div class="diag-bar diag-bar--pr" style="height:0%"></div></div>
+                <span class="diag-bar-day">pon 30</span></div>
+              <div class="diag-bar-col"><span class="diag-bar-val"><b>2</b> · <b class="diag-pr">1</b></span>
+                <div class="diag-bar-pair"><div class="diag-bar" style="height:66%"></div><div class="diag-bar diag-bar--pr" style="height:33%"></div></div>
+                <span class="diag-bar-day">wt 1</span></div>
+              <div class="diag-bar-col"><span class="diag-bar-val"><b>1</b></span>
+                <div class="diag-bar-pair"><div class="diag-bar" style="height:33%"></div><div class="diag-bar diag-bar--pr" style="height:0%"></div></div>
+                <span class="diag-bar-day">śr 2</span></div>
+              </div>
+            </section>
+            <section class="panel" aria-label="Historia commitów" data-src="git log (tylko odczyt)">
+              <div class="panel__head">
+                <h3 class="panel__title"><b>Commity</b> · ostatnie dni</h3>
+                <span class="diag-legend"><i class="diag-swatch"></i> commity <i class="diag-swatch diag-swatch--pr"></i> PR</span>
+              </div>
+              <div class="diag-bars">
+              <div class="diag-bar-col"><span class="diag-bar-val"><b>4</b> · <b class="diag-pr">1</b></span>
+                <div class="diag-bar-pair"><div class="diag-bar" style="height:44%"></div><div class="diag-bar diag-bar--pr" style="height:11%"></div></div>
+                <span class="diag-bar-day">wt 24</span></div>
+              <div class="diag-bar-col"><span class="diag-bar-val"><b>7</b> · <b class="diag-pr">2</b></span>
+                <div class="diag-bar-pair"><div class="diag-bar" style="height:77%"></div><div class="diag-bar diag-bar--pr" style="height:22%"></div></div>
+                <span class="diag-bar-day">śr 25</span></div>
+              <div class="diag-bar-col"><span class="diag-bar-val"><b>3</b></span>
+                <div class="diag-bar-pair"><div class="diag-bar" style="height:33%"></div><div class="diag-bar diag-bar--pr" style="height:0%"></div></div>
+                <span class="diag-bar-day">czw 26</span></div>
+              <div class="diag-bar-col"><span class="diag-bar-val"><b>9</b> · <b class="diag-pr">3</b></span>
+                <div class="diag-bar-pair"><div class="diag-bar" style="height:100%"></div><div class="diag-bar diag-bar--pr" style="height:33%"></div></div>
+                <span class="diag-bar-day">pt 27</span></div>
+              <div class="diag-bar-col"><span class="diag-bar-val"></span>
+                <div class="diag-bar-pair"><div class="diag-bar" style="height:2%"></div><div class="diag-bar diag-bar--pr" style="height:0%"></div></div>
+                <span class="diag-bar-day">sob 28</span></div>
+              <div class="diag-bar-col"><span class="diag-bar-val"><b>2</b></span>
+                <div class="diag-bar-pair"><div class="diag-bar" style="height:22%"></div><div class="diag-bar diag-bar--pr" style="height:0%"></div></div>
+                <span class="diag-bar-day">nd 29</span></div>
+              <div class="diag-bar-col"><span class="diag-bar-val"><b>6</b> · <b class="diag-pr">1</b></span>
+                <div class="diag-bar-pair"><div class="diag-bar" style="height:66%"></div><div class="diag-bar diag-bar--pr" style="height:11%"></div></div>
+                <span class="diag-bar-day">pon 30</span></div>
+              <div class="diag-bar-col"><span class="diag-bar-val"><b>5</b> · <b class="diag-pr">1</b></span>
+                <div class="diag-bar-pair"><div class="diag-bar" style="height:55%"></div><div class="diag-bar diag-bar--pr" style="height:11%"></div></div>
+                <span class="diag-bar-day">wt 1</span></div>
+              <div class="diag-bar-col"><span class="diag-bar-val"><b>4</b> · <b class="diag-pr">1</b></span>
+                <div class="diag-bar-pair"><div class="diag-bar" style="height:44%"></div><div class="diag-bar diag-bar--pr" style="height:11%"></div></div>
+                <span class="diag-bar-day">śr 2</span></div>
+              </div>
+            </section>
+          </div>
+        </section>
 
+        <header class="diag-head">
+          <div>
+            <h2 class="diag-h2">Porty</h2>
+            <p class="diag-sub">Porty TCP w stanie LISTEN w WSL i Windows. Tylko odczyt; aplikacja niczego nie zabija.</p>
+          </div>
+          <div class="diag-tools">
+            <input class="input" type="search" aria-label="Filtr portów" placeholder="Port, proces lub projekt" />
+            <select class="input" aria-label="Sortowanie">
+              <option>Port</option><option>Proces</option><option>Źródło</option>
+            </select>
+            <label class="chip"><input type="checkbox" /> Pokaż wszystkie porty</label>
+            <button class="btn btn--sm" type="button" data-toast="Odświeżono: 42 porty Windows, 13 WSL">Odśwież</button>
+          </div>
+        </header>
         <p class="diag-alert" role="status" hidden>Źródło Windows niedostępne (brak programu).</p>
         <p class="diag-meta">
           Portów: 6 · Ukryto: 24 niezwiązanych z aplikacjami · Stan z 09:48:12

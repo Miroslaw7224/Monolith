@@ -33,8 +33,8 @@
 
       /* główny obszar roboczy: pasek narzędzi + płótno + panel boczny */
       .plo-workspace {
-        display: grid;
-        grid-template-columns: 46px 1fr 300px;
+        display: flex;
+        flex-direction: column;
         gap: var(--s-3);
         height: calc(100vh - 230px);
         min-height: 560px;
@@ -45,11 +45,11 @@
         background: var(--surface);
         border: 1px solid var(--line);
         border-radius: var(--r-md);
-        padding: var(--s-2) 4px;
+        padding: var(--s-2) var(--s-3);
         display: flex;
-        flex-direction: column;
+        flex-direction: row;
         align-items: center;
-        gap: 6px;
+        gap: var(--s-2);
       }
       .plo-tool-btn {
         width: 36px;
@@ -353,108 +353,28 @@
         <header class="view-head">
           <div>
             <p class="view-head__eyebrow">Alt+6 · Płótno</p>
-            <h1 class="view-head__title">Tablica i mapa myśli</h1>
-            <p class="view-head__sub">
-              Środa, 11 listopada 2026 · Aktywna tablica: Architektura kart Second Brain · Format
-              .canvas
-            </p>
+            <h1 class="view-head__title">Architektura kart Monolith</h1>
+            <p class="view-head__sub">12 kafelków · 2 ramki · 11 krawędzi</p>
           </div>
           <div class="view-head__actions">
-            <button class="btn" data-toast="Nowa tablica w Vault/Boards (atrapa)">
-              + Nowa tablica
-            </button>
-            <button
-              class="btn btn--primary"
-              data-toast="Eksportowano schemat blueprint do pliku SVG"
-            >
-              Eksportuj SVG
-            </button>
+            <div class="tabs" role="tablist">
+              <button class="tabs__btn" role="tab" aria-selected="true">Płótno</button>
+              <button class="tabs__btn" role="tab" aria-selected="false">Lista</button>
+            </div>
+            <button class="btn" data-toast="Nowa tablica (atrapa)">+ Nowa tablica</button>
+            <button class="btn" data-toast="Zmień nazwę (atrapa)">Zmień nazwę</button>
+            <button class="btn btn--primary" data-toast="Eksportowano do pliku HTML (atrapa)">Eksportuj HTML</button>
           </div>
         </header>
 
-        <!-- wąski rząd kafli z liczbami -->
-        <section class="tiles plo-tiles" aria-label="Statystyki płótna">
-          <div class="tile tile--accent" data-src="Vault/Boards/ · lista">
-            <span class="tile__label">Tablice w vault</span>
-            <span class="tile__value">5</span>
-            <span class="tile__meta">format Obsidian .canvas</span>
-          </div>
-          <div class="tile" data-src="Vault/Boards/architektura-kart.canvas · nodes">
-            <span class="tile__label">Węzły na planszy</span>
-            <span class="tile__value">12</span>
-            <span class="tile__meta">8 kart systemowych · 3 notatki</span>
-          </div>
-          <div class="tile" data-src="Vault/Boards/architektura-kart.canvas · edges">
-            <span class="tile__label">Połączenia aktywne</span>
-            <span class="tile__value">11</span>
-            <span class="tile__meta">hierarchia i relacje krzyżowe</span>
-          </div>
-          <div class="tile" data-src="Vault/Boards/architektura-kart.canvas · mtime">
-            <span class="tile__label">Ostatnia zmiana</span>
-            <span class="tile__value">09:34</span>
-            <span class="tile__meta">zmiana węzła Płótno Alt+6</span>
-          </div>
-        </section>
+
 
         <!-- główny układ: narzędzia + płótno + panel boczny -->
         <div class="plo-workspace">
           <!-- LEWY PIONOWY PASEK NARZĘDZI -->
           <aside class="plo-toolbar" aria-label="Narzędzia tablicy">
-            <button
-              class="plo-tool-btn"
-              type="button"
-              aria-pressed="true"
-              title="Zaznacz (V)"
-              data-toast="Narzędzie: Zaznacz"
-            >
-              ↖
-            </button>
-            <button
-              class="plo-tool-btn"
-              type="button"
-              aria-pressed="false"
-              title="Dodaj notatkę (N)"
-              data-toast="Narzędzie: Dodaj notatkę"
-            >
-              ▤
-            </button>
-            <button
-              class="plo-tool-btn"
-              type="button"
-              aria-pressed="false"
-              title="Dodaj węzeł (C)"
-              data-toast="Narzędzie: Dodaj węzeł"
-            >
-              ⬚
-            </button>
-            <button
-              class="plo-tool-btn"
-              type="button"
-              aria-pressed="false"
-              title="Połączenie / Strzałka (A)"
-              data-toast="Narzędzie: Połączenie"
-            >
-              ↗
-            </button>
-            <button
-              class="plo-tool-btn"
-              type="button"
-              aria-pressed="false"
-              title="Tekst wolny (T)"
-              data-toast="Narzędzie: Tekst"
-            >
-              T
-            </button>
-            <div class="plo-tool-sep"></div>
-            <button
-              class="plo-tool-btn"
-              type="button"
-              aria-pressed="false"
-              title="Ramka grupująca (F)"
-              data-toast="Narzędzie: Ramka"
-            >
-              ⛶
-            </button>
+            <button class="btn btn--sm" type="button" data-toast="Dodano kafelek (atrapa)">Dodaj kafelek</button>
+            <button class="btn btn--sm" type="button" data-toast="Dodano ramkę (atrapa)">Dodaj ramkę</button>
           </aside>
 
           <!-- GŁÓWNE PŁÓTNO BLUEPRINT Z MAPĄ MYŚLI -->
@@ -659,91 +579,6 @@
             </div>
           </section>
 
-          <!-- PRAWA KOLUMNA: LISTA TABLIC I METRYCZKA WYBRANEGO WĘZŁA -->
-          <aside class="plo-sidebar" aria-label="Szczegóły płótna">
-            <!-- Lista tablic w vault -->
-            <section class="plo-panel" data-src="Vault/Boards/ · lista">
-              <div class="plo-panel__head">
-                <h2 class="plo-panel__title"><b>Tablice</b> · Vault</h2>
-                <span class="chip">.canvas</span>
-              </div>
-              <ul class="plo-boards">
-                <li>
-                  <a class="plo-board-item plo-board-item--active" href="#" aria-current="page">
-                    <span>architektura-kart.canvas</span>
-                    <span class="plo-board-meta">12 w.</span>
-                  </a>
-                </li>
-                <li>
-                  <a
-                    class="plo-board-item"
-                    href="#"
-                    data-toast="Otwarto tablicę model-danych-nexus.canvas"
-                  >
-                    <span>model-danych-nexus.canvas</span>
-                    <span class="plo-board-meta">8 w.</span>
-                  </a>
-                </li>
-                <li>
-                  <a
-                    class="plo-board-item"
-                    href="#"
-                    data-toast="Otwarto tablicę potok-promptow-llm.canvas"
-                  >
-                    <span>potok-promptow-llm.canvas</span>
-                    <span class="plo-board-meta">15 w.</span>
-                  </a>
-                </li>
-                <li>
-                  <a
-                    class="plo-board-item"
-                    href="#"
-                    data-toast="Otwarto tablicę mapa-ryzyk-v2.canvas"
-                  >
-                    <span>mapa-ryzyk-v2.canvas</span>
-                    <span class="plo-board-meta">6 w.</span>
-                  </a>
-                </li>
-              </ul>
-            </section>
-
-            <!-- Właściwości wybranego węzła -->
-            <section
-              class="plo-panel"
-              data-src="Vault/Boards/architektura-kart.canvas · selected_node"
-            >
-              <div class="plo-panel__head">
-                <h2 class="plo-panel__title"><b>Węzeł</b> · Właściwości</h2>
-                <span class="chip chip--accent">Wybrany</span>
-              </div>
-
-              <dl class="plo-kv">
-                <dt>Etykieta</dt>
-                <dd><b>Alt+6 Płótno</b></dd>
-                <dt>Typ</dt>
-                <dd>Karta systemowa</dd>
-                <dt>Współrzędne</dt>
-                <dd>X: 740, Y: 260</dd>
-                <dt>Wymiary</dt>
-                <dd>145 × 60 px</dd>
-                <dt>Akcent</dt>
-                <dd><span class="accent">Cyjan #22d3ee</span></dd>
-                <dt>Relacja</dt>
-                <dd>Second Brain (rodzic)</dd>
-                <dt>Notatka</dt>
-                <dd><span class="mono">[[architektura-kart.md]]</span></dd>
-              </dl>
-
-              <div class="plo-actions">
-                <button class="btn btn--sm btn--primary" data-toast="Edycja węzła Alt+6 Płótno">
-                  Edytuj węzeł
-                </button>
-                <button class="btn btn--sm" data-toast="Dodano nowe połączenie do węzła">
-                  + Połącz
-                </button>
-              </div>
-            </section>
-          </aside>
         </div>
       </main>
     </div>
