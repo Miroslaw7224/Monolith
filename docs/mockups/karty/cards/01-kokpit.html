@@ -325,6 +325,12 @@
   <body>
     <div class="app">
       <main class="view">
+        <!-- pasek zakładek aplikacji (widoczny tylko, gdy otwarto aplikację): klik w „Moje aplikacje” otwiera ją tu -->
+        <div role="tablist" aria-label="Otwarte aplikacje" style="display:flex;gap:4px;border-bottom:1px solid var(--border);margin-bottom:var(--s-3)">
+          <button role="tab" aria-selected="true" style="padding:6px 12px;border:0;border-bottom:2px solid var(--accent, currentColor);background:transparent;color:inherit">Monolith</button>
+          <button role="tab" aria-selected="false" style="padding:6px 12px;border:0;background:transparent;color:var(--muted)">🎨 Design OS</button>
+          <button aria-label="Zamknij: Design OS" style="border:0;background:transparent;color:var(--muted)">×</button>
+        </div>
         <!-- punkt zaczepienia z wczorajszego rytuału zamknięcia dnia -->
         <div class="kp-anchor" data-src="Inbox/inbox.md · #jutro (rytuał zamknięcia)">
           <span class="kp-anchor__label">Zaczep z wczoraj</span>
