@@ -90,7 +90,9 @@ Nie deleguj drobnych pytań, które sprawdzę jednym `grep`/`Read`: prompt + odp
 
 Claude Code: domyślnie Sonnet 5.5, Opus 5.5 tylko do architektury, trudnych bugów i dużych zmian bez jasnego planu.
 Modelu Claude Code nie zmieniam sam: gdy zadanie wymaga Opusa (albo wystarczy Sonnet, a działa Opus),
-mówię o tym użytkownikowi, a on przełącza `/model`.
+mówię o tym użytkownikowi, a on przełącza `/model`. To samo dla poziomu wysiłku (`/effort`): domyślnie medium;
+gdy zadanie wymaga high (np. destylacja chaotycznego źródła, scalanie lub audyt wielu wpisów) albo wystarczy low,
+mówię o tym na początku zadania, a on przełącza `/effort`.
 
 ### Pisanie planów (zakaz budowania kodu „na próbę")
 
