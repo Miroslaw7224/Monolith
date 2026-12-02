@@ -143,6 +143,9 @@ Po `--role task` sprawdź sam, zanim uznasz zadanie za zrobione:
   że polecenie jest dokładnie tym, o co prosiłem. Nie zatwierdzam wariantów zapisujących: `--fix`, `-u`/`--update`,
   `--write`, `prettier`, `npm install`/`ci`, `npx` pobierającego pakiety spoza projektu, przekierowań, ani nic poza
   poleceniem z mojej prośby.
+  **Zgoda użytkownika (2026-12-02):** wolno mi też zatwierdzać (jednorazowo) `scripts/verify-summary.py [ścieżki]`, bez flag,
+  z opcjonalnym `cd <Monolith> && ` i ` 2>&1`; to skrypt tylko do odczytu (zapisuje wyłącznie logi w katalogu tymczasowym).
+  Decyduje o tym `scripts/approve-check.py`.
   Wszystko inne (zapis, `rm`/`mv`/`cp`, przekierowania `>`/`>>`, `tee`, `git add|commit|push|checkout|reset`,
   `npm`/`npx`/`node`/`tsx` poza wymienionymi wyżej, instalacje, sieć, pipe do interpretera) nadal wymaga kliknięcia
   użytkownika: wtedy nie zatwierdzam, tylko go proszę.

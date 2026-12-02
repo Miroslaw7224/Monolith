@@ -51,6 +51,10 @@ describe("approve-check.py: polecenia dozwolone (lista zgód)", () => {
     [`npx vitest run tests/unit/scripts 2>&1 in .`],
     [`npm run lint 2>&1 in .`],
     [`npm run build 2>&1 in .`],
+    // skrypt podsumowania weryfikacji: bez flag, ścieżki testów jak przy vitest
+    [`scripts/verify-summary.py in .`],
+    [`scripts/verify-summary.py tests/unit/scripts 2>&1 in .`],
+    [`${cd} scripts/verify-summary.py tests/unit/a.test.ts in .`],
   ])("ALLOW: %s", (line) => {
     expect(check(dialog([line]))).toMatch(/^ALLOW /);
   });
@@ -64,6 +68,10 @@ describe("approve-check.py: polecenia dozwolone (lista zgód)", () => {
 describe("approve-check.py: polecenia odrzucane", () => {
   it.each([
     ["npx vitest run -u", "flaga"],
+    ["scripts/verify-summary.py --build", "flaga"],
+    ["scripts/verify-summary.py --timeout 5", "flaga"],
+    ["scripts/verify-summary.py; rm -rf x", "średnik"],
+    ["python3 scripts/verify-summary.py", "interpreter"],
     ["npx vitest run --update", "flaga"],
     ["npx vitest", "bez run"],
     ["npx vitest run > out.txt", "przekierowanie"],
