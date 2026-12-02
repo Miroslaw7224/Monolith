@@ -321,3 +321,32 @@ describe("zatrzymywanie nieaktualnego serwera", () => {
     expect((await call("prod_stop_stale", dir, String(srv.port), ".next-nowy")).code).toBe(1);
   });
 });
+
+describe("prod_tcp_listening", () => {
+  it("returns 0 for a listening port and 1 for a closed one", async () => {
+    const server = http.createServer();
+    await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+    const port = (server.address() as { port: number }).port;
+    expect((await call("prod_tcp_listening", String(port))).code).toBe(0);
+    await new Promise<void>((r) => server.close(() => r()));
+    expect((await call("prod_tcp_listening", String(port))).code).toBe(1);
+  });
+});
+
+describe("prod_design_os_ready", () => {
+  it("returns 1 for an empty dir and 0 when next binary and build exist", async () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "dos-"));
+    try {
+      expect((await call("prod_design_os_ready", d)).code).toBe(1);
+      fs.mkdirSync(path.join(d, "node_modules/.bin"), { recursive: true });
+      fs.writeFileSync(path.join(d, "node_modules/.bin/next"), "#!/bin/sh\n");
+      fs.chmodSync(path.join(d, "node_modules/.bin/next"), 0o755);
+      expect((await call("prod_design_os_ready", d)).code).toBe(1);
+      fs.mkdirSync(path.join(d, ".next"));
+      fs.writeFileSync(path.join(d, ".next/BUILD_ID"), "x");
+      expect((await call("prod_design_os_ready", d)).code).toBe(0);
+    } finally {
+      fs.rmSync(d, { recursive: true, force: true });
+    }
+  });
+});

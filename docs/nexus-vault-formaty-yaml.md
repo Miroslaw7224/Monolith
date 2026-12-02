@@ -308,3 +308,23 @@ Reguły formatu:
 3. Odhacz zadanie z tym ID w `tasks.md`: `- [x] … — PR #N (albo commit <hash>); <linia dowodu> — RRRR-MM-DD` (data zakończenia zostaje na końcu linii; PR lub commit i linia dowodu te same co w `Rozwiązanie`). Gdy zadania nie ma, nic nie dodawaj.
 
 Rozjazdy (zadanie zrobione, a bug nadal aktywny, albo bug zamknięty, a zadanie otwarte) aplikacja sygnalizuje przy wpisie w karcie Projekty; popraw wtedy brakującą stronę według powyższych kroków.
+
+## Moje aplikacje: `Apps/apps.yaml`
+
+Lista własnych aplikacji pokazywana na Kokpicie (rząd „Moje aplikacje”). Monolith (`bc_apps`) tylko czyta; listę edytuje się ręcznie lub przez agenta.
+
+```yaml
+version: 1
+apps:
+  - id: design-os
+    name: Design OS
+    url: http://127.0.0.1:3102
+    port: 3102
+    icon: "🎨"
+    created: 2026-12-02
+```
+
+- Wymagane: `id` (unikalne), `name`, `url`, `port` (liczba 1–65535). `icon`: krótki znak lub emoji; brak = pierwsza litera `name`. `created` opcjonalne.
+- `url` tylko `http://` lub `https://` na `127.0.0.1` lub `localhost`. Wpis bez wymaganych pól, z obcym hostem, złym portem albo powtórzonym `id` jest pomijany (licznik `skipped` w `GET /api/apps`).
+- Brak pliku = pusta lista. Kropka na Kokpicie: zielona, gdy `127.0.0.1:<port>` przyjmuje połączenie; szara = ikona nieaktywna.
+- Start aplikacji: tylko Design OS, ze skryptu ikony (`scripts/prod/CLAUDE.md`); Monolith niczego nie uruchamia z poziomu aplikacji.

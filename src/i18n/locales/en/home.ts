@@ -78,6 +78,11 @@ export const home = {
     updatesError: "Could not check updates after review",
     more: "+{{n}} older",
   },
+  apps: {
+    label: "My apps",
+    down: "not running: start it from the Monolith icon",
+    openAria: "Open: {{name}}",
+  },
   openPrs: {
     aria: "Open PRs",
     title: "Open PRs",

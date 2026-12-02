@@ -67,6 +67,16 @@ if [[ "${MONOLITH_BUILD_ONLY:-0}" != "1" ]]; then
 fi
 
 SERVER_PID=""
+DESIGN_OS_PID=""
+DESIGN_OS_DIR="${DESIGN_OS_DIR:-$HOME/projects/Brain_7224/DesignOS}"
+DESIGN_OS_PORT=3102
+# Jedna pułapka zatrzymuje oba procesy uruchomione przez ten skrypt (Monolith i Design OS).
+cleanup() {
+  [[ -n "$SERVER_PID" ]] && kill "$SERVER_PID" 2>/dev/null
+  [[ -n "$DESIGN_OS_PID" ]] && kill "$DESIGN_OS_PID" 2>/dev/null
+  return 0
+}
+trap cleanup EXIT
 if [[ "$state" == "free" ]]; then
   if prod_needs_install "$ROOT"; then
     log "Instaluję zależności (npm ci)…"
@@ -96,7 +106,6 @@ if [[ "$state" == "free" ]]; then
   # 9>&-: serwer nie dziedziczy blokady (inaczej trzymałby ją przez cały czas działania)
   NEXT_DIST_DIR="$DIST" "$NEXT" start -p "$PORT" -H 127.0.0.1 9>&- &
   SERVER_PID=$!
-  trap 'kill "$SERVER_PID" 2>/dev/null' EXIT
 
   ready=0
   for _ in $(seq 1 120); do
@@ -106,6 +115,20 @@ if [[ "$state" == "free" ]]; then
   done
   [[ $ready -eq 1 ]] || die "serwer nie odpowiedział w 60 s"
   curl -s -o /dev/null -m 30 "$URL/api/cockpit" || true # prewarm
+fi
+# Design OS (aplikacja osobista) startuje razem z Monolith, także gdy Monolith już działa. Brak katalogu,
+# builda albo błąd startu tylko loguje ostrzeżenie: nie przerywa startu Monolith.
+if [[ "${MONOLITH_BUILD_ONLY:-0}" != "1" ]]; then
+  if ! prod_design_os_ready "$DESIGN_OS_DIR"; then
+    log "OSTRZEŻENIE: Design OS pominięty (brak katalogu $DESIGN_OS_DIR lub builda: npm run build)."
+  elif prod_tcp_listening "$DESIGN_OS_PORT"; then
+    log "Design OS już działa (port $DESIGN_OS_PORT)."
+  else
+    log "Startuję Design OS: http://127.0.0.1:$DESIGN_OS_PORT"
+    # 9>&-: proces nie dziedziczy blokady
+    (cd "$DESIGN_OS_DIR" && exec ./node_modules/.bin/next start -p "$DESIGN_OS_PORT" -H 127.0.0.1 9>&-) &
+    DESIGN_OS_PID=$!
+  fi
 fi
 exec 9>&- # zwolnij blokadę: kolejne kliknięcie ma tylko otworzyć okno
 
