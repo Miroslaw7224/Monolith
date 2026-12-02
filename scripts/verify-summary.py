@@ -54,8 +54,11 @@ def validate_paths(paths, repo: Path):
             or "\\" in raw
         )
         if not bad:
-            resolved = (repo / raw).resolve()
-            bad = not (resolved == repo or repo in resolved.parents) or not resolved.exists()
+            try:
+                resolved = (repo / raw).resolve()
+                bad = not (resolved == repo or repo in resolved.parents) or not resolved.exists()
+            except (OSError, RuntimeError):  # np. pętla symlinków
+                bad = True
         if bad:
             print(f"verify-summary.py: niedozwolona lub nieistniejąca ścieżka: {raw}", file=sys.stderr)
             sys.exit(2)
@@ -130,14 +133,17 @@ def parse_vitest(json_path: Path):
     """(testów, nie przeszło, problemy) albo None."""
     try:
         d = json.loads(json_path.read_text(encoding="utf-8"))
+        if not isinstance(d, dict):
+            return None
         total, failed = int(d["numTotalTests"]), int(d["numFailedTests"])
         problems = []
         for suite in d["testResults"]:
             name = suite.get("name", "")
             loc_file = rel(name)
             asserts = suite.get("assertionResults", [])
-            if not asserts and suite.get("status") == "failed":
-                problems.append((loc_file, first_line(suite.get("message", "")) or "suite nie wystartował"))
+            suite_msg = first_line(suite.get("message", ""))
+            if suite.get("status") == "failed" and (suite_msg or not asserts):
+                problems.append((loc_file, suite_msg or "suite nie wystartował"))
             for a in asserts:
                 if a.get("status") != "failed":
                     continue
@@ -148,7 +154,7 @@ def parse_vitest(json_path: Path):
                 msg = first_line(msgs[0])
                 problems.append((loc, f"{title}: {msg}" if msg else title))
         return total, failed, problems
-    except (OSError, ValueError, KeyError, TypeError):
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
         return None
 
 
@@ -156,7 +162,9 @@ def parse_lint(json_path: Path):
     """(błędów, ostrzeżeń, problemy) albo None."""
     try:
         d = json.loads(json_path.read_text(encoding="utf-8"))
-        errors = sum(int(f["errorCount"]) + int(f.get("fatalErrorCount", 0)) for f in d)
+        if not isinstance(d, list):
+            return None
+        errors = sum(int(f["errorCount"]) for f in d)  # errorCount już zawiera błędy fatalne
         warnings = sum(int(f["warningCount"]) for f in d)
         problems = []
         for f in d:
@@ -166,7 +174,7 @@ def parse_lint(json_path: Path):
                     msg = first_line(m.get("message", ""))
                     problems.append((f"{rel(f['filePath'])}:{m.get('line', 0)}", f"{rule} {msg}" if rule else msg))
         return errors, warnings, problems
-    except (OSError, ValueError, KeyError, TypeError):
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
         return None
 
 

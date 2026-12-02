@@ -27,7 +27,7 @@ describe("verify-summary.py: runner komend", () => {
   });
 
   it("przekroczenie czasu: exit timeout, częściowy log, kod 1, brak osieroconego procesu", () => {
-    const marker = "987654";
+    const marker = String(900000 + (process.pid % 99999));
     const run = runSummary(["--timeout", "1"], {
       ...green,
       vitest: { exit: 0, stdout: "początek wyjścia\n", sleep: Number(marker) },
@@ -38,6 +38,7 @@ describe("verify-summary.py: runner komend", () => {
     const log = fs.readFileSync(path.join(run.logdir!, "vitest.log"), "utf8");
     expect(log).toContain("początek wyjścia");
     const left = spawnSync("pgrep", ["-f", `sleep ${marker}`], { encoding: "utf8" });
+    expect(left.status).toBe(1); // pgrep: brak dopasowań
     expect(left.stdout.trim()).toBe("");
   });
 

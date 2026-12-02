@@ -92,4 +92,23 @@ describe("verify-summary.py: parser vitest", () => {
     expect(run.stdout).toMatch(/^NIE PRZESZŁO: tsc, vitest$/m);
     expect(run.stdout).toMatch(/^lint {20}exit 0 /m);
   });
+  it.each([["{}"], ["[]"], ['{"numTotalTests":1,"numFailedTests":0,"testResults":[null]}']])(
+    "JSON o złym kształcie (%s) → PARSOWANIE NIE POWIODŁO SIĘ, bez tracebacku",
+    (json) => {
+      const run = runSummary([], { ...rest, vitest: { exit: 0, json } });
+      expect(run.status).toBe(1);
+      expect(run.stdout).toContain("PARSOWANIE NIE POWIODŁO SIĘ");
+      expect(run.stderr).not.toContain("Traceback");
+    }
+  );
+
+  it("awaria hooka przy obecnych wynikach testów: komunikat suite nie ginie", () => {
+    const d = JSON.parse(fixture("vitest-pass.json"));
+    d.testResults[0].status = "failed";
+    d.testResults[0].message = "beforeAll padł: coś\nstos";
+    const run = runSummary([], { ...rest, vitest: { exit: 1, json: JSON.stringify(d) } });
+    expect(run.stdout).toContain(
+      "tests/unit/scripts/scripts-executable.test.ts  beforeAll padł: coś"
+    );
+  });
 });
