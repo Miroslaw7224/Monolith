@@ -77,6 +77,7 @@ describe("useNotesData: saveNote", () => {
       expect.objectContaining({ method: "PUT" })
     );
     expect(out).toEqual({ ok: true, value: NOTE });
+    expect(apiFetch).toHaveBeenCalledWith("/api/notes");
   });
 
   it("błąd HTTP z ciałem zwraca komunikat serwera", async () => {
@@ -87,6 +88,7 @@ describe("useNotesData: saveNote", () => {
       out = await result.current.saveNote(NOTE);
     });
     expect(out).toEqual({ ok: false, error: "zły tytuł" });
+    expect(apiFetch).toHaveBeenCalledTimes(1);
   });
 
   it("błąd HTTP bez ciała JSON zwraca HTTP <status>", async () => {
@@ -104,6 +106,18 @@ describe("useNotesData: saveNote", () => {
       out = await result.current.saveNote(NOTE);
     });
     expect(out).toEqual({ ok: false, error: "HTTP 500" });
+  });
+
+  it("puste albo nullowe ciało błędu też daje HTTP <status>", async () => {
+    for (const body of [null, { error: "" }]) {
+      const apiFetch = vi.fn(async () => res(false, body, 502));
+      const { result } = renderHook(() => useNotesData(apiFetch));
+      let out: Awaited<ReturnType<typeof result.current.saveNote>> | undefined;
+      await act(async () => {
+        out = await result.current.saveNote(NOTE);
+      });
+      expect(out).toEqual({ ok: false, error: "HTTP 502" });
+    }
   });
 
   it("odrzucone żądanie zwraca komunikat wyjątku", async () => {

@@ -308,5 +308,37 @@ describe("NotesPanel: potwierdzenia", () => {
     );
     fireEvent.click(second.getByText("Beta"));
     expect(ask).toHaveBeenCalledTimes(1);
+    expect(setSelectedNote).toHaveBeenCalledTimes(1);
+  });
+
+  it("poza edycją, ale z niezapisaną zmianą, przełączenie nadal pyta", () => {
+    const setSelectedNote = vi.fn();
+    const { getByText } = render(
+      <NotesPanel {...props({ selectedNote: dirty, noteEditMode: false, setSelectedNote })} />
+    );
+    const ask = confirmMock(false);
+    fireEvent.click(getByText("Beta"));
+    expect(ask).toHaveBeenCalledTimes(1);
+    expect(setSelectedNote).not.toHaveBeenCalled();
+  });
+
+  it("Anuluj w edycji przywraca zapisaną wersję notatki", () => {
+    const setSelectedNote = vi.fn();
+    const setNoteEditMode = vi.fn();
+    const { getByText } = render(
+      <NotesPanel
+        {...props({ selectedNote: dirty, noteEditMode: true, setSelectedNote, setNoteEditMode })}
+      />
+    );
+    fireEvent.click(getByText("Anuluj"));
+    expect(setSelectedNote).toHaveBeenCalledExactlyOnceWith(alfa);
+    expect(setNoteEditMode).toHaveBeenCalledWith(false);
+  });
+
+  it("bez wybranej notatki tryb edycji nie włącza przycisku Zapisz", () => {
+    const { getByText } = render(
+      <NotesPanel {...props({ selectedNote: null, noteEditMode: true })} />
+    );
+    expect((getByText(/^Zapisz/).closest("button") as HTMLButtonElement).disabled).toBe(true);
   });
 });

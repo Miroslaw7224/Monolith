@@ -17,8 +17,8 @@ export interface UseNotesDataResult {
 type ApiFetch = (url: string, options?: RequestInit) => Promise<Response>;
 
 async function failureMessage(res: Response): Promise<string> {
-  const body = await res.json().catch(() => ({}));
-  return (body as { error?: string }).error ?? `HTTP ${res.status}`;
+  const body = (await res.json().catch(() => null)) as { error?: string } | null;
+  return body?.error || `HTTP ${res.status}`;
 }
 
 export function useNotesData(apiFetch: ApiFetch): UseNotesDataResult {

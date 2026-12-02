@@ -134,13 +134,12 @@ export function NotesPanel({
     : t("notes:notesPanelSubtitleInBase", { count: countLabel });
 
   // Nowa (niezapisana) notatka zawsze pokazuje formularz, więc zakładka i chip mają to odzwierciedlać.
-  const editing = noteEditMode || (selectedNote !== null && selectedNote.id === "");
+  const editing = selectedNote !== null && (noteEditMode || selectedNote.id === "");
   const showSplit = split && editing;
 
   // Niezapisane zmiany: nowa notatka z tekstem albo różnica względem zapisanej wersji z listy.
   const savedNote = selectedNote?.id ? notes.find((n) => n.id === selectedNote.id) : undefined;
   const isDirty =
-    editing &&
     selectedNote !== null &&
     (selectedNote.id === ""
       ? selectedNote.title.trim() !== "" || selectedNote.content.trim() !== ""
@@ -205,7 +204,14 @@ export function NotesPanel({
             {newNote}
           </button>
           {editing && selectedNote && selectedNote.id !== "" && (
-            <button type="button" onClick={() => setNoteEditMode(false)} className="btn not-btn">
+            <button
+              type="button"
+              onClick={() => {
+                if (savedNote) setSelectedNote(savedNote);
+                setNoteEditMode(false);
+              }}
+              className="btn not-btn"
+            >
               {noteCancelEdit}
             </button>
           )}
