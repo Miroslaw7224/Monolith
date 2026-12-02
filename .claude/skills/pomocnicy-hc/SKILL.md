@@ -71,9 +71,10 @@ scripts/ask-helper.sh [--role advice|review|task] [--tier light|deep|grok|none] 
 - **Kod 2** → przeczytaj prośbę w panelu (`hc read <terminal>`) i zatwierdź albo poproś użytkownika według sekcji
   „Zgody na zatwierdzanie poleceń pomocników” poniżej.
 - **Kod 1** → przeczytaj powód na stderr. Błąd tieru albo modelu popraw w wywołaniu (zob. „Modele pomocników”).
-  Brak pomocnika (także w `scripts/helpers.sh status`) → poproś użytkownika o `open-agent <rola>` w panelu w
-  katalogu Monolith i czekaj na potwierdzenie. Pomocnik ma być widoczny u użytkownika; `open-agent` daje etykietę
-  `watched=1`. `scripts/helpers.sh up` startuje pomocnika w tle, niewidocznego: tylko na wyraźną prośbę.
+  Brak pomocnika (także w `scripts/helpers.sh status`) → najpierw sprawdź `pwd`: skrypty szukają pomocnika
+  `<rola>-<projekt>` po repozytorium katalogu roboczego, więc po pracy w innym repo (np. NEXUS) wróć do katalogu Monolith
+  i powtórz. Dopiero gdy brak jest także stamtąd, poproś użytkownika o `open-agent <rola>` w panelu w katalogu Monolith
+  i czekaj na potwierdzenie. `open-agent` daje etykietę `watched=1`. `scripts/helpers.sh up` startuje pomocnika w tle, niewidocznego: tylko na wyraźną prośbę.
 - `--approve-allowed` (tylko z `--role task`, do testów/lintu/builda): skrypt sam zatwierdza (`y`, jednorazowo)
   wyłącznie polecenia z listy zgód (`npx tsc --noEmit`, `npx vitest run [ścieżki]`, `npm run lint`, `npm run build`,
   z opcjonalnym `cd <Monolith> && ` i ` 2>&1`). Decyduje `scripts/approve-check.py` (testy:
