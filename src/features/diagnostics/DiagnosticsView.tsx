@@ -4,6 +4,8 @@ import React, { useMemo, useState } from "react";
 import type { PortGroupDto, PortListenerDto } from "@/contexts/bc_diagnostics/schemas";
 import { formatTimeSeconds } from "@/src/i18n/format";
 import { useT } from "@/src/i18n/useT";
+import { CommitHistory } from "@/src/features/home/CommitHistory";
+import { ReviewHistory } from "@/src/features/home/ReviewHistory";
 import { useDiagnostics, type ApiFetch } from "./useDiagnostics";
 import "./diagnostics.css";
 
@@ -80,6 +82,8 @@ const isOneApp = (b: Block): boolean => {
 export function DiagnosticsView({ apiFetch }: { apiFetch: ApiFetch }) {
   const t = useT();
   const { data, error, loading, reload } = useDiagnostics(apiFetch);
+  // Tylko klucz odświeżenia historii (zmiana dnia); sama data nie jest nigdzie pokazywana.
+  const today = new Date().toLocaleDateString("sv-SE");
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<SortKey>("port");
   const [showAll, setShowAll] = useState(false);
@@ -187,9 +191,19 @@ export function DiagnosticsView({ apiFetch }: { apiFetch: ApiFetch }) {
 
   return (
     <section className="diag-root" aria-labelledby="diag-title">
+      <h1 id="diag-title" className="diag-title">
+        {t("diagnostics:title")}
+      </h1>
+      <section className="kok diag-stats" aria-labelledby="diag-stats-title">
+        <h2 id="diag-stats-title" className="diag-h2">
+          {t("diagnostics:statsTitle")}
+        </h2>
+        <ReviewHistory apiFetch={apiFetch} day={today} />
+        <CommitHistory apiFetch={apiFetch} day={today} />
+      </section>
       <header className="diag-head">
         <div>
-          <h1 id="diag-title">{t("diagnostics:title")}</h1>
+          <h2 className="diag-h2">{t("diagnostics:portsTitle")}</h2>
           <p className="diag-sub">{t("diagnostics:subtitle")}</p>
         </div>
         <div className="diag-tools">

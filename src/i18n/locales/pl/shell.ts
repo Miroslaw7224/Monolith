@@ -9,7 +9,7 @@ export const shell = {
     arsenal: "Arsenał",
     mapa: "NEXUS",
     kodeks: "Kodeks",
-    diagnostyka: "Diagnostyka",
+    diagnostyka: "Stan",
   },
   subTabs: { aria: "Widoki karty" },
   appTabs: {

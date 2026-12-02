@@ -1,5 +1,7 @@
 export const diagnostics = {
-  title: "Diagnostics",
+  title: "Status",
+  statsTitle: "Statistics",
+  portsTitle: "Ports",
   subtitle:
     "TCP ports in LISTEN state in WSL and Windows. Read-only; the app never kills anything.",
   refresh: "Refresh",
