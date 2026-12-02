@@ -196,6 +196,47 @@ Jeden plik na tablicę: `{ "title", "tiles": […], "frames": […], "edges": [�
 - `label` (opcjonalne, ≤ 100 znaków): mała linia nad tytułem kafelka (np. nazwa węzła n8n). Zapisywane tylko, gdy niepuste; brak klucza = brak etykiety.
 - Ramka: `{ "id", "title", "x", "y", "w" (≥ 200), "h" (≥ 120) }`; strzałka: `{ "id", "source", "target" }` (dwa różne kafelki).
 
+## Półka designu: `Design/` (aplikacja Design OS)
+
+Zapisuje je osobna aplikacja Design OS (`~/projects/Brain_7224/DesignOS`, spec `docs/superpowers/specs/2026-12-02-design-os-design.md`); Monolith może je tylko czytać (etap B).
+
+```
+Design/
+  categories.yaml     # version: 1, categories: [{id, label}], kolejność = kolejność w pasku
+  entries/<id>.md     # jeden wpis
+  assets/<id>.<ext>   # obraz podglądu (png, jpg, webp, svg, gif); poza gitem NEXUS (kopia ręczna)
+```
+
+Wpis `entries/<id>.md`: frontmatter, pusta linia, sekcje Markdown. Przykład:
+
+```
+---
+id: gmuXuPubwth2cvHDJiNy
+title: Mapa 2D brain
+category: layouts
+preview: gmuXuPubwth2cvHDJiNy.png
+source: repo:Monolith:src/app/page.tsx
+created: "2026-12-02T13:21:42.004Z"
+tags:
+  - mapa
+---
+
+## Notes
+
+Podoba mi się układ pierścienia.
+
+## Code
+
+...
+```
+
+- Obowiązkowe: `id` (20 znaków alfanumerycznych), `title`, `category` (id z `categories.yaml`), `preview` (plik w `assets/`), `source` (`http(s)://…` albo `repo:<projekt>:<ścieżka>`), `created`.
+- Opcjonalne (klucz pomijany, gdy brak wartości, nigdy `null`): `tags` (do 4), `install`, `tokens` (luźna mapa), `needs_code: true`.
+- Sekcje (wszystkie opcjonalne): `## Notes`, `## Prompt`, `## Code`. Linia będąca nagłówkiem takiej sekcji wewnątrz tekstu jest odrzucana.
+- Wpis bez obowiązkowego pola albo z nieznaną kategorią jest pomijany w siatce z licznikiem „pominięto N”; reszta ładuje się dalej.
+- Brak `categories.yaml` = aplikacja zapisuje domyślną listę 11 kategorii. „All elements” to widok, nie kategoria.
+- `tags` to luźne słowa tej aplikacji, nie słownik `Resources/tags.yaml`.
+
 ## Opis projektu: `Projects/<projekt>/index.md`, sekcja „Po co i dlaczego”
 
 Pierwsza sekcja `index.md` po frontmatterze i linii nawigacji, przed `## O projekcie`: 2–3 zdania, po co projekt istnieje i dlaczego powstał. Aplikacja **tylko czyta** ją (karta Projekty, tuż pod kafelkiem z nazwą i linkami, przed Save State); edycja ręczna lub przez agenta. Brak sekcji albo sama biała treść = brak karty. Nagłówek dokładnie `## Po co i dlaczego` (wielkość liter ma znaczenie), pierwsza taka sekcja wygrywa. W treści nie używaj linii zaczynających się od `## ` (parser kończy sekcję na każdej takiej linii, także w bloku kodu). Tekst jest surowy, bez Markdown; łamanie linii zostaje. Motywacji („dlaczego”) agent nie zgaduje: gdy nie wynika ze źródeł, wpisuje „Motywacja: do uzupełnienia”.
