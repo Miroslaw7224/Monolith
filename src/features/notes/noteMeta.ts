@@ -76,8 +76,7 @@ const sameDay = (a: Date, b: Date) =>
   a.getDate() === b.getDate();
 
 /**
- * Cztery kafle statystyk (makieta 05). „Decyzje w devlogach” czeka na agregację devlogów
- * (etap 2), więc na razie ma pustą wartość. `inboxOpen === null` = brak danych o Inboxie.
+ * Trzy kafle statystyk. `inboxOpen === null` = brak danych o Inboxie.
  */
 export function computeNoteTiles(
   notes: Note[],
@@ -119,12 +118,6 @@ export function computeNoteTiles(
       label: i18n.t("notes:notesTileTodayLabel", lng),
       value: String(todays.length),
       meta: todayMeta,
-    },
-    {
-      id: "decisions",
-      label: i18n.t("notes:notesTileDecisionsLabel", lng),
-      value: "—",
-      meta: i18n.t("notes:notesTileDecisionsMeta", lng),
     },
     {
       id: "inbox",

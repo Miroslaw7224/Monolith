@@ -80,12 +80,12 @@ describe("NotesPanel layout wg makiety 05", () => {
     ...over,
   });
 
-  it("pokazuje cztery kafle statystyk z liczbą notatek i Inboxem", () => {
+  it("pokazuje trzy kafle statystyk z liczbą notatek i Inboxem", () => {
     const { container } = render(<NotesPanel {...baseProps({ inboxOpen: 5 })} />);
     const tiles = container.querySelectorAll(".not-tiles .tile");
-    expect(tiles).toHaveLength(4);
+    expect(tiles).toHaveLength(3);
     expect(tiles[0].textContent).toContain("2");
-    expect(tiles[3].textContent).toContain("5");
+    expect(tiles[2].textContent).toContain("5");
   });
 
   it("filtr zawęża listę po tytule", () => {
@@ -102,13 +102,12 @@ describe("NotesPanel layout wg makiety 05", () => {
     expect(names).toEqual(["Alfa"]);
   });
 
-  it("pokazuje frontmatter, metadane i puste stany wkrótce dla wybranej notatki", () => {
+  it("pokazuje frontmatter i metadane wybranej notatki", () => {
     const props = baseProps();
     const { container } = render(<NotesPanel {...baseProps({ selectedNote: props.notes[0] })} />);
     expect(container.querySelector(".not-frontmatter")?.textContent).toContain("status: ok");
     expect(container.querySelector("strong")?.textContent).toBe("A");
     expect(container.querySelector(".not-kv")?.textContent).toContain("#architektura #decyzje");
-    expect(container.textContent).toContain("Wkrótce: indeks linków");
   });
 
   it("Zapisz (Ctrl+S) jest nieaktywny w podglądzie i wywołuje zapis skrótem w edycji", () => {
@@ -126,24 +125,10 @@ describe("NotesPanel layout wg makiety 05", () => {
     expect(onSaveNote).toHaveBeenCalledTimes(1);
   });
 
-  it("zakładka Split włącza edycję i podgląd obok siebie", () => {
-    const setNoteEditMode = vi.fn();
+  it("nie ma zakładki Split", () => {
     const props = baseProps();
-    const { getByRole, container, rerender } = render(
-      <NotesPanel {...props} selectedNote={props.notes[1]} setNoteEditMode={setNoteEditMode} />
-    );
-    fireEvent.click(getByRole("tab", { name: "Split" }));
-    expect(setNoteEditMode).toHaveBeenCalledWith(true);
-    rerender(
-      <NotesPanel
-        {...props}
-        selectedNote={props.notes[1]}
-        noteEditMode
-        setNoteEditMode={setNoteEditMode}
-      />
-    );
-    expect(container.querySelector(".not-sheet--split .not-prose")).not.toBeNull();
-    expect(container.querySelector(".not-title-input")).not.toBeNull();
+    const { queryByRole } = render(<NotesPanel {...props} selectedNote={props.notes[1]} />);
+    expect(queryByRole("tab", { name: "Split" })).toBeNull();
   });
 });
 
@@ -238,20 +223,23 @@ describe("NotesPanel: potwierdzenia", () => {
     ...over,
   });
   const dirty = { ...alfa, title: "Alfa zmieniona" };
-  const confirmBtn = (name: string) => within(screen.getByRole("dialog")).getByText(name);
+  // Okno notatki też ma rolę dialog, więc okno potwierdzenia wybieramy po klasie.
+  const confirmDialog = () =>
+    screen.queryAllByRole("dialog").find((d) => d.classList.contains("ars-modal-overlay")) ?? null;
+  const confirmBtn = (name: string) => within(confirmDialog()!).getByText(name);
 
   it("kosz otwiera własne okno: Wróć nie usuwa, Usuń usuwa", () => {
     const onDeleteNote = vi.fn();
     render(<NotesPanel {...props({ onDeleteNote })} />);
     fireEvent.click(screen.getByLabelText("Usuń"));
-    expect(screen.getByRole("dialog").textContent).toContain("Alfa");
+    expect(confirmDialog()!.textContent).toContain("Alfa");
     fireEvent.click(confirmBtn("Wróć"));
-    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(confirmDialog()).toBeNull();
     expect(onDeleteNote).not.toHaveBeenCalled();
     fireEvent.click(screen.getByLabelText("Usuń"));
     fireEvent.click(confirmBtn("Usuń"));
     expect(onDeleteNote).toHaveBeenCalledExactlyOnceWith("a");
-    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(confirmDialog()).toBeNull();
   });
 
   it("zmiana notatki w trakcie edycji ze zmianami pyta; Wróć zostawia wszystko", () => {
@@ -276,7 +264,7 @@ describe("NotesPanel: potwierdzenia", () => {
     const setSelectedNote = vi.fn();
     render(<NotesPanel {...props({ selectedNote: dirty, noteEditMode: true, setSelectedNote })} />);
     fireEvent.click(screen.getByText("Nowa notatka"));
-    expect(screen.getByRole("dialog")).toBeTruthy();
+    expect(confirmDialog()).toBeTruthy();
     expect(setSelectedNote).not.toHaveBeenCalled();
   });
 
@@ -284,7 +272,7 @@ describe("NotesPanel: potwierdzenia", () => {
     const setSelectedNote = vi.fn();
     render(<NotesPanel {...props({ selectedNote: alfa, noteEditMode: true, setSelectedNote })} />);
     fireEvent.click(screen.getByText("Beta"));
-    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(confirmDialog()).toBeNull();
     expect(setSelectedNote).toHaveBeenCalledWith(beta);
   });
 
@@ -295,7 +283,7 @@ describe("NotesPanel: potwierdzenia", () => {
       <NotesPanel {...props({ selectedNote: empty, noteEditMode: true, setSelectedNote })} />
     );
     fireEvent.click(first.getByText("Beta"));
-    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(confirmDialog()).toBeNull();
     expect(setSelectedNote).toHaveBeenCalledTimes(1);
     first.unmount();
     render(
@@ -308,7 +296,7 @@ describe("NotesPanel: potwierdzenia", () => {
       />
     );
     fireEvent.click(screen.getByText("Beta"));
-    expect(screen.getByRole("dialog")).toBeTruthy();
+    expect(confirmDialog()).toBeTruthy();
     expect(setSelectedNote).toHaveBeenCalledTimes(1);
   });
 
@@ -318,7 +306,7 @@ describe("NotesPanel: potwierdzenia", () => {
       <NotesPanel {...props({ selectedNote: dirty, noteEditMode: false, setSelectedNote })} />
     );
     fireEvent.click(screen.getByText("Beta"));
-    expect(screen.getByRole("dialog")).toBeTruthy();
+    expect(confirmDialog()).toBeTruthy();
     expect(setSelectedNote).not.toHaveBeenCalled();
   });
 
@@ -331,7 +319,7 @@ describe("NotesPanel: potwierdzenia", () => {
       />
     );
     fireEvent.click(screen.getByText("Anuluj"));
-    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(confirmDialog()).toBeNull();
     expect(setSelectedNote).toHaveBeenCalledExactlyOnceWith(alfa);
     expect(setNoteEditMode).toHaveBeenCalledWith(false);
   });
@@ -351,10 +339,9 @@ describe("NotesPanel: potwierdzenia", () => {
     expect(setNoteEditMode).toHaveBeenCalledWith(false);
   });
 
-  it("bez wybranej notatki tryb edycji nie włącza przycisku Zapisz", () => {
+  it("bez wybranej notatki nie ma okna ani przycisku Zapisz", () => {
     render(<NotesPanel {...props({ selectedNote: null, noteEditMode: true })} />);
-    expect((screen.getByText(/^Zapisz/).closest("button") as HTMLButtonElement).disabled).toBe(
-      true
-    );
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.queryByText(/^Zapisz/)).toBeNull();
   });
 });

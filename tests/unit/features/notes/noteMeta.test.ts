@@ -93,7 +93,6 @@ describe("computeNoteTiles", () => {
     expect(tiles.map((t) => [t.id, t.value])).toEqual([
       ["notes", "2"],
       ["today", "1"],
-      ["decisions", "—"],
       ["inbox", "5"],
     ]);
     expect(tiles[0].accent).toBe(true);
@@ -105,12 +104,6 @@ describe("computeNoteTiles", () => {
     expect(tiles).toEqual([
       { id: "notes", label: "Notatki w bazie", value: "1", meta: "katalog Notes/", accent: true },
       { id: "today", label: "Dodane dziś", value: "0", meta: "ostatnia 10.11" },
-      {
-        id: "decisions",
-        label: "Decyzje w devlogach",
-        value: "—",
-        meta: "wkrótce: agregacja devlogów",
-      },
       { id: "inbox", label: "Do segregacji (Inbox)", value: "—", meta: "brak danych" },
     ]);
   });
@@ -120,12 +113,6 @@ describe("computeNoteTiles", () => {
     expect(tiles).toEqual([
       { id: "notes", label: "Notatki w bazie", value: "0", meta: "katalog Notes/", accent: true },
       { id: "today", label: "Dodane dziś", value: "0", meta: "brak notatek" },
-      {
-        id: "decisions",
-        label: "Decyzje w devlogach",
-        value: "—",
-        meta: "wkrótce: agregacja devlogów",
-      },
       { id: "inbox", label: "Do segregacji (Inbox)", value: "0", meta: "otwarte wpisy" },
     ]);
   });
@@ -142,7 +129,6 @@ describe("computeNoteTiles", () => {
     expect(tiles.map((t) => t.label)).toEqual([
       "Notes in the base",
       "Added today",
-      "Decisions in devlogs",
       "To triage (Inbox)",
     ]);
   });

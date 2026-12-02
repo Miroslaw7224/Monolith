@@ -56,7 +56,6 @@ describe("NotesPanel po angielsku", () => {
     const { rerender, container } = render(<NotesPanel {...props()} />);
 
     expect(screen.getByLabelText("Filter notes")).toBeInTheDocument();
-    expect(screen.getByText("Select a note")).toBeInTheDocument();
     expect(container.textContent).toContain(formatShortDate(new Date(noteA.created_at), "en"));
 
     rerender(

@@ -190,7 +190,8 @@ describe("NotesPanel: ochrona niezapisanej edycji przy wejściu w NEXUS", () => 
     const p = props({ selectedNote: { ...note, title: "zmieniony" }, noteEditMode: true });
     const utils = render(<NotesPanel {...p} />);
     await openDoc(utils, "Alfa");
-    expect(utils.getByRole("dialog")).toBeTruthy();
+    // Okno notatki też ma rolę dialog, więc okno potwierdzenia szukamy po klasie.
+    expect(document.querySelector(".ars-modal-overlay")).toBeTruthy();
     expect(p.setSelectedNote).not.toHaveBeenCalled();
     expect(p.setNoteEditMode).not.toHaveBeenCalled();
   });

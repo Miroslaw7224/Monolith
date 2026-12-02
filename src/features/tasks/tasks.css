@@ -412,6 +412,18 @@
 @media (min-width: 1024px) {
   .zad-board {
     grid-template-columns: var(--zad-cols, repeat(5, minmax(0, 1fr)));
+    /* jeden rząd o wysokości reszty widoku: kolumna nie wyjdzie poza okno, lista przewija się w środku */
+    grid-template-rows: minmax(0, 1fr);
+    min-height: 0;
+  }
+
+  .zad-board > .zad-column {
+    max-height: 100%;
+  }
+
+  .zad-board .zad-column__list:not(.zad-column__list--sized) {
+    max-height: none;
+    min-height: 0;
   }
 }
 

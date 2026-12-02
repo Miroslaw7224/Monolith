@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import React, { type ReactNode, useMemo } from "react";
 import type { NexusDocSummaryDto } from "@/contexts/bc_nexus_docs/schemas";
 import { markdownToHtmlWithWikilinks } from "@/lib/markdown/wikilinks";
 import { useT } from "@/src/i18n/useT";
@@ -11,10 +11,12 @@ export interface NexusDocViewProps {
   /** Lista widocznych dokumentów: źródło dla resolvera wikilinków. */
   docs: NexusDocSummaryDto[];
   onNavigate: (path: string) => void;
+  /** Linia metadanych pod paskiem narzędzi (opcjonalna). */
+  meta?: ReactNode;
 }
 
 /** Podgląd dokumentu NEXUS: wyłącznie odczyt, karta frontmattera, klikalne wikilinki. */
-export function NexusDocView({ apiFetch, path, docs, onNavigate }: NexusDocViewProps) {
+export function NexusDocView({ apiFetch, path, docs, onNavigate, meta }: NexusDocViewProps) {
   const t = useT();
   const { doc: fetched, loading, error } = useNexusDoc(apiFetch, path);
   const doc = fetched && fetched.path === path ? fetched : null;
@@ -50,6 +52,8 @@ export function NexusDocView({ apiFetch, path, docs, onNavigate }: NexusDocViewP
           </div>
         </div>
       </div>
+
+      {meta}
 
       <article className="not-sheet">
         <div className="not-sheet__body">
