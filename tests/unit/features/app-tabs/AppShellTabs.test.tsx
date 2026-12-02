@@ -17,7 +17,13 @@ const app = (id: string, name: string): AppDTO => ({
   canStart: false,
 });
 
-const handlers = { onActivate: vi.fn(), onClose: vi.fn(), onShowMonolith: vi.fn() };
+const handlers = {
+  onActivate: vi.fn(),
+  onClose: vi.fn(),
+  onShowMonolith: vi.fn(),
+  onRefresh: vi.fn(),
+  apiFetch: vi.fn(),
+};
 const renderShell = (tabs: TabsState) =>
   render(
     <AppShellTabs tabs={tabs} {...handlers}>

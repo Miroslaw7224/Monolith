@@ -19,6 +19,12 @@ export const shell = {
     down: "{{name}} is not running",
     startHint: "Run in a terminal:",
     noStart: "Start the app manually.",
+    run: "Start",
+    starting: "Starting…",
+    dirLabel: "Directory:",
+    failed: "Could not start:",
+    timeout: "The app did not respond within 90 s.",
+    cannotStart: "Cannot start from Monolith (check dir in apps.yaml).",
   },
   rail: {
     aria: "Cards",

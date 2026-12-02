@@ -76,3 +76,26 @@
 .app-shell__monolith[hidden] {
   display: none;
 }
+
+.app-frame__run {
+  padding: 6px 16px;
+  border: 1px solid var(--border, rgba(127, 127, 127, 0.3));
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  font: 500 var(--fs-sm, 13px) / 1.4 var(--font-body, inherit);
+  cursor: pointer;
+}
+
+.app-frame__run:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.app-frame__log {
+  margin-top: var(--s-2, 8px);
+  padding: var(--s-2, 8px);
+  overflow-x: auto;
+  white-space: pre-wrap;
+  font-size: var(--fs-sm, 13px);
+}
