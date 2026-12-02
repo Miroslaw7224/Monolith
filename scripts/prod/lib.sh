@@ -114,3 +114,13 @@ prod_stop_stale() {
   done
   return 2
 }
+
+# Kod 0, gdy ktoś słucha na 127.0.0.1:PORT (próba połączenia TCP), inaczej 1.
+prod_tcp_listening() {
+  (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null
+}
+
+# Kod 0, gdy katalog Design OS ma `next` i zbudowaną wersję (`.next/BUILD_ID`); bez builda nie startujemy.
+prod_design_os_ready() {
+  [[ -x "$1/node_modules/.bin/next" && -f "$1/.next/BUILD_ID" ]]
+}
