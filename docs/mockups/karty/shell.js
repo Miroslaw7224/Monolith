@@ -14,9 +14,9 @@
     { id: "notatki", label: "Notatki", file: "05-notatki.html" },
     { id: "plotno", label: "Płótno", file: "06-plotno.html" },
     { id: "arsenal", label: "Arsenał", file: "07-arsenal.html" },
-    { id: "mapa", label: "Mapa", file: "08-mapa.html" },
+    { id: "mapa", label: "NEXUS", file: "08-mapa.html" },
     { id: "kodeks", label: "Kodeks", file: "09-kodeks.html" },
-    { id: "diagnostyka", label: "Diagnostyka", file: "10-diagnostyka.html" },
+    { id: "diagnostyka", label: "Stan", file: "10-diagnostyka.html" },
   ];
   const root = document.documentElement;
   const current = root.dataset.card;

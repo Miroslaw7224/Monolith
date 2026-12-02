@@ -359,9 +359,8 @@
                 Agenda
               </button>
             </div>
-            <button class="btn btn--primary" data-toast="Nowe wydarzenie (atrapa)">
-              + Wydarzenie
-            </button>
+            <button class="btn" data-toast="Start sesji pracy (atrapa)">Start sesji</button>
+            <button class="btn btn--primary" data-toast="Nowy wpis (atrapa)">Dodaj wpis</button>
           </div>
         </header>
 
@@ -369,10 +368,10 @@
           <div class="tile tile--accent" data-src="kalendarz · dziś">
             <span class="tile__label">Dziś</span>
             <span class="tile__value">3</span>
-            <span class="tile__meta">spotkania · następne 10:30</span>
+            <span class="tile__meta">wydarzeń · następne 10:30</span>
           </div>
           <div class="tile" data-src="kalendarz · tydzień">
-            <span class="tile__label">Spotkania w tygodniu</span>
+            <span class="tile__label">Wydarzenia w tygodniu</span>
             <span class="tile__value">14</span>
             <span class="tile__meta">5 etat · 9 projekty i życie</span>
           </div>
@@ -383,10 +382,10 @@
             >
             <span class="tile__meta">3 okna zaproponowane</span>
           </div>
-          <div class="tile" data-src="Meetings/*.md · action items">
-            <span class="tile__label">Action items</span>
+          <div class="tile" data-src="tasks · terminy w tym tygodniu">
+            <span class="tile__label">Terminy zadań</span>
             <span class="tile__value">2</span>
-            <span class="tile__meta">otwarte po spotkaniach</span>
+            <span class="tile__meta">w tym tygodniu</span>
           </div>
         </section>
 
@@ -626,7 +625,7 @@
             <section class="panel">
               <div class="panel__head">
                 <h2 class="panel__title"><b>Listopad</b></h2>
-                <span class="muted mono" style="font-size: var(--fs-xs)">tydz. 44–48</span>
+                
               </div>
               <div class="kal-mini">
                 <span class="h">pn</span><span class="h">wt</span><span class="h">śr</span
@@ -654,9 +653,9 @@
               </div>
               <h3 class="kal-detail__title">Przegląd tygodnia</h3>
               <div class="row">
-                <button class="btn btn--sm" data-toast="Otwieram Discord (atrapa)">Dołącz ↗</button
-                ><button class="btn btn--sm btn--ghost" data-toast="Notatka ze spotkania (atrapa)">
-                  Notatka
+                <button class="btn btn--sm" data-toast="Otwieram Discord (atrapa)">Otwórz spotkanie ↗</button
+                ><button class="btn btn--sm btn--ghost" data-toast="Edycja wydarzenia (atrapa)">
+                  Edytuj
                 </button>
               </div>
               <div class="kal-sec">
@@ -666,28 +665,6 @@
                   <li>English Agent: jak zweryfikować fiszki A1–C2.</li>
                   <li>Powiązane zadania: GP-002, README portfolio.</li>
                 </ol>
-              </div>
-              <div class="kal-sec kal-ai">
-                <h4>Action items</h4>
-                <ul class="list" data-src="action items → tasks.md projektu">
-                  <li class="list__item">
-                    <input class="check" type="checkbox" aria-label="zrobione" /><span
-                      class="list__main"
-                      >Dopisać focus tygodnia do <span class="mono">focus.md</span></span
-                    >
-                  </li>
-                  <li class="list__item">
-                    <input class="check" type="checkbox" aria-label="zrobione" /><span
-                      class="list__main"
-                      >Zadanie: plan weryfikacji fiszek</span
-                    >
-                  </li>
-                </ul>
-                <input
-                  class="input"
-                  style="margin-top: var(--s-2)"
-                  placeholder="+ action item, Enter dodaje do projektu"
-                />
               </div>
             </section>
 
@@ -718,13 +695,6 @@
                   ><span class="energy energy--deep">deep</span>
                 </li>
               </ul>
-              <button
-                class="btn btn--sm"
-                style="margin-top: var(--s-3)"
-                data-toast="Zablokowano 3 okna w kalendarzu (atrapa)"
-              >
-                Zablokuj okna w kalendarzu
-              </button>
             </section>
           </aside>
         </div>

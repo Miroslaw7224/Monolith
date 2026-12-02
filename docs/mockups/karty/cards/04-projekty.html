@@ -496,7 +496,7 @@
             <p class="view-head__eyebrow">Alt+4 · Projekty</p>
             <h1 class="view-head__title">Teczka inżynierska projektów</h1>
             <p class="view-head__sub">
-              Środa, 11 listopada 2026 · 8 projektów w rejestrze · aktywny: Gen Podsum AI
+              8 projektów w rejestrze · wybrany: Gen Podsum AI
             </p>
           </div>
           <div class="view-head__actions">
@@ -530,7 +530,7 @@
             <span class="tile__meta">english-agent (brak zmian 19 dni)</span>
           </div>
           <div class="tile" data-src="Projects/gen-podsum-ai/ · context_pack">
-            <span class="tile__label">Paczka kontekstu V2</span>
+            <span class="tile__label">Paczka kontekstu</span>
             <span class="tile__value"
               >3 850<span class="muted" style="font-size: var(--fs-lg)"> tok</span></span
             >
@@ -730,14 +730,8 @@
                   <div class="prj-item__alert">
                     <span>Brak zmian od 19 dni (limit 14 dni). Podejmij decyzję:</span>
                     <div class="prj-item__alert-actions">
-                      <button class="btn btn--sm" data-toast="english-agent przeniesiony do Icebox">
-                        Do Icebox
-                      </button>
-                      <button
-                        class="btn btn--sm"
-                        data-toast="english-agent oznaczony jako domknięty"
-                      >
-                        Domknij
+                      <button class="btn btn--sm" data-toast="english-agent uśpiony (atrapa)">
+                        Uśpij
                       </button>
                     </div>
                   </div>
@@ -787,28 +781,14 @@
                   </p>
                 </div>
                 <div class="row" style="--gap: var(--s-2)">
-                  <span class="chip chip--accent">Active · Etap V2</span>
-                  <span class="chip">Pewność stanu: 95%</span>
+                  <span class="chip chip--accent">Active</span>
+                  <button class="btn btn--sm btn--ghost" data-toast="Projekt uśpiony (atrapa)">Uśpij projekt</button>
                 </div>
               </div>
 
-              <div class="prj-milestone" data-src="Projects/gen-podsum-ai/state.md · milestone">
-                <div class="prj-milestone__head">
-                  <span class="prj-milestone__label"
-                    >Kamień milowy: Stabilizacja V2 i rozdzielenie portów</span
-                  >
-                  <span class="prj-milestone__pct">68% ukończone</span>
-                </div>
-                <div
-                  class="progress"
-                  role="progressbar"
-                  aria-valuenow="68"
-                  aria-valuemin="0"
-                  aria-valuemax="100"
-                >
-                  <span style="--v: 68%"></span>
-                </div>
-              </div>
+              <p class="muted" style="margin: 0 0 var(--s-3)" data-src="Projects/gen-podsum-ai/state.md · milestone">
+                Kamień milowy: Stabilizacja V2 i rozdzielenie portów · termin 2026-11-20
+              </p>
 
               <div class="prj-links">
                 <a class="btn btn--sm" href="#" data-toast="Otwarto repozytorium GitHub"
@@ -823,17 +803,28 @@
               </div>
             </article>
 
+            <!-- po co i dlaczego (z index.md) -->
+            <article class="prj-card" data-src="Projects/gen-podsum-ai/index.md · Po co i dlaczego">
+              <div class="panel__head">
+                <h3 class="panel__title"><b>Po co i dlaczego</b></h3>
+              </div>
+              <p class="muted" style="margin: 0">
+                Aplikacja webowa podsumowująca nagrania z pomocą AI. Wersja V2 oddziela frontend od
+                backendu i ustala stałe porty.
+              </p>
+            </article>
+
             <!-- 2. SAVE STATE ZE STATE.MD -->
             <article class="prj-card" data-src="Projects/gen-podsum-ai/state.md · save_state">
               <div class="panel__head">
-                <h3 class="panel__title"><b>Save State</b> · migawka inżynierska</h3>
+                <h3 class="panel__title"><b>Save State</b></h3>
                 <span class="mono muted">Zapisano: 2026-11-11 09:15</span>
               </div>
 
               <div class="prj-savestate">
                 <!-- Branch -->
                 <div class="prj-statebox">
-                  <span class="prj-statebox__lbl">Aktywny branch Git</span>
+                  <span class="prj-statebox__lbl">Aktywny branch</span>
                   <p class="prj-statebox__val">
                     fix/gp-001-porty
                     <span class="muted">(drzewo czyste, 2 commity przed main)</span>
@@ -874,7 +865,7 @@
 
                 <!-- Następny mały krok -->
                 <div class="prj-statebox prj-statebox--wide">
-                  <span class="prj-statebox__lbl">Następny mały krok (zaczep do pracy)</span>
+                  <span class="prj-statebox__lbl">Następny krok</span>
                   <p class="prj-statebox__next">
                     zmienić domyślny PORT w server.js na 5000 i odpalić start_v2.bat
                   </p>
