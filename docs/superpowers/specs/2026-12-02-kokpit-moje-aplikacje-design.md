@@ -1,6 +1,6 @@
 # Kokpit: pasek „Moje aplikacje” (etap B)
 
-Data: 2026-12-02. Status: do zatwierdzenia. Etap A (sama aplikacja): `2026-12-02-design-os-design.md`. Ten etap dotyka Monolith, więc dostaje własny spec, plan i PR.
+Data: 2026-12-02. Status: wdrożone w PR (plan: `docs/superpowers/plans/2026-12-02-kokpit-moje-aplikacje.md`). Etap A (sama aplikacja): `2026-12-02-design-os-design.md`. Ten etap dotyka Monolith, więc dostaje własny spec, plan i PR.
 
 ## Po co
 
