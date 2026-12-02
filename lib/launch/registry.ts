@@ -31,6 +31,24 @@ const holder = ((globalThis as Record<symbol, unknown>)[KEY] ??= {
   hooked: false,
 }) as Holder;
 
+/** Zmienne serwera Monolith, które nie mogą trafić do cudzej aplikacji (np. `PORT=3100` zająłby jej backend). */
+const SERVER_ONLY_ENV = new Set(["PORT", "HOSTNAME", "NODE_ENV", "TURBOPACK", "NEXUS_VAULT_PATH"]);
+
+/**
+ * Środowisko uruchamianej aplikacji: środowisko Monolith bez zmiennych serwera Next (`PORT`, `NODE_ENV`,
+ * `NEXT_*`, ścieżka vaulta). `BROWSER=none`: serwery deweloperskie (np. Create React App) same otwierają
+ * przeglądarkę, a tu ma to zrobić zakładka Monolith.
+ */
+function appEnv(): NodeJS.ProcessEnv {
+  const env: Record<string, string | undefined> = {};
+  for (const [key, value] of Object.entries(process.env)) {
+    if (SERVER_ONLY_ENV.has(key) || key.startsWith("NEXT_") || key.startsWith("__NEXT")) continue;
+    env[key] = value;
+  }
+  env.BROWSER = "none";
+  return env as NodeJS.ProcessEnv;
+}
+
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 function signalGroup(pid: number, signal: NodeJS.Signals): void {
@@ -115,6 +133,7 @@ export function launchApp(id: string, command: string, cwd: string): LaunchInfo 
   hookProcessExit();
   const child = spawn("bash", ["-lc", command], {
     cwd,
+    env: appEnv(),
     detached: true,
     stdio: ["ignore", "pipe", "pipe"],
   });

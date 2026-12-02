@@ -121,6 +121,45 @@ describe("launch registry", () => {
     await until(() => !alive(child));
   });
 
+  it("starts the command with BROWSER=none so dev servers do not open a browser window", async () => {
+    launchApp("a10", 'echo "$BROWSER" > browser.txt; sleep 30', dir);
+    await until(() => fs.existsSync(file("browser.txt")));
+    expect(fs.readFileSync(file("browser.txt"), "utf8").trim()).toBe("none");
+  });
+
+  it("does not leak the Monolith server environment (PORT, NODE_ENV, vault path, NEXT_*) to the app", async () => {
+    const saved = { ...process.env };
+    process.env.PORT = "3100";
+    (process.env as Record<string, string | undefined>).NODE_ENV = "development";
+    process.env.NEXUS_VAULT_PATH = "/secret/vault";
+    process.env.NEXT_RUNTIME = "nodejs";
+    process.env.__NEXT_DEV_SERVER = "1";
+    process.env.MONOLITH_TEST_KEEP = "yes";
+    try {
+      launchApp("a11", "env > env.txt; sleep 30", dir);
+      await until(
+        () => fs.existsSync(file("env.txt")) && fs.readFileSync(file("env.txt"), "utf8").length > 0
+      );
+    } finally {
+      process.env = saved;
+    }
+    const keys = fs
+      .readFileSync(file("env.txt"), "utf8")
+      .split("\n")
+      .map((l) => l.split("=")[0]);
+    for (const leaked of [
+      "PORT",
+      "NODE_ENV",
+      "NEXUS_VAULT_PATH",
+      "NEXT_RUNTIME",
+      "__NEXT_DEV_SERVER",
+    ]) {
+      expect(keys).not.toContain(leaked);
+    }
+    expect(keys).toContain("MONOLITH_TEST_KEEP");
+    expect(keys).toContain("PATH");
+  });
+
   it("a process that exits cleanly disappears from the registry", async () => {
     launchApp("a9", "exit 0", dir);
     await until(() => !getLaunch("a9").startedByMonolith);
