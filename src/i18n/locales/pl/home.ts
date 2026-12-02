@@ -88,7 +88,7 @@ export const home = {
   },
   apps: {
     label: "Moje aplikacje",
-    down: "nie działa: uruchom z ikony Monolith",
+    down: "nie działa: kliknij, by zobaczyć, jak uruchomić",
     openAria: "Otwórz: {{name}}",
   },
   openPrs: {

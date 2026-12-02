@@ -29,7 +29,15 @@ function toEntry(record: YamlRecord): AppEntry | null {
   const port = toPort(record.port);
   if (id === "" || name === "" || url === null || port === null) return null;
   const icon = str(record.icon).trim() || Array.from(name)[0];
-  return { id, name, url, port, icon, created: optStr(record.created) };
+  return {
+    id,
+    name,
+    url,
+    port,
+    icon,
+    created: optStr(record.created),
+    start: optStr(record.start),
+  };
 }
 
 /** Lista aplikacji z vaulta (tylko odczyt); wpisy z błędem pomijane z licznikiem. */

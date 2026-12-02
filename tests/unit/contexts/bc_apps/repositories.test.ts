@@ -82,4 +82,20 @@ describe("apps repository", () => {
     expect(apps).toHaveLength(1);
     expect(apps[0]).toMatchObject({ port: 4000, icon: "L" });
   });
+
+  it("reads optional start", () => {
+    seed(
+      `apps:\n  - id: g\n    name: G\n    url: http://127.0.0.1:3000\n    port: 3000\n    start: "bash start.sh"\n`
+    );
+    expect(readApps().apps[0].start).toBe("bash start.sh");
+  });
+
+  it("start is undefined when missing or blank", () => {
+    seed(
+      `apps:\n  - id: a\n    name: A\n    url: http://127.0.0.1:3000\n    port: 3000\n  - id: b\n    name: B\n    url: http://127.0.0.1:3001\n    port: 3001\n    start: "  "\n`
+    );
+    const { apps } = readApps();
+    expect(apps[0].start).toBeUndefined();
+    expect(apps[1].start).toBeUndefined();
+  });
 });

@@ -80,7 +80,7 @@ export const home = {
   },
   apps: {
     label: "My apps",
-    down: "not running: start it from the Monolith icon",
+    down: "not running: click to see how to start it",
     openAria: "Open: {{name}}",
   },
   openPrs: {

@@ -16,6 +16,8 @@ import { MobileMoreDrawer } from "@/src/components/layout/MobileMoreDrawer";
 import { useCardNavigation } from "@/src/features/cards/useCardNavigation";
 import { useCardHotkeys } from "@/src/features/cards/useCardHotkeys";
 import { CardRail } from "@/src/features/cards/CardRail";
+import { AppShellTabs } from "@/src/features/app-tabs/AppShellTabs";
+import { useAppTabs } from "@/src/features/app-tabs/useAppTabs";
 import { CommandPalette } from "@/src/features/cards/CommandPalette";
 import { buildCardCommands } from "@/src/features/cards/cards";
 import { buildAppCommands } from "@/src/features/cards/appCommands";
@@ -58,8 +60,18 @@ export default function App() {
     projectsOpen,
     mapOpen,
     activeCard,
-    selectCard,
+    selectCard: selectCardRaw,
   } = useCardNavigation();
+  const appTabs = useAppTabs(`${activeCard}|${appMode}|${planningTab}`);
+  const { showMonolith } = appTabs;
+  /** Wybór karty (pasek kart, Alt+cyfra, paleta) zawsze wraca z zakładki aplikacji do Monolith. */
+  const selectCard = useCallback(
+    (card: Parameters<typeof selectCardRaw>[0]) => {
+      showMonolith();
+      selectCardRaw(card);
+    },
+    [showMonolith, selectCardRaw]
+  );
   const [paletteOpen, setPaletteOpen] = useState(false);
   const openPalette = useCallback(() => setPaletteOpen(true), []);
   const closePalette = useCallback(() => setPaletteOpen(false), []);
@@ -109,36 +121,44 @@ export default function App() {
       data-card={activeCard}
     >
       <CardRail activeCard={activeCard} onSelect={selectCard} onOpenPalette={openPalette} />
-      {!projectsOpen && !mapOpen && !codexOpen && !diagnosticsOpen && appMode === "home" ? (
-        <HomeView
-          apiFetch={apiFetch}
-          onOpenProject={openProject}
-          onOpenTasks={() => selectCard("zadania")}
-          focusInbox={inboxFocus}
-          onInboxFocused={clearInboxFocus}
-        />
-      ) : (
-        <div className="flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden pb-16 md:pb-0">
-          {projectsOpen ? (
-            <ProjectsView apiFetch={apiFetch} initialProjectId={projectToOpen} />
-          ) : mapOpen ? (
-            <MapView apiFetch={apiFetch} onOpenProject={openProject} />
-          ) : codexOpen ? (
-            <CodexView apiFetch={apiFetch} />
-          ) : diagnosticsOpen ? (
-            <DiagnosticsView apiFetch={apiFetch} />
-          ) : (
-            <PlanowanieView
-              apiFetch={apiFetch}
-              appMode={appMode}
-              setAppMode={setAppMode}
-              planningTab={planningTab}
-              setPlanningTab={setPlanningTab}
-            />
-          )}
-          <ShellStatusBar apiFetch={apiFetch} refreshKey={activeCard} />
-        </div>
-      )}
+      <AppShellTabs
+        tabs={appTabs.tabs}
+        onActivate={appTabs.activate}
+        onClose={appTabs.closeTab}
+        onShowMonolith={appTabs.showMonolith}
+      >
+        {!projectsOpen && !mapOpen && !codexOpen && !diagnosticsOpen && appMode === "home" ? (
+          <HomeView
+            apiFetch={apiFetch}
+            onOpenProject={openProject}
+            onOpenTasks={() => selectCard("zadania")}
+            focusInbox={inboxFocus}
+            onInboxFocused={clearInboxFocus}
+            onOpenApp={appTabs.openApp}
+          />
+        ) : (
+          <div className="flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden pb-16 md:pb-0">
+            {projectsOpen ? (
+              <ProjectsView apiFetch={apiFetch} initialProjectId={projectToOpen} />
+            ) : mapOpen ? (
+              <MapView apiFetch={apiFetch} onOpenProject={openProject} />
+            ) : codexOpen ? (
+              <CodexView apiFetch={apiFetch} />
+            ) : diagnosticsOpen ? (
+              <DiagnosticsView apiFetch={apiFetch} />
+            ) : (
+              <PlanowanieView
+                apiFetch={apiFetch}
+                appMode={appMode}
+                setAppMode={setAppMode}
+                planningTab={planningTab}
+                setPlanningTab={setPlanningTab}
+              />
+            )}
+            <ShellStatusBar apiFetch={apiFetch} refreshKey={activeCard} />
+          </div>
+        )}
+      </AppShellTabs>
       <MobileNav
         appMode={appMode}
         setAppMode={setAppMode}

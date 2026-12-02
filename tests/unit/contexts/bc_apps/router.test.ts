@@ -43,6 +43,20 @@ describe("GET /api/apps", () => {
     });
   });
 
+  it("passes start when present and omits the key when absent", async () => {
+    const base = { name: "X", url: "http://127.0.0.1:3000", port: 3000, icon: "x", running: false };
+    mockList.mockResolvedValue({
+      apps: [
+        { ...base, id: "with", start: "bash start.sh" },
+        { ...base, id: "without" },
+      ],
+      skipped: 0,
+    });
+    const body = await (await GET()).json();
+    expect(body.apps[0].start).toBe("bash start.sh");
+    expect("start" in body.apps[1]).toBe(false);
+  });
+
   it("maps service error", async () => {
     mockList.mockImplementation(async () => {
       throw new DomainError("zły", 400);

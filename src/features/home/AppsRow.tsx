@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from "react";
 import type { AppDTO, AppsResponseDTO } from "@/contexts/bc_apps/schemas";
-import { openExternal } from "@/src/lib/openExternal";
 import { useT } from "@/src/i18n/useT";
 
 type ApiFetch = (url: string, options?: RequestInit) => Promise<Response>;
@@ -10,9 +9,15 @@ export const APPS_REFRESH_MS = 60_000;
 
 /**
  * Rząd „Moje aplikacje” pod datą na Kokpicie. Błąd pobrania lub pusta lista = brak rzędu (bez komunikatu):
- * to dodatek, który nie ma przeszkadzać Kokpitowi. Klik w działającą aplikację otwiera jej adres w Chrome.
+ * to dodatek, który nie ma przeszkadzać Kokpitowi. Klik w aplikację otwiera ją w zakładce Monolith (także nieaktywną: zakładka pokaże, jak ją uruchomić).
  */
-export function AppsRow({ apiFetch }: { apiFetch: ApiFetch }) {
+export function AppsRow({
+  apiFetch,
+  onOpenApp,
+}: {
+  apiFetch: ApiFetch;
+  onOpenApp?: (app: AppDTO) => void;
+}) {
   const t = useT();
   const [apps, setApps] = useState<AppDTO[]>([]);
 
@@ -55,10 +60,9 @@ export function AppsRow({ apiFetch }: { apiFetch: ApiFetch }) {
           type="button"
           className="kok-apps__item"
           data-running={app.running ? "true" : "false"}
-          disabled={!app.running}
           title={app.running ? t("home:apps.openAria", { name: app.name }) : t("home:apps.down")}
           aria-label={t("home:apps.openAria", { name: app.name })}
-          onClick={() => void openExternal(app.url)}
+          onClick={() => onOpenApp?.(app)}
         >
           <span aria-hidden="true">{app.icon}</span>
           <span className="kok-apps__name">{app.name}</span>
