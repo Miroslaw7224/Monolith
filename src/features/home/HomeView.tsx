@@ -2,6 +2,7 @@
 "use client";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import "./home.css";
+import type { AppDTO } from "@/contexts/bc_apps/schemas";
 import type { CockpitDto } from "@/contexts/bc_cockpit/schemas";
 import { AppsRow } from "./AppsRow";
 import { CloseDayDialog } from "./CloseDayDialog";
@@ -35,6 +36,8 @@ interface HomeViewProps {
   /** Alt+I: ustaw fokus w polu szybkiego zapisu inboxu; `onInboxFocused` kasuje żądanie. */
   focusInbox?: boolean;
   onInboxFocused?: () => void;
+  /** Klik aplikacji w „Moje aplikacje”: otwiera ją w zakładce. */
+  onOpenApp?: (app: AppDTO) => void;
 }
 
 export default function HomeView({
@@ -43,6 +46,7 @@ export default function HomeView({
   onOpenTasks,
   focusInbox,
   onInboxFocused,
+  onOpenApp,
 }: HomeViewProps) {
   const t = useT();
   const [cockpit, setCockpit] = useState<CockpitDto | null>(null);
@@ -128,7 +132,7 @@ export default function HomeView({
                 {[meetingsLabel(meetings), windowsLabel(deepWindows)].filter(Boolean).join(" · ")}
               </p>
             ) : null}
-            <AppsRow apiFetch={apiFetch} />
+            <AppsRow apiFetch={apiFetch} onOpenApp={onOpenApp} />
           </div>
           <div className="kok-head__right">
             <div className="kok-clock" aria-label={t("home:view.clockAria")}>

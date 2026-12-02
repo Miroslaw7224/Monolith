@@ -71,3 +71,8 @@
   padding: var(--s-4, 24px);
   color: var(--text);
 }
+
+/* Atrybut hidden ma wygrać z klasami układu (flex) panelu Monolith. */
+.app-shell__monolith[hidden] {
+  display: none;
+}
