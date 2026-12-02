@@ -12,6 +12,14 @@ export const shell = {
     diagnostyka: "Diagnostyka",
   },
   subTabs: { aria: "Widoki karty" },
+  appTabs: {
+    monolith: "Monolith",
+    tablistAria: "Otwarte aplikacje",
+    close: "Zamknij: {{name}}",
+    down: "{{name}} nie działa",
+    startHint: "Uruchom w terminalu:",
+    noStart: "Uruchom aplikację ręcznie.",
+  },
   rail: {
     aria: "Karty",
     cardTitle: "{{label}} (Alt+{{hotkey}})",
