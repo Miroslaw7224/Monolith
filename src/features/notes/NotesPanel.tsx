@@ -1,6 +1,6 @@
 import React, { type ComponentProps, useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
-import { Plus, Pencil, Trash2 } from "lucide-react";
+import { ChevronsLeft, Plus, Pencil, Trash2, X } from "lucide-react";
 import { markdownToHtml } from "@/lib/markdown/html-markdown";
 import { cn } from "@/src/lib/cn";
 import { formatShortDate, formatShortDateTime } from "@/src/i18n/format";
@@ -93,7 +93,7 @@ export function NotesPanel({
   const { lang } = useLang();
   const [filter, setFilter] = useState("");
   const [activeTag, setActiveTag] = useState<string | null>(null);
-  const [split, setSplit] = useState(false);
+  const [collapsed, setCollapsed] = useState({ notes: false, nexus: false });
   const [nexusPath, setNexusPath] = useState<string | null>(initialNexusPath ?? null);
   // Okno potwierdzenia (usunięcie lub odrzucenie niezapisanych zmian); `run` wykonuje się po zgodzie.
   const [pending, setPending] = useState<{
@@ -149,7 +149,6 @@ export function NotesPanel({
 
   // Nowa (niezapisana) notatka zawsze pokazuje formularz, więc zakładka i chip mają to odzwierciedlać.
   const editing = selectedNote !== null && (noteEditMode || selectedNote.id === "");
-  const showSplit = split && editing;
 
   // Niezapisane zmiany: nowa notatka z tekstem albo różnica względem zapisanej wersji z listy.
   const savedNote = selectedNote?.id ? notes.find((n) => n.id === selectedNote.id) : undefined;
@@ -193,10 +192,31 @@ export function NotesPanel({
   );
   const docTags = useMemo(() => extractTags(doc?.frontmatter ?? null), [doc]);
 
-  // Split ma sens tylko podczas edycji: po wyjściu z niej kolejne „Edytuj” otwiera zwykłą edycję.
-  useEffect(() => {
-    if (!editing) setSplit(false);
-  }, [editing]);
+  // Metadane w jednej linii pod paskiem narzędzi (dawniej prawa kolumna).
+  const metaLine = nexusDoc ? (
+    <dl className="not-kv">
+      <dt>{t("notes:notesPath")}</dt>
+      <dd>{nexusDoc.path}</dd>
+      <dt>{t("notes:notesArea")}</dt>
+      <dd>{nexusDoc.group ? `${nexusDoc.area} / ${nexusDoc.group}` : nexusDoc.area}</dd>
+      <dt>{t("notes:notesTags")}</dt>
+      <dd>{nexusDoc.tags.length > 0 ? nexusDoc.tags.map((tag) => `#${tag}`).join(" ") : "—"}</dd>
+    </dl>
+  ) : selectedNote ? (
+    <dl className="not-kv">
+      <dt>{t("notes:notesCreated")}</dt>
+      <dd>
+        {selectedNote.created_at ? formatShortDateTime(new Date(selectedNote.created_at)) : "—"}
+      </dd>
+      <dt>{t("notes:notesSize")}</dt>
+      <dd>
+        {formatSize(selectedNote.content)} (
+        {t("notes:notesWordCount", { count: countWords(doc?.body ?? "") })})
+      </dd>
+      <dt>{t("notes:notesTags")}</dt>
+      <dd>{docTags.length > 0 ? docTags.map((tag) => `#${tag}`).join(" ") : "—"}</dd>
+    </dl>
+  ) : null;
 
   // Ctrl+S zapisuje notatkę w trybie edycji.
   useEffect(() => {
@@ -210,6 +230,91 @@ export function NotesPanel({
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [editing, saving, onSaveNote]);
+
+  // Przyciski notatki żyją w oknie (pasek narzędzi), nie w nagłówku strony.
+  const noteActions = selectedNote ? (
+    <>
+      {editing && selectedNote.id !== "" && (
+        <button
+          type="button"
+          onClick={() =>
+            guardDiscard(() => {
+              if (savedNote) setSelectedNote(savedNote);
+              setNoteEditMode(false);
+            })
+          }
+          className="btn not-btn"
+        >
+          {noteCancelEdit}
+        </button>
+      )}
+      {!editing && (
+        <button type="button" onClick={() => setNoteEditMode(true)} className="btn not-btn">
+          <Pencil className="w-4 h-4" />
+          {noteEdit}
+        </button>
+      )}
+      {selectedNote.id !== "" && (
+        <button
+          type="button"
+          onClick={() =>
+            setPending({
+              title: t("notes:notesDeleteConfirm", {
+                title: selectedNote.title || t("notes:notesUntitled"),
+              }),
+              confirmLabel: deleteNote,
+              run: () => onDeleteNote(selectedNote.id),
+            })
+          }
+          className="btn not-btn not-btn--danger"
+          title={deleteNote}
+          aria-label={deleteNote}
+        >
+          <Trash2 className="w-4 h-4" />
+        </button>
+      )}
+      <button
+        type="button"
+        onClick={onSaveNote}
+        disabled={!editing || saving}
+        className="btn btn--primary not-btn--primary"
+      >
+        {saveNote} (Ctrl+S)
+      </button>
+    </>
+  ) : null;
+
+  // Dwie szerokie kolumny; każdą zwija się do wąskiego paska, jak kolumny tablicy zadań.
+  const nexusCollapsed = apiFetch ? collapsed.nexus : false;
+  const notesCollapsed = collapsed.notes;
+  const layoutColumns = [
+    notesCollapsed ? "3rem" : "1fr",
+    ...(apiFetch ? [nexusCollapsed ? "3rem" : "1fr"] : []),
+  ].join(" ");
+  const colToggle = (col: "notes" | "nexus", label: string, isCollapsed: boolean) => (
+    <button
+      type="button"
+      className="not-col__toggle"
+      aria-expanded={!isCollapsed}
+      aria-label={t(isCollapsed ? "notes:notesColExpand" : "notes:notesColCollapse", {
+        name: label,
+      })}
+      onClick={() => setCollapsed((prev) => ({ ...prev, [col]: !prev[col] }))}
+    >
+      {isCollapsed ? (
+        <span className="not-col__vlabel">{label}</span>
+      ) : (
+        <ChevronsLeft className="w-4 h-4" />
+      )}
+    </button>
+  );
+
+  const closeModal = () =>
+    guardDiscard(() => {
+      setNexusPath(null);
+      setSelectedNote(null);
+      setNoteEditMode(false);
+    });
 
   const previewHtml = (body: string) =>
     markdownToHtml(body) || '<p class="not-placeholder">' + noteContentPlaceholder + "</p>";
@@ -227,55 +332,6 @@ export function NotesPanel({
             <Plus className="w-4 h-4" />
             {newNote}
           </button>
-          {editing && selectedNote && selectedNote.id !== "" && (
-            <button
-              type="button"
-              onClick={() =>
-                guardDiscard(() => {
-                  if (savedNote) setSelectedNote(savedNote);
-                  setNoteEditMode(false);
-                })
-              }
-              className="btn not-btn"
-            >
-              {noteCancelEdit}
-            </button>
-          )}
-          {!editing && selectedNote && (
-            <button type="button" onClick={() => setNoteEditMode(true)} className="btn not-btn">
-              <Pencil className="w-4 h-4" />
-              {noteEdit}
-            </button>
-          )}
-          {selectedNote && selectedNote.id !== "" && (
-            <button
-              type="button"
-              onClick={() =>
-                setPending({
-                  title: t("notes:notesDeleteConfirm", {
-                    title: selectedNote.title || t("notes:notesUntitled"),
-                  }),
-                  confirmLabel: deleteNote,
-                  run: () => onDeleteNote(selectedNote.id),
-                })
-              }
-              className="btn not-btn not-btn--danger"
-              title={deleteNote}
-              aria-label={deleteNote}
-            >
-              <Trash2 className="w-4 h-4" />
-            </button>
-          )}
-          {nexusPath === null && (
-            <button
-              type="button"
-              onClick={onSaveNote}
-              disabled={!editing || saving}
-              className="btn btn--primary not-btn--primary"
-            >
-              {saveNote} (Ctrl+S)
-            </button>
-          )}
         </div>
       </header>
 
@@ -297,12 +353,13 @@ export function NotesPanel({
         </section>
       )}
 
-      <div className="not-layout">
-        <aside
-          className="not-sidebar"
+      <div className="not-layout" style={{ "--not-cols": layoutColumns } as React.CSSProperties}>
+        <section
+          className={cn("not-col not-sidebar", notesCollapsed && "not-col--collapsed")}
           data-testid="notes-sidebar-list"
           aria-label={t("notes:notesSidebarListAria")}
         >
+          {colToggle("notes", t("notes:notesFilesBold"), notesCollapsed)}
           <div className="not-sidebar__head">
             <h2 className="not-sidebar__title">
               <b>{t("notes:notesFilesBold")}</b>
@@ -398,207 +455,143 @@ export function NotesPanel({
               </div>
             )}
           </div>
+        </section>
 
-          {apiFetch ? (
+        {apiFetch ? (
+          <section
+            className={cn("not-col not-sidebar", nexusCollapsed && "not-col--collapsed")}
+            data-testid="nexus-column"
+          >
+            {colToggle("nexus", t("notes:notesNexusTitleBold"), nexusCollapsed)}
             <NexusDocsSection
               docs={nexus.docs}
               error={nexus.error}
               selectedPath={nexusPath}
               onSelect={selectNexus}
             />
-          ) : null}
-        </aside>
-
-        <main className="not-editor-col">
-          {nexusPath !== null && apiFetch ? (
-            <NexusDocView
-              apiFetch={apiFetch}
-              path={nexusPath}
-              docs={nexus.docs}
-              onNavigate={selectNexus}
-            />
-          ) : selectedNote ? (
-            <div className="not-editor-wrap">
-              <div className="not-toolbar">
-                <div className="not-toolbar__path">
-                  <span>Notatki/</span>
-                  <b>{selectedNote.title || t("notes:notesUntitled")}</b>
-                </div>
-                <div className="not-toolbar__tools">
-                  <span className={cn("chip not-chip", editing ? "chip--warn" : "chip--ok")}>
-                    {editing ? t("notes:notesChipEditing") : t("notes:notesChipPreview")}
-                  </span>
-                  <div className="tabs not-tabs" role="tablist">
-                    <button
-                      type="button"
-                      className="tabs__btn not-tabs__btn"
-                      role="tab"
-                      aria-selected={!editing}
-                      disabled={selectedNote.id === ""}
-                      onClick={() => {
-                        setSplit(false);
-                        setNoteEditMode(false);
-                      }}
-                    >
-                      {t("notes:notesTabPreview")}
-                    </button>
-                    <button
-                      type="button"
-                      className="tabs__btn not-tabs__btn"
-                      role="tab"
-                      aria-selected={editing && !showSplit}
-                      onClick={() => {
-                        setSplit(false);
-                        setNoteEditMode(true);
-                      }}
-                    >
-                      {t("notes:notesTabEdit")}
-                    </button>
-                    <button
-                      type="button"
-                      className="tabs__btn not-tabs__btn"
-                      role="tab"
-                      aria-selected={showSplit}
-                      onClick={() => {
-                        setSplit(true);
-                        setNoteEditMode(true);
-                      }}
-                    >
-                      Split
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              <article className={cn("not-sheet", showSplit && "not-sheet--split")}>
-                {editing ? (
-                  <div className="not-editor-form">
-                    <input
-                      type="text"
-                      value={selectedNote.title}
-                      onChange={(e) => setSelectedNote({ ...selectedNote, title: e.target.value })}
-                      placeholder={noteTitlePlaceholder}
-                      aria-label={noteTitlePlaceholder}
-                      className="not-title-input"
-                    />
-                    <NoteEditor
-                      key={selectedNote.id || "new"}
-                      format="markdown"
-                      content={doc?.body ?? ""}
-                      onContentChange={(markdown) =>
-                        setSelectedNote({
-                          ...selectedNote,
-                          content: joinFrontmatter(doc?.frontmatter ?? null, markdown),
-                        })
-                      }
-                      placeholder={noteContentPlaceholder}
-                    />
-                  </div>
-                ) : null}
-                {!editing || showSplit ? (
-                  <div className="not-sheet__body">
-                    {doc?.frontmatter ? (
-                      <div className="not-frontmatter">
-                        <div className="not-frontmatter__top">
-                          <span>{t("notes:notesFrontmatterBanner")}</span>
-                          <span>{t("notes:notesFrontmatterMarkdown")}</span>
-                        </div>
-                        {doc.frontmatter.map((line, i) => (
-                          <div key={i}>{line}</div>
-                        ))}
-                      </div>
-                    ) : null}
-                    <h1 className="not-h1">{selectedNote.title || noteTitlePlaceholder}</h1>
-                    <div
-                      className="not-prose"
-                      dangerouslySetInnerHTML={{ __html: previewHtml(doc?.body ?? "") }}
-                    />
-                  </div>
-                ) : null}
-              </article>
-            </div>
-          ) : (
-            <div className="not-editor-wrap not-editor-wrap--empty">
-              <div className="not-empty">
-                <div className="not-empty__icon">
-                  <Plus className="w-8 h-8" />
-                </div>
-                <p className="not-empty__text">{newNote}</p>
-              </div>
-            </div>
-          )}
-        </main>
-
-        <aside className="not-meta-col" aria-label={t("notes:notesMetaAria")}>
-          <section className="not-card">
-            <div className="not-card__head">
-              <h3 className="not-card__title">
-                <b>{t("notes:notesMetaTitleBold")}</b>
-                {t("notes:notesMetaTitleTrail")}
-              </h3>
-              <span className="chip">{t("notes:notesFrontmatterMarkdown")}</span>
-            </div>
-            {nexusDoc ? (
-              <dl className="not-kv">
-                <dt>{t("notes:notesPath")}</dt>
-                <dd>{nexusDoc.path}</dd>
-                <dt>{t("notes:notesArea")}</dt>
-                <dd>{nexusDoc.group ? `${nexusDoc.area} / ${nexusDoc.group}` : nexusDoc.area}</dd>
-                <dt>{t("notes:notesTags")}</dt>
-                <dd>
-                  {nexusDoc.tags.length > 0 ? nexusDoc.tags.map((t) => `#${t}`).join(" ") : "—"}
-                </dd>
-              </dl>
-            ) : selectedNote ? (
-              <dl className="not-kv">
-                <dt>{t("notes:notesCreated")}</dt>
-                <dd>
-                  {selectedNote.created_at
-                    ? formatShortDateTime(new Date(selectedNote.created_at))
-                    : "—"}
-                </dd>
-                <dt>{t("notes:notesSize")}</dt>
-                <dd>
-                  {formatSize(selectedNote.content)} (
-                  {t("notes:notesWordCount", { count: countWords(doc?.body ?? "") })})
-                </dd>
-                <dt>{t("notes:notesTags")}</dt>
-                <dd>{docTags.length > 0 ? docTags.map((tag) => `#${tag}`).join(" ") : "—"}</dd>
-              </dl>
-            ) : (
-              <p className="not-state">{t("notes:notesSelectNote")}</p>
-            )}
           </section>
-
-          <section className="not-card">
-            <div className="not-card__head">
-              <h3 className="not-card__title">
-                <b>{t("notes:notesBacklinksBold")}</b>
-              </h3>
-              <span className="chip">{t("notes:notesChipBacklinks")}</span>
-            </div>
-            <p className="not-state">{t("notes:notesBacklinksSoon")}</p>
-          </section>
-
-          <section className="not-card">
-            <div className="not-card__head">
-              <h3 className="not-card__title">
-                <b>{t("notes:notesDecisionsBold")}</b>
-                {t("notes:notesDecisionsTrail")}
-              </h3>
-              <span className="chip">{t("notes:notesChipSoon")}</span>
-            </div>
-            <input
-              className="input not-decisions-input"
-              type="search"
-              disabled
-              placeholder={t("notes:notesDecisionsSearchPlaceholder")}
-              aria-label={t("notes:notesDecisionsSearchAria")}
-            />
-            <p className="not-state">{t("notes:notesDecisionsSoonMeta")}</p>
-          </section>
-        </aside>
+        ) : null}
       </div>
+
+      {selectedNote !== null || nexusPath !== null ? (
+        <div className="not-modal-overlay" role="dialog" aria-modal="true" onClick={closeModal}>
+          <div
+            className="not-modal"
+            onClick={(e) => e.stopPropagation()}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") {
+                e.stopPropagation();
+                closeModal();
+              }
+            }}
+          >
+            <button
+              type="button"
+              className="not-modal__close btn not-btn"
+              onClick={closeModal}
+              aria-label={t("notes:notesModalClose")}
+            >
+              <X className="w-4 h-4" />
+            </button>
+            {nexusPath !== null && apiFetch ? (
+              <NexusDocView
+                apiFetch={apiFetch}
+                path={nexusPath}
+                docs={nexus.docs}
+                onNavigate={selectNexus}
+                meta={metaLine}
+              />
+            ) : selectedNote ? (
+              <div className="not-editor-wrap">
+                <div className="not-toolbar">
+                  <div className="not-toolbar__path">
+                    <span>Notatki/</span>
+                    <b>{selectedNote.title || t("notes:notesUntitled")}</b>
+                  </div>
+                  <div className="not-toolbar__tools">
+                    <span className={cn("chip not-chip", editing ? "chip--warn" : "chip--ok")}>
+                      {editing ? t("notes:notesChipEditing") : t("notes:notesChipPreview")}
+                    </span>
+                    <div className="tabs not-tabs" role="tablist">
+                      <button
+                        type="button"
+                        className="tabs__btn not-tabs__btn"
+                        role="tab"
+                        aria-selected={!editing}
+                        disabled={selectedNote.id === ""}
+                        onClick={() => setNoteEditMode(false)}
+                      >
+                        {t("notes:notesTabPreview")}
+                      </button>
+                      <button
+                        type="button"
+                        className="tabs__btn not-tabs__btn"
+                        role="tab"
+                        aria-selected={editing}
+                        onClick={() => setNoteEditMode(true)}
+                      >
+                        {t("notes:notesTabEdit")}
+                      </button>
+                    </div>
+                    {noteActions}
+                  </div>
+                </div>
+
+                {metaLine}
+
+                <article className="not-sheet">
+                  {editing ? (
+                    <div className="not-editor-form">
+                      <input
+                        type="text"
+                        value={selectedNote.title}
+                        onChange={(e) =>
+                          setSelectedNote({ ...selectedNote, title: e.target.value })
+                        }
+                        placeholder={noteTitlePlaceholder}
+                        aria-label={noteTitlePlaceholder}
+                        className="not-title-input"
+                      />
+                      <NoteEditor
+                        key={selectedNote.id || "new"}
+                        format="markdown"
+                        content={doc?.body ?? ""}
+                        onContentChange={(markdown) =>
+                          setSelectedNote({
+                            ...selectedNote,
+                            content: joinFrontmatter(doc?.frontmatter ?? null, markdown),
+                          })
+                        }
+                        placeholder={noteContentPlaceholder}
+                      />
+                    </div>
+                  ) : null}
+                  {!editing ? (
+                    <div className="not-sheet__body">
+                      {doc?.frontmatter ? (
+                        <div className="not-frontmatter">
+                          <div className="not-frontmatter__top">
+                            <span>{t("notes:notesFrontmatterBanner")}</span>
+                            <span>{t("notes:notesFrontmatterMarkdown")}</span>
+                          </div>
+                          {doc.frontmatter.map((line, i) => (
+                            <div key={i}>{line}</div>
+                          ))}
+                        </div>
+                      ) : null}
+                      <h1 className="not-h1">{selectedNote.title || noteTitlePlaceholder}</h1>
+                      <div
+                        className="not-prose"
+                        dangerouslySetInnerHTML={{ __html: previewHtml(doc?.body ?? "") }}
+                      />
+                    </div>
+                  ) : null}
+                </article>
+              </div>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
 
       {pending && (
         <ArsenalConfirmDialog
