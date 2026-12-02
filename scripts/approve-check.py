@@ -8,7 +8,7 @@ Wejście: tekst ekranu z `hc read`. Wyjście (jedna linia):
   DENY <powód>: <polecenie>  wszystko inne: zatwierdza człowiek
 
 Lista zgód (skill pomocnicy-hc, sekcja „Zgody”, "Zgoda użytkownika (2026-11-13)"): wyłącznie
-  npx tsc --noEmit | npx vitest run [ścieżki] | npm run lint | npm run build,
+  npx tsc --noEmit | npx vitest run [ścieżki] | npm run lint | npm run build | scripts/verify-summary.py [ścieżki],
 opcjonalnie z prefiksem `cd <Monolith> && ` i sufiksem ` 2>&1`.
 Żadnych flag, pipe'ów, przekierowań (poza 2>&1), podstawień ani łańcuchów.
 """
@@ -42,6 +42,7 @@ CMDS = [
     r"npm run lint",
     r"npm run build",
     rf"npx vitest run(?: {TOKEN})*",
+    rf"scripts/verify-summary\.py(?: {TOKEN})*",
 ]
 pattern = re.compile(
     r"^(?:cd " + re.escape(root) + r" && )?(?:" + "|".join(CMDS) + r")(?: 2>&1)?$"

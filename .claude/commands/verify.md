@@ -1,7 +1,7 @@
 ---
 description: Zweryfikuj zmiany: tsc + vitest + lint przez cursora
-argument-hint: [build] [ścieżki testów]
-allowed-tools: Bash(scripts/ask-helper.sh *), Bash(scripts/helpers.sh *)
+argument-hint: [lokalnie] [build] [ścieżki testów]
+allowed-tools: Bash(scripts/ask-helper.sh *), Bash(scripts/helpers.sh *), Bash(scripts/verify-summary.py *)
 ---
 
 Zweryfikuj bieżące zmiany w Monolith przez pomocnika `cursor` (zasady z CLAUDE.md: testy, lint i typecheck idą do cursora, nie do mnie) i zdaj relację.
@@ -34,7 +34,17 @@ Prompt (podstaw polecenia zgodnie z argumentami, bez żadnych innych flag):
 > etapu, który nie przeszedł, jego kod wyjścia i lista `plik:linia — przyczyna` (maks. 30 pozycji). Kod wyjścia podaj taki, jaki
 > zwróciło polecenie, nie zgaduj. Zakończ linią `GOTOWE: …` albo `UTKNĄŁEM: …`.
 
-Obsługa kodu wyjścia `ask-helper.sh`:
+## Wariant bez cursora (argument `lokalnie`)
+
+Gdy użytkownik poda `lokalnie` (albo cursor jest niedostępny), nie wołam pomocnika. Uruchamiam skrypt, który robi to samo streszczenie bez modelu:
+
+```bash
+scripts/verify-summary.py [--build] [ścieżki testów]
+```
+
+`build` z argumentów zamieniam na `--build` (uwaga jak wyżej: zapisuje `.next/`). Wynik skryptu jest już streszczeniem: podaję go użytkownikowi bez zmian. „Przeszło” mówię tylko przy linii `PRZESZŁO` i kodzie wyjścia skryptu 0 (Kodeks DOWODY-1); linia `nie uruchomiono: …` to granica dowodu (DOWODY-3) i trafia do relacji. Przy `NIE PRZESZŁO` sprawdzam wskazane `plik:linia` w kodzie, a pełne logi są w katalogu z ostatniej linii wyniku.
+
+## Obsługa kodu wyjścia `ask-helper.sh` (wariant z cursorem)
 
 | Kod | Co robię                                                                                                                                                                                                                       |
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
