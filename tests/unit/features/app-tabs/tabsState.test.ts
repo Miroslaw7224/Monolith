@@ -14,6 +14,9 @@ const app = (id: string, running = true): AppDTO => ({
   url: `http://127.0.0.1:3000/${id}`,
   icon: "x",
   running,
+  startedByMonolith: false,
+  starting: false,
+  canStart: false,
 });
 
 const state = (ids: string[], active: string): TabsState => ({

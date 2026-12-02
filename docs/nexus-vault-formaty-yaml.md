@@ -322,10 +322,11 @@ apps:
     port: 3102
     icon: "🎨"
     created: 2026-12-02
-    start: "npm run dev w ~/projects/Brain_7224/DesignOS"
+    dir: ~/projects/Brain_7224/DesignOS
+    start: npm run dev
 ```
 
-- Wymagane: `id` (unikalne), `name`, `url`, `port` (liczba 1–65535). `icon`: krótki znak lub emoji; brak = pierwsza litera `name`. `created` opcjonalne. `start` opcjonalne: tekst (komenda startu) pokazywany w zakładce aplikacji, która nie działa; Monolith go nie wykonuje.
+- Wymagane: `id` (unikalne), `name`, `url`, `port` (liczba 1–65535). `icon`: krótki znak lub emoji; brak = pierwsza litera `name`. `created` opcjonalne. `start` i `dir` opcjonalne: `start` to sama komenda (np. `npm start`), `dir` to katalog roboczy (`~/…` albo ścieżka bezwzględna, musi istnieć w katalogu domowym). W zakładce aplikacji, która nie działa, Monolith pokazuje komendę i katalog, a przy obu polach także przycisk „Uruchom”: komenda startuje dopiero po tym kliknięciu, przez `bash -lc` w `dir`. Bez `dir` pole `start` tylko się wyświetla. Przeglądarka nigdy nie wysyła komendy, tylko `id` aplikacji.
 - `url` tylko `http://` lub `https://` na `127.0.0.1` lub `localhost`. Wpis bez wymaganych pól, z obcym hostem, złym portem albo powtórzonym `id` jest pomijany (licznik `skipped` w `GET /api/apps`).
 - Brak pliku = pusta lista. Kropka na Kokpicie: zielona, gdy `127.0.0.1:<port>` przyjmuje połączenie; szara = ikona nieaktywna.
 - Start aplikacji: tylko Design OS, ze skryptu ikony (`scripts/prod/CLAUDE.md`); Monolith niczego nie uruchamia z poziomu aplikacji.

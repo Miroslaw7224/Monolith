@@ -11,6 +11,9 @@ const APP: AppDTO = {
   url: "http://127.0.0.1:3000",
   icon: "G",
   running: true,
+  startedByMonolith: false,
+  starting: false,
+  canStart: false,
 };
 
 afterEach(cleanup);

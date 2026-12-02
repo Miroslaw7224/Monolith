@@ -12,6 +12,9 @@ const app = (id: string, name: string): AppDTO => ({
   url: "http://127.0.0.1:3000",
   icon: "🎨",
   running: true,
+  startedByMonolith: false,
+  starting: false,
+  canStart: false,
 });
 
 const A = app("a", "Alfa");

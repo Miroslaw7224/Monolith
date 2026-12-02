@@ -37,6 +37,7 @@ function toEntry(record: YamlRecord): AppEntry | null {
     icon,
     created: optStr(record.created),
     start: optStr(record.start),
+    dir: optStr(record.dir),
   };
 }
 
