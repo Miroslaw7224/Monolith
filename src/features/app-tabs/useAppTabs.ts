@@ -1,0 +1,13 @@
+import { useCallback, useReducer } from "react";
+import type { AppDTO } from "@/contexts/bc_apps/schemas";
+import { initialTabs, tabsReducer } from "./tabsState";
+
+/** Zakładki aplikacji tylko w pamięci: po zamknięciu Monolith start zawsze od samego Kokpitu. */
+export function useAppTabs() {
+  const [tabs, dispatch] = useReducer(tabsReducer, initialTabs);
+  const openApp = useCallback((app: AppDTO) => dispatch({ type: "open", app }), []);
+  const closeTab = useCallback((id: string) => dispatch({ type: "close", id }), []);
+  const activate = useCallback((id: string) => dispatch({ type: "activate", id }), []);
+  const showMonolith = useCallback(() => dispatch({ type: "showMonolith" }), []);
+  return { tabs, openApp, closeTab, activate, showMonolith };
+}
