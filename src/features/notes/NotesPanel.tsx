@@ -139,9 +139,13 @@ export function NotesPanel({
 
   const activeTitle = selectedNote ? selectedNote.title || t("notes:notesUntitled") : null;
   const countLabel = t("notes:notesPanelCount", { count: notes.length });
-  const subText = activeTitle
-    ? t("notes:notesPanelSubtitleActive", { count: countLabel, title: activeTitle })
-    : t("notes:notesPanelSubtitleInBase", { count: countLabel });
+  // Lista nie wczytała się ani razu: „0 notatek” byłoby nieprawdą, więc zamiast licznika i kafli błąd.
+  const coldLoadError = notesLoadError && notes.length === 0;
+  const subText = coldLoadError
+    ? t("notes:notesLoadError")
+    : activeTitle
+      ? t("notes:notesPanelSubtitleActive", { count: countLabel, title: activeTitle })
+      : t("notes:notesPanelSubtitleInBase", { count: countLabel });
 
   // Nowa (niezapisana) notatka zawsze pokazuje formularz, więc zakładka i chip mają to odzwierciedlać.
   const editing = selectedNote !== null && (noteEditMode || selectedNote.id === "");
@@ -281,15 +285,17 @@ export function NotesPanel({
         </p>
       )}
 
-      <section className="tiles not-tiles" aria-label={t("notes:notesTilesAria")}>
-        {tiles.map((tile) => (
-          <div key={tile.id} className={cn("tile", tile.accent && "tile--accent")}>
-            <span className="tile__label">{tile.label}</span>
-            <span className="tile__value">{tile.value}</span>
-            <span className="tile__meta">{tile.meta}</span>
-          </div>
-        ))}
-      </section>
+      {!coldLoadError && (
+        <section className="tiles not-tiles" aria-label={t("notes:notesTilesAria")}>
+          {tiles.map((tile) => (
+            <div key={tile.id} className={cn("tile", tile.accent && "tile--accent")}>
+              <span className="tile__label">{tile.label}</span>
+              <span className="tile__value">{tile.value}</span>
+              <span className="tile__meta">{tile.meta}</span>
+            </div>
+          ))}
+        </section>
+      )}
 
       <div className="not-layout">
         <aside

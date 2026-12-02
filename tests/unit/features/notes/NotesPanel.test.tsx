@@ -177,6 +177,9 @@ describe("NotesPanel: błędy i blokada zapisu", () => {
     expect(container.textContent).toContain("Nie udało się wczytać notatek");
     expect(container.textContent).not.toContain("Brak notatek");
     expect(container.querySelector('[role="alert"]')?.className).toContain("not-error");
+    // Bez udawania, że notatek jest 0: ani licznik w nagłówku, ani kafle statystyk.
+    expect(container.querySelector(".not-tiles")).toBeNull();
+    expect(container.querySelector(".not-sub")?.textContent).toBe("Nie udało się wczytać notatek");
     fireEvent.click(getByText("Spróbuj ponownie"));
     expect(onRetryNotes).toHaveBeenCalledTimes(1);
   });
