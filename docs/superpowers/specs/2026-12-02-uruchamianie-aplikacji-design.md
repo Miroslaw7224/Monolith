@@ -46,7 +46,11 @@ Wpis z `start` bez `dir` jest nieuruchamialny (tylko wyświetla komendę jak w e
 - `bc_apps`: `models` (`dir`, `start`, `kind`), `repositories` (odczyt pól), `services` (`startApp(id)`, `stopApp(id)`, status startu; woła `lib/launch`), `router` + `schemas` (DTO, `startedByMonolith`, stan startu), trasy `app/api/apps/[id]/start` i `.../stop` jako re-eksporty.
 - UI (`src/features/app-tabs/`): przycisk „Uruchom”, stan „uruchamianie…”, komunikat błędu z ostatnimi liniami; zamknięcie zakładki woła `stop`, gdy `startedByMonolith`. Teksty w i18n PL/EN.
 
-## Zakres 2-2 (Czytnik) i ryzyko do spike'u
+## Zakres 2-2 (Czytnik): WYKLUCZONY
+
+**Decyzja użytkownika (2026-12-02): Czytnik zostaje osobną aplikacją Windows, bez integracji z Monolith.** Powody: to okno natywne, które nie wejdzie w zakładkę (ramka przeglądarki), a jego dyktowanie ma wpisywać tekst także do okien administratora, więc działa jako osobny program. Etap 2-2 nie powstaje, a poniższy opis zostaje tylko jako zapis rozważanego kierunku.
+
+Spike z 2026-12-02 (informacja na później): `Start-Process -Verb RunAs` z WSL uruchomił `Czytnik.exe` ze ścieżki `\\wsl.localhost\...` z oknem zgody (UAC), więc podniesienie uprawnień ze ścieżki WSL działa.
 
 - Czytnik w „Moje aplikacje” to ikona **bez zakładki**: klik uruchamia okno (nie ma ramki). Zamykam go jak zwykłe okno.
 - Uruchomienie z WSL: PowerShell z `Start-Process -FilePath <exe> -Verb RunAs` (ścieżka `powershell.exe` jak w `lib/ports/windows.ts`). Stan „działa”: proces `Czytnik.exe` na liście procesów Windows (nie port).
