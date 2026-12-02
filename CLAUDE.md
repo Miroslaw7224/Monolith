@@ -94,6 +94,8 @@ mówię o tym użytkownikowi, a on przełącza `/model`. To samo dla poziomu wys
 gdy zadanie wymaga high (np. destylacja chaotycznego źródła, scalanie lub audyt wielu wpisów) albo wystarczy low,
 mówię o tym na początku zadania, a on przełącza `/effort`.
 
+Przed pisaniem kodu (implementacja kroku planu, poprawka po znalezieniu przyczyny) przejdź skill `minimalny-kod`: najpierw użyj istniejącego kodu lub usuń, dopiero potem dopisuj.
+
 ### Pisanie planów (zakaz budowania kodu „na próbę")
 
 Plan (`docs/superpowers/plans/`) piszę z samego rozumowania i odczytu istniejącego kodu. **Nie buduję kodu
