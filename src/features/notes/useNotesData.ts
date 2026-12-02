@@ -1,9 +1,22 @@
 import { useState, useCallback } from "react";
 import type { NoteDto } from "@/contexts/bc_notes/schemas";
+import type { TFn } from "@/src/i18n";
 
 export type Note = NoteDto;
 
-export type NoteActionResult<T = undefined> = { ok: true; value: T } | { ok: false; error: string };
+/** `status` jest tylko przy odpowiedzi HTTP; jego brak oznacza błąd sieci (żądanie nie doszło). */
+export type NoteFailure = { error: string; status?: number };
+
+export type NoteActionResult<T = undefined> =
+  | { ok: true; value: T }
+  | ({ ok: false } & NoteFailure);
+
+/** Komunikat po polsku/angielsku zamiast surowego „Failed to fetch” lub „HTTP 500”. */
+export function describeNoteFailure(failure: NoteFailure, t: TFn): string {
+  if (failure.status === undefined) return t("notes:notesErrNetwork");
+  if (failure.status >= 500) return t("notes:notesErrServer", { status: failure.status });
+  return failure.error;
+}
 
 export interface UseNotesDataResult {
   notes: Note[];
@@ -16,9 +29,9 @@ export interface UseNotesDataResult {
 
 type ApiFetch = (url: string, options?: RequestInit) => Promise<Response>;
 
-async function failureMessage(res: Response): Promise<string> {
+async function httpFailure(res: Response): Promise<{ ok: false } & NoteFailure> {
   const body = (await res.json().catch(() => null)) as { error?: string } | null;
-  return body?.error || `HTTP ${res.status}`;
+  return { ok: false, error: body?.error || `HTTP ${res.status}`, status: res.status };
 }
 
 export function useNotesData(apiFetch: ApiFetch): UseNotesDataResult {
@@ -47,7 +60,7 @@ export function useNotesData(apiFetch: ApiFetch): UseNotesDataResult {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(note),
         });
-        if (!res.ok) return { ok: false, error: await failureMessage(res) };
+        if (!res.ok) return await httpFailure(res);
         const data = isNew ? await res.json() : note;
         await fetchNotes();
         return {
@@ -67,7 +80,7 @@ export function useNotesData(apiFetch: ApiFetch): UseNotesDataResult {
     async (id: string): Promise<NoteActionResult> => {
       try {
         const res = await apiFetch(`/api/notes/${id}`, { method: "DELETE" });
-        if (!res.ok) return { ok: false, error: await failureMessage(res) };
+        if (!res.ok) return await httpFailure(res);
         await fetchNotes();
         return { ok: true, value: undefined };
       } catch (err) {

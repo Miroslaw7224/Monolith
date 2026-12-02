@@ -1,5 +1,5 @@
 import React from "react";
-import { cleanup, fireEvent, render } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 // Widok odczytu nie montuje edytora; dynamiczny import zastępujemy pustym komponentem.
@@ -176,6 +176,7 @@ describe("NotesPanel: błędy i blokada zapisu", () => {
     );
     expect(container.textContent).toContain("Nie udało się wczytać notatek");
     expect(container.textContent).not.toContain("Brak notatek");
+    expect(container.querySelector('[role="alert"]')?.className).toContain("not-error");
     fireEvent.click(getByText("Spróbuj ponownie"));
     expect(onRetryNotes).toHaveBeenCalledTimes(1);
   });
@@ -191,6 +192,8 @@ describe("NotesPanel: błędy i blokada zapisu", () => {
       <NotesPanel {...props({ actionError: "Nie zapisano: HTTP 500" })} />
     );
     expect(getByRole("alert").textContent).toBe("Nie zapisano: HTTP 500");
+    expect(getByRole("alert").className).toContain("not-error");
+    expect(getByRole("alert").closest("header")).toBeNull();
   });
 
   it("w trakcie zapisu przycisk Zapisz jest zablokowany", () => {
@@ -232,58 +235,53 @@ describe("NotesPanel: potwierdzenia", () => {
     ...over,
   });
   const dirty = { ...alfa, title: "Alfa zmieniona" };
-  const confirmMock = (answer: boolean) => vi.spyOn(window, "confirm").mockReturnValue(answer);
+  const confirmBtn = (name: string) => within(screen.getByRole("dialog")).getByText(name);
 
-  afterEach(() => vi.restoreAllMocks());
-
-  it("kosz pyta o potwierdzenie: Anuluj nie usuwa, OK usuwa", () => {
+  it("kosz otwiera własne okno: Wróć nie usuwa, Usuń usuwa", () => {
     const onDeleteNote = vi.fn();
-    const { getByLabelText } = render(<NotesPanel {...props({ onDeleteNote })} />);
-    confirmMock(false);
-    fireEvent.click(getByLabelText("Usuń"));
+    render(<NotesPanel {...props({ onDeleteNote })} />);
+    fireEvent.click(screen.getByLabelText("Usuń"));
+    expect(screen.getByRole("dialog").textContent).toContain("Alfa");
+    fireEvent.click(confirmBtn("Wróć"));
+    expect(screen.queryByRole("dialog")).toBeNull();
     expect(onDeleteNote).not.toHaveBeenCalled();
-    confirmMock(true);
-    fireEvent.click(getByLabelText("Usuń"));
+    fireEvent.click(screen.getByLabelText("Usuń"));
+    fireEvent.click(confirmBtn("Usuń"));
     expect(onDeleteNote).toHaveBeenCalledExactlyOnceWith("a");
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("zmiana notatki w trakcie edycji ze zmianami pyta; Anuluj zostawia wszystko", () => {
+  it("zmiana notatki w trakcie edycji ze zmianami pyta; Wróć zostawia wszystko", () => {
     const setSelectedNote = vi.fn();
     const setNoteEditMode = vi.fn();
-    const { getByText } = render(
+    render(
       <NotesPanel
         {...props({ selectedNote: dirty, noteEditMode: true, setSelectedNote, setNoteEditMode })}
       />
     );
-    const ask = confirmMock(false);
-    fireEvent.click(getByText("Beta"));
-    expect(ask).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByText("Beta"));
+    fireEvent.click(confirmBtn("Wróć"));
     expect(setSelectedNote).not.toHaveBeenCalled();
     expect(setNoteEditMode).not.toHaveBeenCalled();
-    confirmMock(true);
-    fireEvent.click(getByText("Beta"));
+    fireEvent.click(screen.getByText("Beta"));
+    fireEvent.click(confirmBtn("Odrzuć zmiany"));
     expect(setSelectedNote).toHaveBeenCalledExactlyOnceWith(beta);
     expect(setNoteEditMode).toHaveBeenCalledWith(false);
   });
 
   it("„Nowa notatka” w trakcie edycji ze zmianami też pyta", () => {
     const setSelectedNote = vi.fn();
-    const { getByText } = render(
-      <NotesPanel {...props({ selectedNote: dirty, noteEditMode: true, setSelectedNote })} />
-    );
-    confirmMock(false);
-    fireEvent.click(getByText("Nowa notatka"));
+    render(<NotesPanel {...props({ selectedNote: dirty, noteEditMode: true, setSelectedNote })} />);
+    fireEvent.click(screen.getByText("Nowa notatka"));
+    expect(screen.getByRole("dialog")).toBeTruthy();
     expect(setSelectedNote).not.toHaveBeenCalled();
   });
 
   it("edycja bez zmian nie pyta", () => {
     const setSelectedNote = vi.fn();
-    const { getByText } = render(
-      <NotesPanel {...props({ selectedNote: alfa, noteEditMode: true, setSelectedNote })} />
-    );
-    const ask = confirmMock(false);
-    fireEvent.click(getByText("Beta"));
-    expect(ask).not.toHaveBeenCalled();
+    render(<NotesPanel {...props({ selectedNote: alfa, noteEditMode: true, setSelectedNote })} />);
+    fireEvent.click(screen.getByText("Beta"));
+    expect(screen.queryByRole("dialog")).toBeNull();
     expect(setSelectedNote).toHaveBeenCalledWith(beta);
   });
 
@@ -293,11 +291,11 @@ describe("NotesPanel: potwierdzenia", () => {
     const first = render(
       <NotesPanel {...props({ selectedNote: empty, noteEditMode: true, setSelectedNote })} />
     );
-    const ask = confirmMock(false);
     fireEvent.click(first.getByText("Beta"));
-    expect(ask).not.toHaveBeenCalled();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(setSelectedNote).toHaveBeenCalledTimes(1);
     first.unmount();
-    const second = render(
+    render(
       <NotesPanel
         {...props({
           selectedNote: { ...empty, content: "coś" },
@@ -306,39 +304,54 @@ describe("NotesPanel: potwierdzenia", () => {
         })}
       />
     );
-    fireEvent.click(second.getByText("Beta"));
-    expect(ask).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByText("Beta"));
+    expect(screen.getByRole("dialog")).toBeTruthy();
     expect(setSelectedNote).toHaveBeenCalledTimes(1);
   });
 
   it("poza edycją, ale z niezapisaną zmianą, przełączenie nadal pyta", () => {
     const setSelectedNote = vi.fn();
-    const { getByText } = render(
+    render(
       <NotesPanel {...props({ selectedNote: dirty, noteEditMode: false, setSelectedNote })} />
     );
-    const ask = confirmMock(false);
-    fireEvent.click(getByText("Beta"));
-    expect(ask).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByText("Beta"));
+    expect(screen.getByRole("dialog")).toBeTruthy();
     expect(setSelectedNote).not.toHaveBeenCalled();
   });
 
-  it("Anuluj w edycji przywraca zapisaną wersję notatki", () => {
+  it("Anuluj w edycji bez zmian przywraca zapisaną wersję bez pytania", () => {
     const setSelectedNote = vi.fn();
     const setNoteEditMode = vi.fn();
-    const { getByText } = render(
+    render(
+      <NotesPanel
+        {...props({ selectedNote: alfa, noteEditMode: true, setSelectedNote, setNoteEditMode })}
+      />
+    );
+    fireEvent.click(screen.getByText("Anuluj"));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(setSelectedNote).toHaveBeenCalledExactlyOnceWith(alfa);
+    expect(setNoteEditMode).toHaveBeenCalledWith(false);
+  });
+
+  it("Anuluj w edycji ze zmianami pyta, a po zgodzie przywraca zapisaną wersję", () => {
+    const setSelectedNote = vi.fn();
+    const setNoteEditMode = vi.fn();
+    render(
       <NotesPanel
         {...props({ selectedNote: dirty, noteEditMode: true, setSelectedNote, setNoteEditMode })}
       />
     );
-    fireEvent.click(getByText("Anuluj"));
+    fireEvent.click(screen.getByText("Anuluj"));
+    expect(setSelectedNote).not.toHaveBeenCalled();
+    fireEvent.click(confirmBtn("Odrzuć zmiany"));
     expect(setSelectedNote).toHaveBeenCalledExactlyOnceWith(alfa);
     expect(setNoteEditMode).toHaveBeenCalledWith(false);
   });
 
   it("bez wybranej notatki tryb edycji nie włącza przycisku Zapisz", () => {
-    const { getByText } = render(
-      <NotesPanel {...props({ selectedNote: null, noteEditMode: true })} />
+    render(<NotesPanel {...props({ selectedNote: null, noteEditMode: true })} />);
+    expect((screen.getByText(/^Zapisz/).closest("button") as HTMLButtonElement).disabled).toBe(
+      true
     );
-    expect((getByText(/^Zapisz/).closest("button") as HTMLButtonElement).disabled).toBe(true);
   });
 });

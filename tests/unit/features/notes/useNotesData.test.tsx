@@ -1,6 +1,7 @@
 import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { useNotesData, type Note } from "@/src/features/notes/useNotesData";
+import type { TFn } from "@/src/i18n";
+import { describeNoteFailure, useNotesData, type Note } from "@/src/features/notes/useNotesData";
 
 const NOTE = { id: "n1", title: "T", content: "C", created_at: "2026-03-02T10:00:00.000Z" };
 
@@ -87,7 +88,7 @@ describe("useNotesData: saveNote", () => {
     await act(async () => {
       out = await result.current.saveNote(NOTE);
     });
-    expect(out).toEqual({ ok: false, error: "zły tytuł" });
+    expect(out).toEqual({ ok: false, error: "zły tytuł", status: 400 });
     expect(apiFetch).toHaveBeenCalledTimes(1);
   });
 
@@ -105,7 +106,7 @@ describe("useNotesData: saveNote", () => {
     await act(async () => {
       out = await result.current.saveNote(NOTE);
     });
-    expect(out).toEqual({ ok: false, error: "HTTP 500" });
+    expect(out).toEqual({ ok: false, error: "HTTP 500", status: 500 });
   });
 
   it("puste albo nullowe ciało błędu też daje HTTP <status>", async () => {
@@ -116,7 +117,7 @@ describe("useNotesData: saveNote", () => {
       await act(async () => {
         out = await result.current.saveNote(NOTE);
       });
-      expect(out).toEqual({ ok: false, error: "HTTP 502" });
+      expect(out).toEqual({ ok: false, error: "HTTP 502", status: 502 });
     }
   });
 
@@ -155,7 +156,26 @@ describe("useNotesData: deleteNote", () => {
     await act(async () => {
       out = await result.current.deleteNote("n1");
     });
-    expect(out).toEqual({ ok: false, error: "HTTP 500" });
+    expect(out).toEqual({ ok: false, error: "HTTP 500", status: 500 });
     expect(apiFetch).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("describeNoteFailure", () => {
+  const t = ((key: string, opts?: Record<string, unknown>) =>
+    opts ? key + ":" + JSON.stringify(opts) : key) as unknown as TFn;
+
+  it("brak statusu (sieć) daje komunikat o braku połączenia", () => {
+    expect(describeNoteFailure({ error: "Failed to fetch" }, t)).toBe("notes:notesErrNetwork");
+  });
+
+  it("5xx daje komunikat o błędzie serwera ze statusem", () => {
+    expect(describeNoteFailure({ error: "HTTP 500", status: 500 }, t)).toBe(
+      'notes:notesErrServer:{"status":500}'
+    );
+  });
+
+  it("4xx zwraca tekst błędu z serwera", () => {
+    expect(describeNoteFailure({ error: "zły tytuł", status: 400 }, t)).toBe("zły tytuł");
   });
 });

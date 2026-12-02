@@ -15,7 +15,7 @@ import { AgentsView } from "@/src/features/arsenal/AgentsView";
 import { MindMapsTab } from "@/src/features/mind-maps/MindMapsTab";
 import { BoardTab } from "@/src/features/board/BoardTab";
 import { NotesPanel } from "@/src/features/notes/NotesPanel";
-import { useNotesData, type Note } from "@/src/features/notes/useNotesData";
+import { describeNoteFailure, useNotesData, type Note } from "@/src/features/notes/useNotesData";
 import { useInboxOpen } from "@/src/features/notes/useInboxOpen";
 import type { PlanningTab } from "./planningTab";
 import { CardSubTabs } from "@/src/features/cards/CardSubTabs";
@@ -162,7 +162,7 @@ export default function PlanowanieView({
     const result = await saveNote(selectedNote);
     setNoteSaving(false);
     if (result.ok === false) {
-      setNoteActionError(t("notes:notesSaveFailed", { message: result.error }));
+      setNoteActionError(t("notes:notesSaveFailed", { message: describeNoteFailure(result, t) }));
       return;
     }
     if (!selectedNote.id) setSelectedNote(result.value);
@@ -173,7 +173,7 @@ export default function PlanowanieView({
     setNoteActionError(null);
     const result = await deleteNote(id);
     if (result.ok === false) {
-      setNoteActionError(t("notes:notesDeleteFailed", { message: result.error }));
+      setNoteActionError(t("notes:notesDeleteFailed", { message: describeNoteFailure(result, t) }));
       return;
     }
     if (selectedNote?.id === id) setSelectedNote(null);

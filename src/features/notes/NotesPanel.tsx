@@ -6,6 +6,7 @@ import { cn } from "@/src/lib/cn";
 import { formatShortDate, formatShortDateTime } from "@/src/i18n/format";
 import { useLang } from "@/src/i18n/useLang";
 import { useT } from "@/src/i18n/useT";
+import { ArsenalConfirmDialog } from "@/src/features/arsenal/ArsenalConfirmDialog";
 import { NexusDocsSection } from "./NexusDocsSection";
 import { NexusDocView } from "./NexusDocView";
 import { useNexusDocs, type ApiFetch } from "./useNexusDocs";
@@ -18,6 +19,7 @@ import {
   joinFrontmatter,
   splitFrontmatter,
 } from "./noteMeta";
+import "@/src/features/resources/resources.css";
 import "./notes.css";
 
 const NoteEditor = dynamic<
@@ -93,6 +95,12 @@ export function NotesPanel({
   const [activeTag, setActiveTag] = useState<string | null>(null);
   const [split, setSplit] = useState(false);
   const [nexusPath, setNexusPath] = useState<string | null>(initialNexusPath ?? null);
+  // Okno potwierdzenia (usunięcie lub odrzucenie niezapisanych zmian); `run` wykonuje się po zgodzie.
+  const [pending, setPending] = useState<{
+    title: string;
+    confirmLabel: string;
+    run: () => void;
+  } | null>(null);
   useEffect(() => {
     if (initialNexusPath) {
       setSelectedNote(null);
@@ -109,22 +117,24 @@ export function NotesPanel({
   );
 
   const selectNexus = (path: string) => {
-    if (!confirmDiscard()) return;
-    setNexusPath(path);
-    setSelectedNote(null);
-    setNoteEditMode(false);
+    guardDiscard(() => {
+      setNexusPath(path);
+      setSelectedNote(null);
+      setNoteEditMode(false);
+    });
   };
 
   const handleCreateNew = () => {
-    if (!confirmDiscard()) return;
-    setNexusPath(null);
-    setSelectedNote({
-      id: "",
-      title: "",
-      content: "",
-      created_at: "",
+    guardDiscard(() => {
+      setNexusPath(null);
+      setSelectedNote({
+        id: "",
+        title: "",
+        content: "",
+        created_at: "",
+      });
+      setNoteEditMode(true);
     });
-    setNoteEditMode(true);
   };
 
   const activeTitle = selectedNote ? selectedNote.title || t("notes:notesUntitled") : null;
@@ -145,7 +155,17 @@ export function NotesPanel({
       ? selectedNote.title.trim() !== "" || selectedNote.content.trim() !== ""
       : savedNote !== undefined &&
         (savedNote.title !== selectedNote.title || savedNote.content !== selectedNote.content));
-  const confirmDiscard = () => !isDirty || window.confirm(t("notes:notesDiscardConfirm"));
+  const guardDiscard = (run: () => void) => {
+    if (!isDirty) {
+      run();
+      return;
+    }
+    setPending({
+      title: t("notes:notesDiscardConfirm"),
+      confirmLabel: t("notes:notesDiscardAction"),
+      run,
+    });
+  };
 
   const tiles = useMemo(
     () => computeNoteTiles(notes, new Date(), inboxOpen, lang),
@@ -206,10 +226,12 @@ export function NotesPanel({
           {editing && selectedNote && selectedNote.id !== "" && (
             <button
               type="button"
-              onClick={() => {
-                if (savedNote) setSelectedNote(savedNote);
-                setNoteEditMode(false);
-              }}
+              onClick={() =>
+                guardDiscard(() => {
+                  if (savedNote) setSelectedNote(savedNote);
+                  setNoteEditMode(false);
+                })
+              }
               className="btn not-btn"
             >
               {noteCancelEdit}
@@ -224,12 +246,15 @@ export function NotesPanel({
           {selectedNote && selectedNote.id !== "" && (
             <button
               type="button"
-              onClick={() => {
-                const title = selectedNote.title || t("notes:notesUntitled");
-                if (window.confirm(t("notes:notesDeleteConfirm", { title }))) {
-                  onDeleteNote(selectedNote.id);
-                }
-              }}
+              onClick={() =>
+                setPending({
+                  title: t("notes:notesDeleteConfirm", {
+                    title: selectedNote.title || t("notes:notesUntitled"),
+                  }),
+                  confirmLabel: deleteNote,
+                  run: () => onDeleteNote(selectedNote.id),
+                })
+              }
               className="btn not-btn not-btn--danger"
               title={deleteNote}
               aria-label={deleteNote}
@@ -247,13 +272,14 @@ export function NotesPanel({
               {saveNote} (Ctrl+S)
             </button>
           )}
-          {actionError && (
-            <p role="alert" className="not-state">
-              {actionError}
-            </p>
-          )}
         </div>
       </header>
+
+      {actionError && (
+        <p role="alert" className="not-error">
+          {actionError}
+        </p>
+      )}
 
       <section className="tiles not-tiles" aria-label={t("notes:notesTilesAria")}>
         {tiles.map((tile) => (
@@ -289,7 +315,7 @@ export function NotesPanel({
           />
 
           {notesLoadError && (
-            <div className="not-state">
+            <div role="alert" className="not-error">
               <p>{t("notes:notesLoadError")}</p>
               {onRetryNotes && (
                 <button type="button" className="btn not-btn" onClick={onRetryNotes}>
@@ -320,10 +346,11 @@ export function NotesPanel({
                         <button
                           type="button"
                           onClick={() => {
-                            if (!confirmDiscard()) return;
-                            setNexusPath(null);
-                            setSelectedNote(note);
-                            setNoteEditMode(false);
+                            guardDiscard(() => {
+                              setNexusPath(null);
+                              setSelectedNote(note);
+                              setNoteEditMode(false);
+                            });
                           }}
                           className={cn("not-file", isActive && "not-file--active")}
                           aria-current={isActive ? "page" : undefined}
@@ -566,6 +593,20 @@ export function NotesPanel({
           </section>
         </aside>
       </div>
+
+      {pending && (
+        <ArsenalConfirmDialog
+          title={pending.title}
+          confirmLabel={pending.confirmLabel}
+          cancelLabel={t("notes:notesConfirmCancel")}
+          onCancel={() => setPending(null)}
+          onConfirm={() => {
+            const run = pending.run;
+            setPending(null);
+            run();
+          }}
+        />
+      )}
     </div>
   );
 }
