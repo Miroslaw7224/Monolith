@@ -86,6 +86,11 @@ export const home = {
     updatesError: "Nie można sprawdzić zmian po review",
     more: "+{{n}} starszych",
   },
+  apps: {
+    label: "Moje aplikacje",
+    down: "nie działa: uruchom z ikony Monolith",
+    openAria: "Otwórz: {{name}}",
+  },
   openPrs: {
     aria: "Otwarte PR",
     title: "Otwarte PR",

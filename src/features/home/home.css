@@ -1626,3 +1626,47 @@
   color: inherit;
   font: inherit;
 }
+
+/* ---------- Moje aplikacje (rząd pod datą) ---------- */
+.kok-apps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2);
+  margin-top: var(--s-2);
+}
+
+.kok-apps__label {
+  font: 500 var(--fs-sm) / 1.4 var(--font-body);
+  color: var(--muted);
+}
+
+.kok-apps__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px;
+  border: 1px solid var(--border, rgba(127, 127, 127, 0.3));
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: 400 var(--fs-sm) / 1.4 var(--font-body);
+  cursor: pointer;
+}
+
+.kok-apps__item:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.kok-apps__dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+
+.kok-apps__item[data-running="true"] .kok-apps__dot {
+  background: var(--ok, #3fb950);
+}

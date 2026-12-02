@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import "./home.css";
 import type { CockpitDto } from "@/contexts/bc_cockpit/schemas";
+import { AppsRow } from "./AppsRow";
 import { CloseDayDialog } from "./CloseDayDialog";
 import { ClosingAnchor } from "./ClosingAnchor";
 import { CockpitSections } from "./CockpitSections";
@@ -127,6 +128,7 @@ export default function HomeView({
                 {[meetingsLabel(meetings), windowsLabel(deepWindows)].filter(Boolean).join(" · ")}
               </p>
             ) : null}
+            <AppsRow apiFetch={apiFetch} />
           </div>
           <div className="kok-head__right">
             <div className="kok-clock" aria-label={t("home:view.clockAria")}>
