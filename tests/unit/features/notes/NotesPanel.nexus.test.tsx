@@ -184,3 +184,14 @@ describe("NotesPanel: baza wiedzy NEXUS", () => {
     expect(utils.queryByTestId("nexus-readonly-badge")).toBeNull();
   });
 });
+
+describe("NotesPanel: ochrona niezapisanej edycji przy wejściu w NEXUS", () => {
+  it("okno potwierdzenia zostawia edytowaną notatkę, dopóki nie zatwierdzisz", async () => {
+    const p = props({ selectedNote: { ...note, title: "zmieniony" }, noteEditMode: true });
+    const utils = render(<NotesPanel {...p} />);
+    await openDoc(utils, "Alfa");
+    expect(utils.getByRole("dialog")).toBeTruthy();
+    expect(p.setSelectedNote).not.toHaveBeenCalled();
+    expect(p.setNoteEditMode).not.toHaveBeenCalled();
+  });
+});

@@ -15,7 +15,7 @@ import { AgentsView } from "@/src/features/arsenal/AgentsView";
 import { MindMapsTab } from "@/src/features/mind-maps/MindMapsTab";
 import { BoardTab } from "@/src/features/board/BoardTab";
 import { NotesPanel } from "@/src/features/notes/NotesPanel";
-import { useNotesData, type Note } from "@/src/features/notes/useNotesData";
+import { describeNoteFailure, useNotesData, type Note } from "@/src/features/notes/useNotesData";
 import { useInboxOpen } from "@/src/features/notes/useInboxOpen";
 import type { PlanningTab } from "./planningTab";
 import { CardSubTabs } from "@/src/features/cards/CardSubTabs";
@@ -71,7 +71,10 @@ export default function PlanowanieView({
   const [noteEditMode, setNoteEditMode] = useState(false);
   const [pendingNexusPath, setPendingNexusPath] = useState<string | null>(null);
 
-  const { notes, fetchNotes } = useNotesData(apiFetch);
+  const [noteSaving, setNoteSaving] = useState(false);
+  const [noteActionError, setNoteActionError] = useState<string | null>(null);
+
+  const { notes, loadError, fetchNotes, saveNote, deleteNote } = useNotesData(apiFetch);
   const inboxOpen = useInboxOpen(apiFetch, planningTab === "notes");
 
   useEffect(() => {
@@ -146,40 +149,34 @@ export default function PlanowanieView({
     void fetchTags();
   }, [fetchTags]);
 
+  // Błąd zapisu dotyczy otwartej notatki: po przejściu do innej znika.
+  const selectedNoteId = selectedNote?.id;
+  useEffect(() => {
+    setNoteActionError(null);
+  }, [selectedNoteId]);
+
   const handleSaveNote = async () => {
-    if (!selectedNote) return;
-    try {
-      const method = selectedNote.id ? "PUT" : "POST";
-      const url = selectedNote.id ? `/api/notes/${selectedNote.id}` : "/api/notes";
-      const res = await apiFetch(url, {
-        method,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(selectedNote),
-      });
-      if (res.ok) {
-        await fetchNotes();
-        if (method === "POST") {
-          const data = await res.json();
-          setSelectedNote({
-            ...data,
-            created_at: data.created_at ?? new Date().toISOString(),
-          });
-        }
-        setNoteEditMode(false);
-      }
-    } catch (err) {
-      console.error("Failed to save note", err);
+    if (!selectedNote || noteSaving) return;
+    setNoteSaving(true);
+    setNoteActionError(null);
+    const result = await saveNote(selectedNote);
+    setNoteSaving(false);
+    if (result.ok === false) {
+      setNoteActionError(t("notes:notesSaveFailed", { message: describeNoteFailure(result, t) }));
+      return;
     }
+    if (!selectedNote.id) setSelectedNote(result.value);
+    setNoteEditMode(false);
   };
 
   const handleDeleteNote = async (id: string) => {
-    try {
-      await apiFetch(`/api/notes/${id}`, { method: "DELETE" });
-      await fetchNotes();
-      if (selectedNote?.id === id) setSelectedNote(null);
-    } catch (err) {
-      console.error("Failed to delete note", err);
+    setNoteActionError(null);
+    const result = await deleteNote(id);
+    if (result.ok === false) {
+      setNoteActionError(t("notes:notesDeleteFailed", { message: describeNoteFailure(result, t) }));
+      return;
     }
+    if (selectedNote?.id === id) setSelectedNote(null);
   };
 
   const currentCard = cardForView("planowanie", planningTab);
@@ -237,6 +234,10 @@ export default function PlanowanieView({
             setNoteEditMode={setNoteEditMode}
             onSaveNote={handleSaveNote}
             onDeleteNote={handleDeleteNote}
+            notesLoadError={loadError}
+            onRetryNotes={fetchNotes}
+            saving={noteSaving}
+            actionError={noteActionError}
             newNote={t("planning:newNote")}
             noteTitlePlaceholder={t("planning:noteTitlePlaceholder")}
             noteContentPlaceholder={t("planning:noteContentPlaceholder")}

@@ -6,6 +6,7 @@ import { cn } from "@/src/lib/cn";
 import { formatShortDate, formatShortDateTime } from "@/src/i18n/format";
 import { useLang } from "@/src/i18n/useLang";
 import { useT } from "@/src/i18n/useT";
+import { ArsenalConfirmDialog } from "@/src/features/arsenal/ArsenalConfirmDialog";
 import { NexusDocsSection } from "./NexusDocsSection";
 import { NexusDocView } from "./NexusDocView";
 import { useNexusDocs, type ApiFetch } from "./useNexusDocs";
@@ -18,6 +19,7 @@ import {
   joinFrontmatter,
   splitFrontmatter,
 } from "./noteMeta";
+import "@/src/features/resources/resources.css";
 import "./notes.css";
 
 const NoteEditor = dynamic<
@@ -34,6 +36,13 @@ export interface NotesPanelProps {
   setNoteEditMode: (v: boolean) => void;
   onSaveNote: () => Promise<void>;
   onDeleteNote: (id: string) => void;
+  /** Ostatnie wczytanie listy się nie udało: pokazujemy błąd zamiast „Brak notatek”. */
+  notesLoadError?: boolean;
+  onRetryNotes?: () => void;
+  /** Trwa zapis: blokuje przycisk Zapisz i Ctrl+S. */
+  saving?: boolean;
+  /** Komunikat o nieudanym zapisie lub usunięciu. */
+  actionError?: string | null;
   newNote: string;
   noteTitlePlaceholder: string;
   noteContentPlaceholder: string;
@@ -64,6 +73,10 @@ export function NotesPanel({
   setNoteEditMode,
   onSaveNote,
   onDeleteNote,
+  notesLoadError = false,
+  onRetryNotes,
+  saving = false,
+  actionError = null,
   newNote,
   noteTitlePlaceholder,
   noteContentPlaceholder,
@@ -82,6 +95,12 @@ export function NotesPanel({
   const [activeTag, setActiveTag] = useState<string | null>(null);
   const [split, setSplit] = useState(false);
   const [nexusPath, setNexusPath] = useState<string | null>(initialNexusPath ?? null);
+  // Okno potwierdzenia (usunięcie lub odrzucenie niezapisanych zmian); `run` wykonuje się po zgodzie.
+  const [pending, setPending] = useState<{
+    title: string;
+    confirmLabel: string;
+    run: () => void;
+  } | null>(null);
   useEffect(() => {
     if (initialNexusPath) {
       setSelectedNote(null);
@@ -98,31 +117,59 @@ export function NotesPanel({
   );
 
   const selectNexus = (path: string) => {
-    setNexusPath(path);
-    setSelectedNote(null);
-    setNoteEditMode(false);
+    guardDiscard(() => {
+      setNexusPath(path);
+      setSelectedNote(null);
+      setNoteEditMode(false);
+    });
   };
 
   const handleCreateNew = () => {
-    setNexusPath(null);
-    setSelectedNote({
-      id: "",
-      title: "",
-      content: "",
-      created_at: "",
+    guardDiscard(() => {
+      setNexusPath(null);
+      setSelectedNote({
+        id: "",
+        title: "",
+        content: "",
+        created_at: "",
+      });
+      setNoteEditMode(true);
     });
-    setNoteEditMode(true);
   };
 
   const activeTitle = selectedNote ? selectedNote.title || t("notes:notesUntitled") : null;
   const countLabel = t("notes:notesPanelCount", { count: notes.length });
-  const subText = activeTitle
-    ? t("notes:notesPanelSubtitleActive", { count: countLabel, title: activeTitle })
-    : t("notes:notesPanelSubtitleInBase", { count: countLabel });
+  // Lista nie wczytała się ani razu: „0 notatek” byłoby nieprawdą, więc zamiast licznika i kafli błąd.
+  const coldLoadError = notesLoadError && notes.length === 0;
+  const subText = coldLoadError
+    ? t("notes:notesLoadError")
+    : activeTitle
+      ? t("notes:notesPanelSubtitleActive", { count: countLabel, title: activeTitle })
+      : t("notes:notesPanelSubtitleInBase", { count: countLabel });
 
   // Nowa (niezapisana) notatka zawsze pokazuje formularz, więc zakładka i chip mają to odzwierciedlać.
-  const editing = noteEditMode || (selectedNote !== null && selectedNote.id === "");
+  const editing = selectedNote !== null && (noteEditMode || selectedNote.id === "");
   const showSplit = split && editing;
+
+  // Niezapisane zmiany: nowa notatka z tekstem albo różnica względem zapisanej wersji z listy.
+  const savedNote = selectedNote?.id ? notes.find((n) => n.id === selectedNote.id) : undefined;
+  const isDirty =
+    selectedNote !== null &&
+    (selectedNote.id === ""
+      ? selectedNote.title.trim() !== "" || selectedNote.content.trim() !== ""
+      : savedNote !== undefined &&
+        (savedNote.title !== selectedNote.title || savedNote.content !== selectedNote.content));
+  const guardDiscard = (run: () => void) => {
+    if (!isDirty) {
+      run();
+      return;
+    }
+    setPending({
+      title: t("notes:notesDiscardConfirm"),
+      confirmLabel: t("notes:notesDiscardAction"),
+      run,
+    });
+  };
 
   const tiles = useMemo(
     () => computeNoteTiles(notes, new Date(), inboxOpen, lang),
@@ -157,12 +204,12 @@ export function NotesPanel({
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
         e.preventDefault();
-        void onSaveNote();
+        if (!saving) void onSaveNote();
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [editing, onSaveNote]);
+  }, [editing, saving, onSaveNote]);
 
   const previewHtml = (body: string) =>
     markdownToHtml(body) || '<p class="not-placeholder">' + noteContentPlaceholder + "</p>";
@@ -181,7 +228,16 @@ export function NotesPanel({
             {newNote}
           </button>
           {editing && selectedNote && selectedNote.id !== "" && (
-            <button type="button" onClick={() => setNoteEditMode(false)} className="btn not-btn">
+            <button
+              type="button"
+              onClick={() =>
+                guardDiscard(() => {
+                  if (savedNote) setSelectedNote(savedNote);
+                  setNoteEditMode(false);
+                })
+              }
+              className="btn not-btn"
+            >
               {noteCancelEdit}
             </button>
           )}
@@ -194,7 +250,15 @@ export function NotesPanel({
           {selectedNote && selectedNote.id !== "" && (
             <button
               type="button"
-              onClick={() => onDeleteNote(selectedNote.id)}
+              onClick={() =>
+                setPending({
+                  title: t("notes:notesDeleteConfirm", {
+                    title: selectedNote.title || t("notes:notesUntitled"),
+                  }),
+                  confirmLabel: deleteNote,
+                  run: () => onDeleteNote(selectedNote.id),
+                })
+              }
               className="btn not-btn not-btn--danger"
               title={deleteNote}
               aria-label={deleteNote}
@@ -206,7 +270,7 @@ export function NotesPanel({
             <button
               type="button"
               onClick={onSaveNote}
-              disabled={!editing}
+              disabled={!editing || saving}
               className="btn btn--primary not-btn--primary"
             >
               {saveNote} (Ctrl+S)
@@ -215,15 +279,23 @@ export function NotesPanel({
         </div>
       </header>
 
-      <section className="tiles not-tiles" aria-label={t("notes:notesTilesAria")}>
-        {tiles.map((tile) => (
-          <div key={tile.id} className={cn("tile", tile.accent && "tile--accent")}>
-            <span className="tile__label">{tile.label}</span>
-            <span className="tile__value">{tile.value}</span>
-            <span className="tile__meta">{tile.meta}</span>
-          </div>
-        ))}
-      </section>
+      {actionError && (
+        <p role="alert" className="not-error">
+          {actionError}
+        </p>
+      )}
+
+      {!coldLoadError && (
+        <section className="tiles not-tiles" aria-label={t("notes:notesTilesAria")}>
+          {tiles.map((tile) => (
+            <div key={tile.id} className={cn("tile", tile.accent && "tile--accent")}>
+              <span className="tile__label">{tile.label}</span>
+              <span className="tile__value">{tile.value}</span>
+              <span className="tile__meta">{tile.meta}</span>
+            </div>
+          ))}
+        </section>
+      )}
 
       <div className="not-layout">
         <aside
@@ -248,8 +320,21 @@ export function NotesPanel({
             aria-label={t("notes:notesFilterAria")}
           />
 
+          {notesLoadError && (
+            <div role="alert" className="not-error">
+              <p>{t("notes:notesLoadError")}</p>
+              {onRetryNotes && (
+                <button type="button" className="btn not-btn" onClick={onRetryNotes}>
+                  {t("notes:notesRetry")}
+                </button>
+              )}
+            </div>
+          )}
+
           {notes.length === 0 ? (
-            <p className="not-state">{t("notes:notesEmptyNotes")}</p>
+            notesLoadError ? null : (
+              <p className="not-state">{t("notes:notesEmptyNotes")}</p>
+            )
           ) : visibleNotes.length === 0 ? (
             <p className="not-state">{t("notes:notesNoResults")}</p>
           ) : (
@@ -267,9 +352,11 @@ export function NotesPanel({
                         <button
                           type="button"
                           onClick={() => {
-                            setNexusPath(null);
-                            setSelectedNote(note);
-                            setNoteEditMode(false);
+                            guardDiscard(() => {
+                              setNexusPath(null);
+                              setSelectedNote(note);
+                              setNoteEditMode(false);
+                            });
                           }}
                           className={cn("not-file", isActive && "not-file--active")}
                           aria-current={isActive ? "page" : undefined}
@@ -512,6 +599,20 @@ export function NotesPanel({
           </section>
         </aside>
       </div>
+
+      {pending && (
+        <ArsenalConfirmDialog
+          title={pending.title}
+          confirmLabel={pending.confirmLabel}
+          cancelLabel={t("notes:notesConfirmCancel")}
+          onCancel={() => setPending(null)}
+          onConfirm={() => {
+            const run = pending.run;
+            setPending(null);
+            run();
+          }}
+        />
+      )}
     </div>
   );
 }
