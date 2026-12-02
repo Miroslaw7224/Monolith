@@ -322,9 +322,10 @@ apps:
     port: 3102
     icon: "🎨"
     created: 2026-12-02
+    start: "npm run dev w ~/projects/Brain_7224/DesignOS"
 ```
 
-- Wymagane: `id` (unikalne), `name`, `url`, `port` (liczba 1–65535). `icon`: krótki znak lub emoji; brak = pierwsza litera `name`. `created` opcjonalne.
+- Wymagane: `id` (unikalne), `name`, `url`, `port` (liczba 1–65535). `icon`: krótki znak lub emoji; brak = pierwsza litera `name`. `created` opcjonalne. `start` opcjonalne: tekst (komenda startu) pokazywany w zakładce aplikacji, która nie działa; Monolith go nie wykonuje.
 - `url` tylko `http://` lub `https://` na `127.0.0.1` lub `localhost`. Wpis bez wymaganych pól, z obcym hostem, złym portem albo powtórzonym `id` jest pomijany (licznik `skipped` w `GET /api/apps`).
 - Brak pliku = pusta lista. Kropka na Kokpicie: zielona, gdy `127.0.0.1:<port>` przyjmuje połączenie; szara = ikona nieaktywna.
 - Start aplikacji: tylko Design OS, ze skryptu ikony (`scripts/prod/CLAUDE.md`); Monolith niczego nie uruchamia z poziomu aplikacji.
