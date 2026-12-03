@@ -54,6 +54,8 @@ function taskDueDateInRange(
 }
 
 const REMINDER_COLOR = "#eab308";
+const REMINDER_START_MINUTES = 17 * 60; // 17:00, wybór użytkownika
+const REMINDER_DURATION_MINUTES = 30;
 
 /** Przypomnienia cykliczne w dniu `next`; błąd odczytu ich pliku nie psuje kalendarza. */
 async function reminderEntries(options?: {
@@ -71,8 +73,8 @@ async function reminderEntries(options?: {
     .map((r) => ({
       id: `reminder:${r.id}`,
       date: r.next,
-      start_minutes: TASK_DEADLINE_START_MINUTES,
-      duration_minutes: TASK_DEADLINE_DURATION_MINUTES,
+      start_minutes: REMINDER_START_MINUTES,
+      duration_minutes: REMINDER_DURATION_MINUTES,
       title: r.name,
       tags: [] as string[],
       color: REMINDER_COLOR,

@@ -46,6 +46,8 @@ describe("calendar: reminders", () => {
       id: "reminder:audyt-workspace",
       date: "2027-01-03",
       title: "Audyt workspace",
+      start_minutes: 17 * 60,
+      duration_minutes: 30,
       type: "reminder",
       color: "#eab308",
     });
