@@ -854,6 +854,22 @@ describe("kolejka na dziś", () => {
 });
 
 describe("oś dnia", () => {
+  it("odrzuca przypomnienia cykliczne (Kokpit pokazuje je w pasku)", async () => {
+    mockGetCalendarEvents.mockResolvedValue([
+      {
+        id: "reminder:audyt-workspace",
+        date: "2026-11-13",
+        start_minutes: 1410,
+        duration_minutes: 30,
+        title: "Audyt workspace",
+        tags: [],
+        color: "#eab308",
+        type: "reminder",
+      },
+    ]);
+    expect((await getCockpit(TODAY)).events).toEqual([]);
+  });
+
   it("odrzuca task_deadline (kolejka już je pokazuje), zachowuje kolejność z kalendarza", async () => {
     mockGetCalendarEvents.mockResolvedValue([
       {

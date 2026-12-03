@@ -83,6 +83,13 @@ export const home = {
     down: "not running: click to see how to start it",
     openAria: "Open: {{name}}",
   },
+  reminders: {
+    dueToday: "due today",
+    overdue_one: "overdue by {{count}} day",
+    overdue_other: "overdue by {{count}} days",
+    done: "Done",
+    error: "Could not save",
+  },
   openPrs: {
     aria: "Open PRs",
     title: "Open PRs",

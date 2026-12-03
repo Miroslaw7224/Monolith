@@ -143,6 +143,23 @@ weeks:
 - Kokpit pokazuje tylko rekord bieżącego tygodnia; starsze zostają w pliku.
 - Wpisy bez poprawnej daty `RRRR-MM-DD` albo bez tekstu są pomijane.
 
+## Przypomnienia cykliczne: `Reminders/reminders.yaml`
+
+Rzeczy, które wracają regularnie (np. audyt workspace co miesiąc). Od dnia `next` Kokpit pokazuje żółty pasek z przyciskiem „Zrobione”, a kalendarz żółty wpis tylko do odczytu w dniu `next`. Wpis dodaje agent, gdy użytkownik powie „dodaj przypomnienie”; aplikacja zmienia tylko `next`.
+
+```yaml
+version: 1
+reminders:
+  - id: audyt-workspace # unikalne, małe litery i myślniki
+    name: Audyt workspace
+    every: 1m # liczba ≥ 1 i jednostka: d (dni), w (tygodnie), m (miesiące)
+    next: "2027-01-03" # najbliższy termin, RRRR-MM-DD
+    hint: /audyt-workspace # opcjonalne: polecenie albo krótka podpowiedź
+```
+
+- „Zrobione” ustawia `next` = dzień kliknięcia + `every`; miesiąc przycina dzień do końca miesiąca (31.01 + 1m = 28.02).
+- Wpis bez `id` lub `name`, ze złym `every` albo `next` jest pomijany.
+
 ## Notatki: `Notes/<slug>.md`
 
 Frontmatter (`id`, `title`, `created`, `updated`, `tags`), pusta linia, potem treść w **Markdownie**. Przykład:

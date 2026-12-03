@@ -48,7 +48,7 @@ export type CalendarEventDto = {
   title: string;
   tags: string[];
   color: string;
-  type: "work" | "meeting" | "visit" | "task_deadline";
+  type: "work" | "meeting" | "visit" | "task_deadline" | "reminder";
   link?: string;
   brief?: string;
   created_at?: string;

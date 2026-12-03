@@ -70,3 +70,26 @@ test("loads the visible month and the next month without posting", async () => {
   );
   expect(apiFetch.mock.calls.some((call) => call[1]?.method === "POST")).toBe(false);
 });
+
+test("reminder entry is read-only: click does not open details or edit", async () => {
+  const user = userEvent.setup();
+  apiFetch.mockResolvedValue({
+    ok: true,
+    json: async () => [
+      {
+        id: "reminder:audyt-workspace",
+        date: "2026-11-13",
+        start_minutes: 1410,
+        duration_minutes: 30,
+        title: "Audyt workspace",
+        tags: [],
+        color: "#eab308",
+        type: "reminder",
+      },
+    ],
+  });
+  render(<CalendarView apiFetch={apiFetch} />);
+  await user.click(await screen.findByTitle(/^Audyt workspace/));
+  expect(screen.queryByRole("button", { name: "Edytuj" })).toBeNull();
+  expect(screen.queryByRole("dialog")).toBeNull();
+});

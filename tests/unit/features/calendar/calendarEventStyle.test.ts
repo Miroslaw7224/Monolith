@@ -26,4 +26,8 @@ describe("eventModifier", () => {
     expect(eventModifier(ev({ type: "visit", tags: ["Etat"] }))).toBe("kal-ev--etat");
     expect(eventModifier(ev({ type: "task_deadline" }))).toBe("kal-ev--deadline");
   });
+
+  it("przypomnienie cykliczne ma żółtą klasę", () => {
+    expect(eventModifier(ev({ type: "reminder" }))).toBe("kal-ev--reminder");
+  });
 });
