@@ -1,6 +1,6 @@
 ---
 name: pomocnicy-hc
-description: "Jak zlecać pracę pomocnikom agy i cursor w Monolith (scripts/ask-helper.sh, hc send/read, /consult, /verify): tier modelu, --fresh/--keep, kody wyjścia 1–4 i --collect, pomocnik blocked lub niewidoczny, oraz checklisty promptu i sprawdzenia wyniku. Użyj przed każdym zleceniem pomocnikowi (szukanie w wielu plikach, testy, lint, typecheck, build, review diffa, mechaniczne edycje), gdy ask-helper zwraca kod inny niż 0, gdy pomocnik czeka na zgodę (blocked) i decydujesz, czy wolno ci zatwierdzić jego polecenie (zgody użytkownika), oraz gdy decydujesz, czy w ogóle delegować."
+description: "Jak zlecać pracę pomocnikom agy i cursor (scripts/ask-helper.sh, hc, /consult, /verify): tier, --fresh/--keep, kody wyjścia, checklisty promptu i wyniku. Użyj przed każdym zleceniem pomocnikowi (szukanie w wielu plikach, testy, lint, review diffa), gdy ask-helper zwraca kod inny niż 0 i gdy pomocnik czeka na zgodę (blocked): które polecenia wolno ci zatwierdzić."
 ---
 
 # Pomocnicy agy i cursor (herdr-core / `hc`)
