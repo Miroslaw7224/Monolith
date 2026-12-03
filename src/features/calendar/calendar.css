@@ -699,6 +699,12 @@
   border-left: 3px solid var(--warn) !important;
 }
 
+.kal-ev--reminder {
+  background: color-mix(in srgb, var(--warn) 22%, transparent);
+  border-left: 3px solid var(--warn) !important;
+  cursor: default;
+}
+
 .kal-ev--slot {
   background: transparent;
   border: 1px dashed var(--muted);
@@ -961,6 +967,11 @@
   border-left-color: var(--warn);
   outline: 1px dashed var(--warn);
   outline-offset: -1px;
+}
+
+.kal-month .pill--reminder {
+  border-left-color: var(--warn);
+  background: color-mix(in srgb, var(--warn) 22%, transparent);
 }
 
 .kal-month .pill--more {

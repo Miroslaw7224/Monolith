@@ -294,7 +294,7 @@ async function loadEvents(date: string, warnings: string[]): Promise<DayEvent[]>
     const entries = await calendarServices.getCalendarEvents({ startDate: date, endDate: date });
     // wydarzenia z poprzednich dni, które sięgają po północy, nie należą do osi dzisiejszego dnia
     return entries.flatMap((e) =>
-      e.type === "task_deadline" || e.date !== date
+      e.type === "task_deadline" || e.type === "reminder" || e.date !== date
         ? []
         : [
             {

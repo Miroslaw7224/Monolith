@@ -1,6 +1,7 @@
 import { DomainError } from "@/lib/errors";
 import * as taskService from "@/contexts/bc_tasks/services";
 import * as tagService from "@/contexts/bc_tags/services";
+import * as reminderService from "@/contexts/bc_reminders/services";
 import type { CalendarEntry, EventType } from "./models";
 import * as repositories from "./repositories";
 
@@ -52,6 +53,33 @@ function taskDueDateInRange(
   return true;
 }
 
+const REMINDER_COLOR = "#eab308";
+
+/** Przypomnienia cykliczne w dniu `next`; błąd odczytu ich pliku nie psuje kalendarza. */
+async function reminderEntries(options?: {
+  startDate?: string;
+  endDate?: string;
+}): Promise<CalendarEntry[]> {
+  let reminders: Awaited<ReturnType<typeof reminderService.listReminders>>;
+  try {
+    reminders = await reminderService.listReminders();
+  } catch {
+    return [];
+  }
+  return reminders
+    .filter((r) => taskDueDateInRange(r.next, options))
+    .map((r) => ({
+      id: `reminder:${r.id}`,
+      date: r.next,
+      start_minutes: TASK_DEADLINE_START_MINUTES,
+      duration_minutes: TASK_DEADLINE_DURATION_MINUTES,
+      title: r.name,
+      tags: [] as string[],
+      color: REMINDER_COLOR,
+      type: "reminder" as const,
+    }));
+}
+
 export async function getCalendarEvents(options?: {
   startDate?: string;
   endDate?: string;
@@ -71,7 +99,7 @@ export async function getCalendarEvents(options?: {
       color: TASK_DEADLINE_COLOR,
       type: "task_deadline" as const,
     }));
-  return [...events, ...deadlineEvents].sort(
+  return [...events, ...deadlineEvents, ...(await reminderEntries(options))].sort(
     (a, b) => a.date.localeCompare(b.date) || a.start_minutes - b.start_minutes
   );
 }

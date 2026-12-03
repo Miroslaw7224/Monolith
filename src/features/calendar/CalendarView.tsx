@@ -150,6 +150,7 @@ export function CalendarView({
   };
 
   const handleOpenEdit = (ev: CalendarEvent) => {
+    if (ev.type === "reminder") return; // przypomnienie cykliczne: tylko do odczytu
     if (ev.type === "task_deadline") {
       onOpenTaskDeadline?.(ev.id.replace(/^task:/, ""));
       return;
@@ -162,6 +163,7 @@ export function CalendarView({
 
   /** Klik w wydarzenie: podgląd w panelu bocznym (termin zadania otwiera zadanie). */
   const handleSelect = (ev: CalendarEvent) => {
+    if (ev.type === "reminder") return;
     if (ev.type === "task_deadline") {
       onOpenTaskDeadline?.(ev.id.replace(/^task:/, ""));
       return;
@@ -233,7 +235,7 @@ export function CalendarView({
   const upcoming = useMemo(() => upcomingWindows(windows, nowMinutes), [windows, nowMinutes]);
 
   const tiles: CalendarTilesData = useMemo(() => {
-    const real = (e: CalendarEvent) => e.type !== "task_deadline";
+    const real = (e: CalendarEvent) => e.type !== "task_deadline" && e.type !== "reminder";
     const weekSet = new Set(weekDates);
     const weekEvents = events.filter((e) => weekSet.has(e.date) && real(e));
     // Poza pobranym zakresem (inny miesiąc) nie znamy dzisiejszych wydarzeń.

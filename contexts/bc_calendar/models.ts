@@ -22,7 +22,10 @@ export type CalendarEvent = {
   created_at?: string;
 };
 
-/** Wynik serwisu: zdarzenie zapisane albo `task_deadline` doklejony z zadań (nigdy nie zapisywany). */
+/**
+ * Wynik serwisu: zdarzenie zapisane albo doklejone w locie (nigdy nie zapisywane):
+ * `task_deadline` z zadań, `reminder` z przypomnień cyklicznych.
+ */
 export type CalendarEntry = Omit<CalendarEvent, "type"> & {
-  type: EventType | "task_deadline";
+  type: EventType | "task_deadline" | "reminder";
 };

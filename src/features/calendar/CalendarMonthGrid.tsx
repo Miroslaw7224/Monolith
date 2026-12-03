@@ -64,7 +64,7 @@ export function CalendarMonthGrid({
                 <button
                   key={ev.id}
                   type="button"
-                  className={`pill ${isEtat(ev) ? "pill--etat" : ""} ${ev.type === "task_deadline" ? "pill--deadline" : ""}`}
+                  className={`pill ${isEtat(ev) ? "pill--etat" : ""} ${ev.type === "task_deadline" ? "pill--deadline" : ""} ${ev.type === "reminder" ? "pill--reminder" : ""}`}
                   style={{ borderLeftColor: isEtat(ev) ? undefined : ev.color || undefined }}
                   title={`${ev.title} · ${formatClock(ev.start_minutes)}`}
                   onClick={(e) => {
