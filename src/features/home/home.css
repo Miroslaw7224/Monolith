@@ -804,7 +804,6 @@
 /* Najbliższe (albo trwające) spotkanie: pasek akcentu, mocniejszy tytuł i godzina. */
 .kok-tl__item--next {
   background: var(--accent-soft);
-  border-left: 3px solid var(--accent);
   border-radius: var(--r-sm);
   padding-left: var(--s-2);
 }
@@ -1265,7 +1264,6 @@
 .kok-urgent {
   background: color-mix(in srgb, var(--danger) 7%, var(--surface));
   border: 1px solid color-mix(in srgb, var(--danger) 55%, var(--line));
-  border-left: 3px solid var(--danger);
   border-radius: var(--r-md);
   padding: var(--s-3) var(--s-4);
   margin-bottom: var(--s-4);
@@ -1314,7 +1312,6 @@
 .kok-visit {
   background: color-mix(in srgb, var(--ok) 7%, var(--surface));
   border: 1px solid color-mix(in srgb, var(--ok) 55%, var(--line));
-  border-left: 3px solid var(--ok);
   border-radius: var(--r-md);
   padding: var(--s-3) var(--s-4);
   margin-bottom: var(--s-4);
