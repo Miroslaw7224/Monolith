@@ -23,10 +23,7 @@ Nowe skille i zmiany istniejących skilli robię skillem `skill-creator` (Anthro
 
 ## Uruchamianie z pulpitu
 
-Ikona „Monolith" (Windows) startuje wersję produkcyjną `main` z osobnego worktree `~/projects/Brain_7224/Monolith-prod`
-na porcie 3101; `npm run dev` (3100) działa niezależnie. Skrypty: `scripts/prod/` (instalacja: `bash scripts/prod/setup-prod.sh`
-z głównego katalogu po merge'u do `main`). Zmiana kodu trafia do ikony po merge'u do `main` (szczegóły: `scripts/prod/CLAUDE.md`).
-Spec: `docs/superpowers/specs/2026-11-16-aplikacja-desktopowa-skrot-design.md`.
+Ikona „Monolith” (port 3101, worktree `Monolith-prod`) to wersja z `main`: zmiana kodu trafia do niej dopiero po merge'u. Szczegóły: karta projektu i `scripts/prod/CLAUDE.md`.
 
 ## Struktura kodu
 
@@ -40,7 +37,7 @@ Każdy kontekst ma te same pięć plików (plik urósł → folder o tej samej n
 - `repositories.ts`: jedyny dostęp do vaulta (`lib/nexus`), mapowanie plik ↔ model.
 
 Kierunek: `app/api/**/route.ts` (tylko re-eksport handlera) → `router` → `services` → `repositories` → `lib/nexus`.
-Infrastruktura wspólna: `lib/nexus/`, `lib/git/` (odczyt repozytoriów projektów: walidacja ścieżki, git z białej listy, `CLAUDE.md`; `fs` i `child_process` tylko tu, nie w `repositories`), `lib/github/` (otwarte prośby o review przez `gh`, tylko odczyt; `child_process` tylko tu), `lib/ports/` (porty TCP LISTEN z WSL przez `ss` i z Windows przez PowerShell, tylko odczyt; `child_process` i `fs` tylko tu), `lib/launch/` (uruchamianie i zatrzymywanie serwerów aplikacji z `Vault/Apps/apps.yaml` po kliknięciu „Uruchom”; `child_process` i zabijanie procesów tylko tu, tylko procesy uruchomione przez Monolith), `lib/http/`, `lib/schema/`, `lib/errors.ts`. UI (`src/**`) importuje z kontekstu tylko `schemas`.
+Infrastruktura wspólna (`lib/*`) i jedyne miejsca, gdzie wolno `fs` i `child_process`: karta projektu § Architektura. UI (`src/**`) importuje z kontekstu tylko `schemas`.
 Test `tests/unit/architecture.static.test.ts` pilnuje reguł 1–7 oraz warstwy plikowej (bez listy wyjątków); **zmiany testu zawsze osobnym commitem,
 nigdy razem z kodem**, a pękający test naprawia się kodem, nie testem. Starej warstwy (`services/`, `types/`, `lib/validation/`,
 `lib/nexus/repos/`, `lib/firestore-db.ts`) już nie ma; test pilnuje, żeby nie wróciła.
@@ -100,5 +97,3 @@ Przed pisaniem kodu (implementacja kroku planu, poprawka po znalezieniu przyczyn
   zatwierdź lub odrzuć według zgód ze skilla `pomocnicy-hc`, a nieaktualną anuluj. Pomocnik nie może zostać z wiszącym promptem.
 - Przed poprawką, zleceniem (WO, bug) lub pushem sprawdź, czy zmiana nie jest już na `origin/main` i czy PR nie jest scalony
   (`git fetch origin main`, `git log origin/main`, `gh pr view`); zaraportuj w paru zdaniach i dopiero wtedy działaj.
-- Nie deleguj tylko po to, by delegować: proste rzeczy zrób sam. Pomocnik ma sens, gdy daje niezależne spojrzenie
-  albo oszczędza mocny model.
