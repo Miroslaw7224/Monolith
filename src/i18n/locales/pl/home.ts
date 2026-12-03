@@ -91,6 +91,15 @@ export const home = {
     down: "nie działa: kliknij, by zobaczyć, jak uruchomić",
     openAria: "Otwórz: {{name}}",
   },
+  reminders: {
+    dueToday: "termin dziś",
+    overdue_one: "termin minął {{count}} dzień temu",
+    overdue_few: "termin minął {{count}} dni temu",
+    overdue_many: "termin minął {{count}} dni temu",
+    overdue_other: "termin minął {{count}} dnia temu",
+    done: "Zrobione",
+    error: "Nie udało się zapisać",
+  },
   openPrs: {
     aria: "Otwarte PR",
     title: "Otwarte PR",

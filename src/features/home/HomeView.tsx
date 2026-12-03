@@ -5,6 +5,7 @@ import "./home.css";
 import type { AppDTO } from "@/contexts/bc_apps/schemas";
 import type { CockpitDto } from "@/contexts/bc_cockpit/schemas";
 import { AppsRow } from "./AppsRow";
+import { RemindersBar } from "./RemindersBar";
 import { CloseDayDialog } from "./CloseDayDialog";
 import { ClosingAnchor } from "./ClosingAnchor";
 import { CockpitSections } from "./CockpitSections";
@@ -116,6 +117,7 @@ export default function HomeView({
   return (
     <main className="flex-1 min-w-0 flex flex-col relative overflow-hidden pb-16 md:pb-0">
       <div className="kok flex-1 min-h-0 overflow-y-auto" data-card="kokpit">
+        <RemindersBar apiFetch={apiFetch} />
         {cockpit?.closing.anchor ? (
           <ClosingAnchor
             anchor={cockpit.closing.anchor}
