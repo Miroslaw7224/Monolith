@@ -26,10 +26,10 @@ Pomocnik jest zawsze nazwanym terminalem `hc` widocznym u użytkownika; `agy -p`
 
 ## Modele pomocników
 
-| Kto                         | Domyślnie                                                 | Mocniejszy, tylko gdy trzeba   |
-| --------------------------- | --------------------------------------------------------- | ------------------------------ |
-| `agy` (limit Google AI Pro) | model ustawiony w panelu (skrypt go nie zmienia)          | `AGY_DEEP_TAG` + `--tier deep` |
-| `cursor` (abonament Cursor) | `--tier light` = Composer 2.5: testy, lint, drobne edycje | `--tier deep` = Auto           |
+| Kto                         | Domyślnie                                            | Mocniejszy, tylko gdy trzeba                      |
+| --------------------------- | ---------------------------------------------------- | ------------------------------------------------- |
+| `agy` (limit Google AI Pro) | model ustawiony w panelu (skrypt go nie zmienia)     | `AGY_DEEP_TAG` + `--tier deep`                    |
+| `cursor` (abonament Cursor) | `--tier light` = Composer 2.5, zawsze (także review) | `--tier deep` = Auto, tylko na prośbę użytkownika |
 
 - Dla cursora `ask-helper.sh` dobiera tier sam (`--role review` → deep, reszta → light) i wysyła `/model` tylko, gdy
   pasek pokazuje inny model. Dla `agy` domyślnie działa `--tier none`: nazwy jego modeli się zmieniają, więc skrypt
