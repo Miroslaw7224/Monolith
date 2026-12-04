@@ -41,7 +41,7 @@ while [[ $# -gt 0 ]]; do
     --timeout) TIMEOUT="$2"; shift 2 ;;
     --target)  TARGET="$2"; shift 2 ;;
     --) shift; break ;;
-    -*) echo "Nieznana opcja: $1" >&2; exit 1 ;;
+    -*) echo "Nieznana opcja: $1 (dostępne: --tier --collect --approve-allowed --fresh --keep --role --max-lines --timeout --target)" >&2; exit 1 ;;
     *) break ;;
   esac
 done

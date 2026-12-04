@@ -116,7 +116,7 @@ PY
 }
 
 cmd_status() {
-  [[ $# -eq 0 ]] || die "Nieznana opcja: $1"
+  [[ $# -eq 0 ]] || die "Nieznana opcja: $1 (status nie przyjmuje opcji)"
   local slug; slug="$(project_slug)"
   collect_json "$slug" "$DEFAULT_IDLE_MIN" 0 all | SLUG="$slug" python3 -I -c "$(cat <<'PY'
 import json, os, sys
@@ -141,7 +141,7 @@ cmd_down() {
       --idle-min) idle_min="${2:?--idle-min wymaga liczby}"; shift 2 ;;
       --force) force=1; shift ;;
       --dry-run) dry=1; shift ;;
-      *) die "Nieznana opcja: $1" ;;
+      *) die "Nieznana opcja: $1 (dostępne: cursor | agy | all, --idle-min N, --force, --dry-run)" ;;
     esac
   done
   [[ "$idle_min" =~ ^[0-9]+$ ]] || die "--idle-min musi być liczbą całkowitą"
