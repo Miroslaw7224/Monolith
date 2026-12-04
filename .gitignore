@@ -28,8 +28,6 @@ tsconfig.tsbuildinfo
 !.claude/skills/segreguj-inbox/
 !.claude/skills/pomocnicy-hc/
 !.claude/skills/nexus-*
-# SQLite DB (local data; do not commit)
-brain.db
 
 # Playwright
 test-results/
@@ -38,7 +36,6 @@ playwright/.cache/
 playwright/.auth/
 blob-report/
 
-.vercel
 
 # Claude Code
 .superpowers/

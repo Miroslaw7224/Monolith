@@ -8,7 +8,7 @@ globalny skill, zamiast zgadywać te fakty z plików. Komendy i główną gałą
 zadanie dotyczy tych plików. Podział: fakty o projekcie są tylko w karcie, zasady pracy agenta
 tylko w `CLAUDE.md`; zmieniony fakt popraw w karcie, nie kopiuj go tutaj.
 
-Monolith (dawniej Second Brain; katalog repo: `Monolith`) wchodzi w skład ekosystemu NEXUS: vault Markdown/YAML w `~/projects/Brain_7224/NEXUS/`
+Monolith (katalog repo: `Monolith`) wchodzi w skład ekosystemu NEXUS: vault Markdown/YAML w `~/projects/Brain_7224/NEXUS/`
 (źródło prawdy o projektach). Kierunek: lokalny asystent pracy,
 zob. `docs/superpowers/specs/2026-11-11-asystent-lokalny-nexus-design.md`.
 Kod projektów wolno tylko czytać; zapisy aplikacji idą wyłącznie do `Vault/`.
@@ -39,8 +39,7 @@ Każdy kontekst ma te same pięć plików (plik urósł → folder o tej samej n
 Kierunek: `app/api/**/route.ts` (tylko re-eksport handlera) → `router` → `services` → `repositories` → `lib/nexus`.
 Infrastruktura wspólna (`lib/*`) i jedyne miejsca, gdzie wolno `fs` i `child_process`: karta projektu § Architektura. UI (`src/**`) importuje z kontekstu tylko `schemas`.
 Test `tests/unit/architecture.static.test.ts` pilnuje reguł 1–7 oraz warstwy plikowej (bez listy wyjątków); **zmiany testu zawsze osobnym commitem,
-nigdy razem z kodem**, a pękający test naprawia się kodem, nie testem. Starej warstwy (`services/`, `types/`, `lib/validation/`,
-`lib/nexus/repos/`, `lib/firestore-db.ts`) już nie ma; test pilnuje, żeby nie wróciła.
+nigdy razem z kodem**, a pękający test naprawia się kodem, nie testem.
 
 ## Projektowanie nowej funkcji (spec przed kodem)
 

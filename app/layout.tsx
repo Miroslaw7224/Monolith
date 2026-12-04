@@ -7,8 +7,7 @@ import { I18nProvider } from "@/src/i18n/I18nProvider";
 
 export const metadata: Metadata = {
   title: "Monolith",
-  description:
-    "Jedno miejsce na dokumenty i notatki. Chat z AI po swojej bazie wiedzy — odpowiedzi w sekundach, ze wskazaniem źródła. Dla freelancerów.",
+  description: "Lokalny asystent pracy: kalendarz, zadania, projekty i notatki w jednym oknie.",
 };
 
 export default function RootLayout({
@@ -18,13 +17,6 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="pl" data-scroll-behavior="smooth" suppressHydrationWarning>
-      <head>
-        <meta
-          key="coop"
-          httpEquiv="Cross-Origin-Opener-Policy"
-          content="same-origin-allow-popups"
-        />
-      </head>
       <body>
         <ThemeScript />
         <ThemeProvider>
