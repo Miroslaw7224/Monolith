@@ -31,6 +31,16 @@ Wpisy leżą w `Inbox/inbox.md` vaulta. **Nie edytujesz vaulta ręcznie** i nie 
 
    Pole `type` wpisu jest podpowiedzią, nie regułą: `link` i `snippet` to zwykle notatka, `bug` dotyczy konkretnego projektu (cel: zadanie w projekcie, ale zapis robi osobny skill `bug-projektu`, patrz krok 5a), a `myśl` oceń po treści.
 
+   Przykłady (wzór stylu, nie szablon do kopiowania):
+
+   | Wpis z inboxu                                                                              | Cel                                         | Tekst po poprawce                                             |
+   | ------------------------------------------------------------------------------------------ | ------------------------------------------- | ------------------------------------------------------------- |
+   | „Kalendarz czy suwak może przesuwać się na mniej więcej aktualną godzinę?” `[type:: myśl]` | projekt `monolith`, `icebox`                | Kalendarz: przewijaj oś dnia do bieżącej godziny              |
+   | „czy może aplikacja obsługiwać request review z githuba? skrzynke?” `[type:: myśl]`        | projekt `monolith`, `icebox`                | Sprawdzić prośby o review z GitHuba jako skrzynkę w aplikacji |
+   | „https://platform.claude.com/docs/… dobre rady do pisania skilli” `[type:: link]`          | notatka „Anthropic: rady do pisania skilli” | link + jedno zdanie, po co go zachować                        |
+
+   Pytanie zamieniasz w konkretną czynność, a link w notatkę z tytułem, który da się potem znaleźć.
+
 4. Pokaż użytkownikowi **jedną tabelę** (wpis → cel, projekt/kolumna lub tytuł, tekst po poprawce). Zapytaj: „Zatwierdzasz całość, wybrane numery, czy poprawiasz?”. Czekaj na odpowiedź.
 5. Dla zatwierdzonych wierszy, po jednym (`<id>` w URL to `id` wpisu z kroku 1, wstawiane bez zmian):
 
