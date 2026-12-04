@@ -1,6 +1,12 @@
 ---
 name: segreguj-inbox
 description: Segregacja wpisów z Inboxu Kokpitu Monolith do zadań projektów, zadań ogólnych i notatek. Użyj, gdy użytkownik prosi o segregację inboxu (np. wieczorem, /segreguj-inbox).
+hooks:
+  PreToolUse:
+    - matcher: "Bash"
+      hooks:
+        - type: command
+          command: 'python3 -I "${CLAUDE_PROJECT_DIR}/.claude/skills/segreguj-inbox/ask-before-move.py"'
 ---
 
 # Segregacja inboxu (Monolith)
@@ -11,7 +17,7 @@ Wpisy leżą w `Inbox/inbox.md` vaulta. **Nie edytujesz vaulta ręcznie** i nie 
 
 - Wołaj tylko `GET /api/inbox`, `GET /api/projects` i `POST /api/inbox/<id>/move`. **Każdy POST wymaga nagłówka `X-Nexus-Client: 1`**: strażnik aplikacji (`lib/http/localGuard.ts`) bez niego odpowiada 403 „Niedozwolone żądanie spoza aplikacji”.
 - **Pomijaj projekty z `owner: "work"`**: nie proponuj ich i nie przenoś do nich wpisów (dane z firmy). Wpis, który pasuje tylko do takiego projektu, zostaje w inboxie, a użytkownik przenosi go sam w UI.
-- Bez zatwierdzenia użytkownika nie wołaj `move`.
+- Bez zatwierdzenia użytkownika nie wołaj `move`. Pilnuje tego hook `ask-before-move.py` z nagłówka: każde `move` pokazuje użytkownikowi okno zgody.
 - Nie ruszaj `Projects/_registry.yaml`, `tasks.md` ani innych plików bezpośrednio.
 
 ## Kroki
