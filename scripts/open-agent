@@ -59,7 +59,7 @@ fi
 if [[ $DRY -eq 1 ]]; then
   if [[ $RUN -eq 1 ]]; then
     if [[ $HELPER -eq 1 ]]; then echo "[dry-run] $HERE/helpers.sh up $ROLE --dir $DIR"
-    else echo "[dry-run] hc run --bg --name $NAME --outlive-parent --cwd $DIR $PROG_PATH"; fi
+    else echo "[dry-run] hc run --bg --name $NAME --no-notify --outlive-parent --cwd $DIR $PROG_PATH"; fi
   fi
   echo "[dry-run] hc attach $NAME"
   exit 0
@@ -68,7 +68,9 @@ fi
 if [[ $HELPER -eq 1 ]]; then
   "$HERE/helpers.sh" up "$ROLE" --dir "$DIR"   # idempotentne; dba też o watchera
 elif [[ $RUN -eq 1 ]]; then
-  hc run --bg --name "$NAME" --outlive-parent --cwd "$DIR" "$PROG_PATH" >/dev/null
+  # --no-notify: rodzicem jest panel podpięty (hc attach) do tego samego terminala, więc notatka
+  # „blocked (question)” wpisałaby się do samego agenta i zjadła odpowiedź w oknie pytania.
+  hc run --bg --name "$NAME" --no-notify --outlive-parent --cwd "$DIR" "$PROG_PATH" >/dev/null
   echo "Uruchomiono $NAME."
 fi
 # podpięty pomocnik: watcher (helpers.sh down bez --force) go nie zamyka

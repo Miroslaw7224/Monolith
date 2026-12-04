@@ -5,7 +5,7 @@ import { updateList } from "./yaml-store";
 
 const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
 
-/** 20 znaków alfanumerycznych (kształt jak id z Firestore), bez kolizji z `taken`. */
+/** 20 znaków alfanumerycznych (kształt id z dawnego Firestore), bez kolizji z `taken`. */
 export function generateId(taken: ReadonlySet<string>): string {
   for (;;) {
     let id = "";
