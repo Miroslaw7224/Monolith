@@ -47,20 +47,25 @@ def parse_args(argv):
 
 def validate_paths(paths, repo: Path):
     for raw in paths:
-        bad = (
+        reason = None
+        if (
             not re.fullmatch(TOKEN, raw)
             or ".." in raw.split("/")
             or raw.startswith(("/", "~"))
             or "\\" in raw
-        )
-        if not bad:
+        ):
+            reason = "niedozwolona ścieżka (tylko względna wewnątrz repo, bez .., ~, / na początku i \\)"
+        else:
             try:
                 resolved = (repo / raw).resolve()
-                bad = not (resolved == repo or repo in resolved.parents) or not resolved.exists()
+                if not (resolved == repo or repo in resolved.parents):
+                    reason = "ścieżka wychodzi poza repo"
+                elif not resolved.exists():
+                    reason = "ścieżka nie istnieje"
             except (OSError, RuntimeError):  # np. pętla symlinków
-                bad = True
-        if bad:
-            print(f"verify-summary.py: niedozwolona lub nieistniejąca ścieżka: {raw}", file=sys.stderr)
+                reason = "nie da się rozwiązać ścieżki (np. pętla symlinków)"
+        if reason:
+            print(f"verify-summary.py: {reason}: {raw}", file=sys.stderr)
             sys.exit(2)
 
 
