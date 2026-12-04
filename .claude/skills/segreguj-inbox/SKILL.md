@@ -1,6 +1,12 @@
 ---
 name: segreguj-inbox
 description: Segregacja wpisów z Inboxu Kokpitu Monolith do zadań projektów, zadań ogólnych i notatek. Użyj, gdy użytkownik prosi o segregację inboxu (np. wieczorem, /segreguj-inbox).
+hooks:
+  PreToolUse:
+    - matcher: "Bash"
+      hooks:
+        - type: command
+          command: 'python3 -I "${CLAUDE_PROJECT_DIR}/.claude/skills/segreguj-inbox/ask-before-move.py"'
 ---
 
 # Segregacja inboxu (Monolith)
@@ -10,8 +16,8 @@ Wpisy leżą w `Inbox/inbox.md` vaulta. **Nie edytujesz vaulta ręcznie** i nie 
 ## Reguły
 
 - Wołaj tylko `GET /api/inbox`, `GET /api/projects` i `POST /api/inbox/<id>/move`. **Każdy POST wymaga nagłówka `X-Nexus-Client: 1`**: strażnik aplikacji (`lib/http/localGuard.ts`) bez niego odpowiada 403 „Niedozwolone żądanie spoza aplikacji”.
-- **Pomijaj projekty z `owner: "work"`**: nie proponuj ich i nie przenoś do nich wpisów (dane z firmy). Wpis, który pasuje tylko do takiego projektu, zostaje w inboxie, a użytkownik przenosi go sam w UI.
-- Bez zatwierdzenia użytkownika nie wołaj `move`.
+- Projekty z `owner: "work"` (np. `cg`) traktujesz jak pozostałe: do vaulta trafiają ich zadania, bugi i stan testów. Dane klientów, hasła, tokeny i kod firmy nie trafiają ani do sesji, ani do vaulta.
+- Bez zatwierdzenia użytkownika nie wołaj `move`. Pilnuje tego hook `ask-before-move.py` z nagłówka: każde `move` pokazuje użytkownikowi okno zgody (w trybie manual; w trybie auto Claude Code zatwierdza je sam, więc wtedy pilnujesz reguły sam).
 - Nie ruszaj `Projects/_registry.yaml`, `tasks.md` ani innych plików bezpośrednio.
 
 ## Kroki
@@ -20,12 +26,12 @@ Wpisy leżą w `Inbox/inbox.md` vaulta. **Nie edytujesz vaulta ręcznie** i nie 
    - curl kończy się błędem połączenia (aplikacja nie działa): napisz „Uruchom aplikację (`npm run dev`, port 3100) i wywołaj mnie ponownie” i **zakończ**.
    - odpowiedź ma pole `error` zamiast `items` (aplikacja działa, ale zwróciła błąd): pokaż komunikat i **zakończ**.
    - `open` = 0: napisz „Inbox jest pusty” i zakończ.
-2. Pobierz projekty: `curl -s http://127.0.0.1:3100/api/projects` (pole `projects[]` z `id`, `name`, `owner`). Odrzuć `owner: "work"`.
+2. Pobierz projekty: `curl -s http://127.0.0.1:3100/api/projects` (pole `projects[]` z `id`, `name`, `owner`).
 3. Dla każdego wpisu zaproponuj cel:
    - **zadanie w projekcie** (`target: "project"`, `projectId`, `column`: `next` albo `icebox` = Backlog): konkretna, krótka rzecz do zrobienia w jednym z projektów. Tekst jedna linia, **do 300 znaków**, bez `[now::]`, bez końcowej daty `— RRRR-MM-DD`. Do „Teraz” nigdy nie przenosisz.
    - **zadanie ogólne** (`target: "task"`): rzecz do zrobienia bez projektu. Tekst jedna linia, **do 500 znaków**.
    - **notatka** (`target: "note"`, `title` do 120 znaków, `text` **do 500 znaków**): link, snippet, wiedza do zachowania.
-   - **zostaw w inboxie**: gdy cel jest niejasny albo pasuje tylko projekt z firmy.
+   - **zostaw w inboxie**: gdy cel jest niejasny.
 
    Przy każdym celu popraw tekst, jeśli to ma sens (skrót, wielka litera), ale nie zmieniaj sensu. Wpis dłuższy niż limit celu skróć albo zostaw w inboxie.
 

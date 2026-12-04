@@ -9,7 +9,7 @@ Aplikacja Monolith **tylko czyta** `bugs.md` (karta Projekty, paczka kontekstu).
 
 ## Reguły
 
-- Projekty z `owner: "work"` pomijasz (dane z firmy): bug o takim projekcie nie trafia do vaulta, powiedz o tym użytkownikowi.
+- Projekty z `owner: "work"` (np. `cg`) traktujesz jak pozostałe: do vaulta trafiają ich zadania, bugi i stan testów. Dane klientów, hasła, tokeny i kod firmy nie trafiają ani do sesji, ani do vaulta.
 - Zapisujesz bezpośrednio tylko `Projects/<id>/bugs.md` i `dashboard.md`. **Nie ruszaj** `Projects/_registry.yaml` ani plików spoza projektu.
 - `tasks.md`: w trybie „z Inboxu” zadanie tworzy wyłącznie `POST /api/inbox/<id>/move` (aplikacja); w pozostałych trybach edytujesz `tasks.md` bezpośrednio, według przepisu.
 - Pole `Otwarto` i data w `Rozwiązanie (…)` mają postać `RRRR-MM-DD`; dziś = data systemowa (`date +%F`).
