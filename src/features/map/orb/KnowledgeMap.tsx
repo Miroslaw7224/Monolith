@@ -5,7 +5,9 @@ import { CatalogDtoSchema } from "@/contexts/bc_arsenal/schemas";
 import {
   MapBrainBodyDtoSchema,
   MapNoteDtoSchema,
+  SkillsUsageDtoSchema,
   type MapGraphDto,
+  type SkillsUsageDto,
 } from "@/contexts/bc_map/schemas";
 import { useT } from "@/src/i18n/useT";
 import { openExternal } from "@/src/lib/openExternal";
@@ -17,7 +19,7 @@ import { BrainOverlay } from "./BrainOverlay";
 import { SkillRing2d } from "./SkillRing2d";
 import { brainNoteIndices } from "./brainLinks";
 import { LAYOUTS } from "./layouts";
-import { makeMockGraph, mockExcerpt } from "./mockGraph";
+import { makeMockGraph, mockExcerpt, mockSkillsUsage } from "./mockGraph";
 import { toOrbGraph } from "./model";
 import { NotePanel, type Excerpt, type PanelTarget } from "./NotePanel";
 import { OrbToolbar, type Layout2d } from "./OrbToolbar";
@@ -25,6 +27,7 @@ import { PreviewModal, type PreviewTarget } from "./PreviewModal";
 import type { PickResult } from "./picking";
 import { OrbScene, type SceneMode } from "./scene/OrbScene";
 import { SearchBox } from "./SearchBox";
+import { SkillsUsageView } from "./SkillsUsageView";
 import type { SearchHit } from "./search";
 import "./orb.css";
 
@@ -75,6 +78,11 @@ export function KnowledgeMap({ graph, apiFetch, onOpenProject }: KnowledgeMapPro
   const [hits, setHits] = useState<SearchHit[] | null>(null);
   const [panel, setPanel] = useState<PanelTarget | null>(null);
   const [preview, setPreview] = useState<PreviewTarget | null>(null);
+  /** Widok „Skille” (użycie z logów) leży na scenie zamiast bocznego panelu. */
+  const [skillsView, setSkillsView] = useState(false);
+  const [skillsDays, setSkillsDays] = useState<7 | 30>(30);
+  const [skillsData, setSkillsData] = useState<SkillsUsageDto | null>(null);
+  const [skillsError, setSkillsError] = useState(false);
   const forceRef = useRef<(ForceJob & { orb: unknown }) | null>(null);
   /** Bieżący wybór układu 2D: spóźniony wynik workera nie nadpisze powrotu do Circle. */
   const layout2dRef = useRef<Layout2d>("circle");
@@ -123,6 +131,7 @@ export function KnowledgeMap({ graph, apiFetch, onOpenProject }: KnowledgeMapPro
 
   const selectNote = useCallback(
     (index: number) => {
+      setSkillsView(false);
       setPanel({ kind: "note", index });
       dispatchFocus({ type: "select", target: { kind: "note", index } });
       sceneRef.current?.flyTo(index);
@@ -132,6 +141,7 @@ export function KnowledgeMap({ graph, apiFetch, onOpenProject }: KnowledgeMapPro
 
   const selectHex = useCallback(
     (id: string, ring: "projects" | "skills") => {
+      setSkillsView(false);
       setPanel(ring === "projects" ? { kind: "project", id } : { kind: "skillGroup", id });
       dispatchFocus({ type: "select", target: { kind: "hex", id, ring } });
     },
@@ -277,6 +287,7 @@ export function KnowledgeMap({ graph, apiFetch, onOpenProject }: KnowledgeMapPro
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
+      setSkillsView(false);
       setPanel(null);
       dispatchFocus({ type: "clear" });
     };
@@ -311,6 +322,44 @@ export function KnowledgeMap({ graph, apiFetch, onOpenProject }: KnowledgeMapPro
     },
     [apiFetch, mock]
   );
+
+  /** Statystyki skilli z logów; `refresh` pomija pamięć podręczną serwera. W trybie mock dane zastępcze. */
+  const loadSkillsUsage = useCallback(
+    (days: 7 | 30, refresh: boolean) => {
+      setSkillsError(false);
+      if (mock !== null) {
+        setSkillsData(mockSkillsUsage(days));
+        return;
+      }
+      apiFetch(`/api/map/skills-usage?days=${days}${refresh ? "&refresh=1" : ""}`)
+        .then(async (res) => {
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          setSkillsData(SkillsUsageDtoSchema.parse(await res.json()));
+        })
+        .catch(() => setSkillsError(true));
+    },
+    [apiFetch, mock]
+  );
+
+  // „Skille” to trzeci tryb mapy: kropki notatek zapadają się do środka, a po zapadnięciu pętla renderu stoi.
+  useEffect(() => {
+    liveScene?.setSkillsMode(skillsView);
+  }, [liveScene, skillsView]);
+
+  // Widok zostaje zamontowany na czas animacji wyjścia (is-leaving), potem znika.
+  const [skillsMounted, setSkillsMounted] = useState(false);
+  useEffect(() => {
+    if (skillsView) {
+      setSkillsMounted(true);
+      return;
+    }
+    const id = window.setTimeout(() => setSkillsMounted(false), 500);
+    return () => window.clearTimeout(id);
+  }, [skillsView]);
+
+  useEffect(() => {
+    if (skillsView) loadSkillsUsage(skillsDays, false);
+  }, [skillsView, skillsDays, loadSkillsUsage]);
 
   const loadSkillBody = useCallback(
     (slug: string): Promise<string | null> => {
@@ -382,7 +431,7 @@ export function KnowledgeMap({ graph, apiFetch, onOpenProject }: KnowledgeMapPro
   }
 
   return (
-    <div className="orb" data-mode={mode}>
+    <div className={`orb${skillsView ? " orb--skills" : ""}`} data-mode={mode}>
       <canvas
         ref={canvasRef}
         className="orb__canvas"
@@ -414,6 +463,7 @@ export function KnowledgeMap({ graph, apiFetch, onOpenProject }: KnowledgeMapPro
         onMode={(m) => {
           // Mózg istnieje tylko w 2D: wyjście do 3D zamyka jego zaznaczenie.
           if (m === "3d") leaveBrain();
+          setSkillsView(false);
           setMode(m);
           sceneRef.current?.setMode(m);
         }}
@@ -453,6 +503,12 @@ export function KnowledgeMap({ graph, apiFetch, onOpenProject }: KnowledgeMapPro
           }
         }}
         onFit={() => sceneRef.current?.fit()}
+        skillsActive={skillsView}
+        onSkills={() => {
+          dispatchFocus({ type: "clear" });
+          setPanel(null);
+          setSkillsView(!skillsView);
+        }}
       >
         <div className="orb-tabs" role="group">
           <button
@@ -461,21 +517,11 @@ export function KnowledgeMap({ graph, apiFetch, onOpenProject }: KnowledgeMapPro
             aria-pressed={panel?.kind === "projects"}
             onClick={() => {
               dispatchFocus({ type: "clear" });
+              setSkillsView(false);
               setPanel(panel?.kind === "projects" ? null : { kind: "projects" });
             }}
           >
             {t("map:orbProjects")}
-          </button>
-          <button
-            type="button"
-            className={`orb-chip${panel?.kind === "skills" ? " is-active" : ""}`}
-            aria-pressed={panel?.kind === "skills"}
-            onClick={() => {
-              dispatchFocus({ type: "clear" });
-              setPanel(panel?.kind === "skills" ? null : { kind: "skills" });
-            }}
-          >
-            {t("map:orbSkills")}
           </button>
           <button type="button" className="orb-chip" disabled title={t("map:orbSoon")}>
             {t("map:orbTimeline")} · {t("map:orbSoon")}
@@ -490,7 +536,21 @@ export function KnowledgeMap({ graph, apiFetch, onOpenProject }: KnowledgeMapPro
         />
       </OrbToolbar>
       <CategoryLegend clusters={orb.clusters} isolated={isolated} onIsolate={isolate} />
-      {panel ? (
+      {skillsMounted ? (
+        <SkillsUsageView
+          leaving={!skillsView}
+          data={skillsData}
+          error={skillsError}
+          days={skillsDays}
+          onDays={(d) => {
+            setSkillsData(null);
+            setSkillsDays(d);
+          }}
+          onRefresh={() => loadSkillsUsage(skillsDays, true)}
+          onOpenSkill={previewSkill}
+        />
+      ) : null}
+      {panel && !skillsView ? (
         <NotePanel
           target={panel}
           graph={orb}

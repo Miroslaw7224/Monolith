@@ -146,3 +146,7 @@ export const MAX_CLUSTER_EDGES = 40;
 export const knowledgeClusterId = (category: string): string => `knowledge:${category}`;
 export const OTHER_SKILL_CATEGORY = "inne";
 export const skillGroupId = (category: string): string => `skill:${category}`;
+
+/** Użycie jednego skilla w oknie (z logów Claude Code); `slug` = wpis Arsenału albo `null` dla skilla spoza niego. */
+export type SkillUsage = { name: string; slug: string | null; uses: number; tokens: number };
+export type SkillsUsage = { days: 7 | 30; items: SkillUsage[]; warnings: number };

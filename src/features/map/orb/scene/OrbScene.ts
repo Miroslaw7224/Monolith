@@ -96,6 +96,11 @@ export class OrbScene {
   private readonly reduced: boolean;
   private tweens: Tween[] = [];
   private raf = 0;
+  private paused = false;
+  /** Widok „Skille” (0 = mapa, 1 = kropki zapadnięte) i jego docelowy stan. */
+  private skillsMix = 0;
+  private skillsOn = false;
+  private skillsWasActive = false;
   private last = 0;
   private time = 0;
   private readonly resizeObserver: ResizeObserver;
@@ -670,14 +675,21 @@ export class OrbScene {
       new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(this.pitch, this.yaw, 0, "XYZ"))
     );
     const mix = this.mix;
+    const sk = this.skillsMix;
     const u = this.points.material.uniforms;
     u.uTime.value = this.time;
+    u.uSkills.value = sk;
     (u.uRot.value as THREE.Matrix3).copy(this.rot);
     const du = this.dust.material.uniforms;
     du.uTime.value = this.time;
     (du.uRot.value as THREE.Matrix3).copy(this.rot);
-    du.uAlpha.value = 0.42 * (1 - mix);
-    this.atmosphere.setAlpha((1 - mix) * (u.uIntro.value as number));
+    du.uAlpha.value = 0.42 * (1 - mix) * (1 - sk);
+    this.atmosphere.setAlpha((1 - mix) * (u.uIntro.value as number) * (1 - sk));
+    // Pierścienie gasną razem z kropkami; poza widokiem Skille nie dotykamy ich animacji pojawiania się.
+    if (sk > 0 || this.skillsWasActive) {
+      this.rings.setAppear(1 - sk);
+      this.skillsWasActive = sk > 0;
+    }
     this.stars.update(this.yaw + this.autoYaw, this.pitch);
 
     const tw = u.uTween.value as number;
@@ -691,7 +703,7 @@ export class OrbScene {
     this.bubbleLayer.update(
       this.centers2Now,
       this.radii2Now,
-      mix * (this.bubblesFrom + (this.bubblesTo - this.bubblesFrom) * tw)
+      mix * (this.bubblesFrom + (this.bubblesTo - this.bubblesFrom) * tw) * (1 - sk)
     );
     this.skillsNow =
       this.skillsFrom && this.skillsTo ? lerpSkillSlots(this.skillsFrom, this.skillsTo, tw) : null;
@@ -719,8 +731,38 @@ export class OrbScene {
     for (const fn of this.frameListeners) fn();
     if (this.post) this.post.render(dt);
     else this.renderer.render(this.scene, this.camera);
-    this.raf = requestAnimationFrame(this.loop);
+    // Po domknięciu widoku Skille (done tweenu) pętla stoi; ostatnia klatka została właśnie narysowana.
+    if (!this.paused) this.raf = requestAnimationFrame(this.loop);
   };
+
+  /**
+   * Widok „Skille” jako trzeci tryb mapy (obok 3D i 2D): kropki notatek zapadają się do środka i gasną w 1200 ms,
+   * a koła skilli (DOM) wyrastają z tego miejsca. Po zapadnięciu pętla renderu stoi (bez bloomu w tle).
+   */
+  setSkillsMode(on: boolean): void {
+    if (on === this.skillsOn) return;
+    this.skillsOn = on;
+    this.canvas.dataset.skills = on ? "on" : "off";
+    if (!on && this.paused) {
+      this.paused = false;
+      this.last = performance.now();
+      this.raf = requestAnimationFrame(this.loop);
+    }
+    const from = this.skillsMix;
+    const to = on ? 1 : 0;
+    this.animate(
+      "skills",
+      0,
+      1,
+      1200,
+      (v) => (this.skillsMix = from + (to - from) * easeInOutCubic(v)),
+      () => {
+        if (!this.skillsOn) return;
+        this.paused = true;
+        cancelAnimationFrame(this.raf);
+      }
+    );
+  }
 
   dispose(): void {
     cancelAnimationFrame(this.raf);

@@ -4,6 +4,7 @@ import type {
   MapGraphDto,
   MapNodeDto,
   MapSkillGroupDto,
+  SkillsUsageDto,
 } from "@/contexts/bc_map/schemas";
 import { hashString } from "./palette";
 import { rng } from "./random";
@@ -281,4 +282,38 @@ export function mockExcerpt(id: string): string {
   const words = LOREM.split(" ");
   const shift = hashString(id) % words.length;
   return [...words.slice(shift), ...words.slice(0, shift)].join(" ");
+}
+
+/** Dane zastępcze widoku „Skille” w trybie `?mapMock` (bez czytania prawdziwych logów). */
+export function mockSkillsUsage(days: 7 | 30): SkillsUsageDto {
+  const names = [
+    "writing-plans",
+    "brainstorming",
+    "executing-plans",
+    "pomocnicy-hc",
+    "handoff",
+    "team-pr-review",
+    "bug-projektu",
+    "segreguj-inbox",
+    "nieużywany",
+  ];
+  const items = names.map((name, i) => {
+    const uses = i === names.length - 1 ? 0 : Math.round(((names.length - i) * days) / 3);
+    const tokens = uses * (20_000 + i * 15_000);
+    return {
+      name,
+      slug: name,
+      uses,
+      tokens,
+      tokensPerRun: uses === 0 ? 0 : Math.round(tokens / uses),
+      tokensPerWeek: Math.round(tokens / (days / 7)),
+    };
+  });
+  return {
+    days,
+    warnings: 0,
+    items,
+    totalUses: items.reduce((s, x) => s + x.uses, 0),
+    totalTokens: items.reduce((s, x) => s + x.tokens, 0),
+  };
 }

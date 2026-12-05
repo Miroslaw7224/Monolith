@@ -9,7 +9,6 @@ export type PanelTarget =
   | { kind: "project"; id: string }
   | { kind: "skillGroup"; id: string }
   | { kind: "projects" }
-  | { kind: "skills" }
   | { kind: "brain" };
 
 /** `body`: pełna treść markdown do podglądu w modalu (brak = tylko fragment). */
@@ -300,7 +299,7 @@ export function NotePanel(p: NotePanelProps) {
     ) : null;
   } else if (target.kind === "brain") {
     body = <BrainBody graph={graph} p={p} />;
-  } else if (target.kind === "projects") {
+  } else {
     body = (
       <>
         <h2 className="orb-panel__title">{t("map:orbProjects")}</h2>
@@ -313,25 +312,6 @@ export function NotePanel(p: NotePanelProps) {
                 onClick={() => p.onSelectProject(x.id)}
               >
                 {x.label}
-              </button>
-            </li>
-          ))}
-        </ul>
-      </>
-    );
-  } else {
-    body = (
-      <>
-        <h2 className="orb-panel__title">{t("map:orbSkills")}</h2>
-        <ul className="orb-panel__list" aria-label={t("map:orbSkillsListAria")}>
-          {graph.skills.map((g) => (
-            <li key={g.id}>
-              <button
-                type="button"
-                className="orb-panel__link"
-                onClick={() => p.onSelectSkillGroup(g.id)}
-              >
-                {`${g.label} (${g.skills.length})`}
               </button>
             </li>
           ))}

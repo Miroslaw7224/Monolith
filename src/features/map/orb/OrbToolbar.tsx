@@ -14,6 +14,9 @@ export type OrbToolbarProps = {
   onLayout2d: (l: Layout2d) => void;
   onMotion: (on: boolean) => void;
   onFit: () => void;
+  /** Widok „Skille” (użycie z logów) jest trzecim przyciskiem obok 3D Orb i 2D Map. */
+  skillsActive: boolean;
+  onSkills: () => void;
   /** Wyszukiwarka (Task 11) i zakładki wstawiane przez rodzica. */
   children?: React.ReactNode;
 };
@@ -27,22 +30,30 @@ export function OrbToolbar(p: OrbToolbarProps) {
       <div className="orb-seg" role="group">
         <button
           type="button"
-          className={seg(p.mode === "3d")}
-          aria-pressed={p.mode === "3d"}
+          className={seg(p.mode === "3d" && !p.skillsActive)}
+          aria-pressed={p.mode === "3d" && !p.skillsActive}
           onClick={() => p.onMode("3d")}
         >
           {t("map:orbMode3d")}
         </button>
         <button
           type="button"
-          className={seg(p.mode === "2d")}
-          aria-pressed={p.mode === "2d"}
+          className={seg(p.mode === "2d" && !p.skillsActive)}
+          aria-pressed={p.mode === "2d" && !p.skillsActive}
           onClick={() => p.onMode("2d")}
         >
           {t("map:orbMode2d")}
         </button>
+        <button
+          type="button"
+          className={seg(p.skillsActive)}
+          aria-pressed={p.skillsActive}
+          onClick={p.onSkills}
+        >
+          {t("map:orbSkills")}
+        </button>
       </div>
-      {p.mode === "2d" ? (
+      {p.mode === "2d" && !p.skillsActive ? (
         <div className="orb-seg" role="group">
           <button
             type="button"

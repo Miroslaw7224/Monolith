@@ -257,7 +257,7 @@
   top: 12px;
   left: 12px;
   right: 12px;
-  z-index: 2;
+  z-index: 6;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -632,4 +632,267 @@
 .orb-modal__md :is(th, td) {
   padding: 4px 8px;
   border: 1px solid rgba(143, 179, 255, 0.2);
+}
+
+/* Widok „Skille”: koła i lista użycia (leży nad sceną, pod paskiem narzędzi). */
+.orb-skillsview {
+  position: absolute;
+  inset: 56px 0 0 0;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px 20px 16px;
+  /* Bez własnego tła: widok przekształca tę samą scenę (jak 3D↔2D), nie przykrywa jej. */
+  background: transparent;
+  color: #dfe5fb;
+  pointer-events: auto;
+  --skill: #d97757;
+}
+/* Wejście: koła wyrastają ze środka (tam zapadają się kropki notatek), pasek i lista wjeżdżają chwilę później. */
+.orb-skillsview__enter {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: orb-skills-grow 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.orb-skillsview__bar {
+  animation: orb-skills-fade 0.6s ease 0.4s both;
+}
+.orb-skillsview__list {
+  animation: orb-skills-slide 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) 0.45s both;
+}
+@keyframes orb-skills-grow {
+  from {
+    transform: translate(var(--dx), var(--dy)) scale(0.15);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes orb-skills-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes orb-skills-slide {
+  from {
+    transform: translateX(48px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+/* Wyjście: koła wracają do środka, a lista i pasek gasną, gdy scena rozwija mapę. */
+.orb-skillsview.is-leaving {
+  pointer-events: none;
+}
+.orb-skillsview.is-leaving .orb-skillsview__enter {
+  animation: orb-skills-shrink 0.45s ease both;
+}
+.orb-skillsview.is-leaving .orb-skillsview__bar,
+.orb-skillsview.is-leaving .orb-skillsview__list {
+  animation: orb-skills-fade-out 0.35s ease both;
+}
+@keyframes orb-skills-shrink {
+  from {
+    transform: none;
+    opacity: 1;
+  }
+  to {
+    transform: translate(var(--dx), var(--dy)) scale(0.15);
+    opacity: 0;
+  }
+}
+@keyframes orb-skills-fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .orb-skillsview__enter,
+  .orb-skillsview__bar,
+  .orb-skillsview__list,
+  .orb-skillsview.is-leaving .orb-skillsview__enter,
+  .orb-skillsview.is-leaving .orb-skillsview__bar,
+  .orb-skillsview.is-leaving .orb-skillsview__list {
+    animation: none;
+  }
+}
+/* Reszta nakładek mapy (etykiety, legenda, pierścień skilli, mózg, panel) gaśnie razem z kropkami. */
+.orb > :not(canvas):not(.orb-toolbar):not(.orb-skillsview):not(.orb-modal-overlay) {
+  transition: opacity 0.6s ease;
+}
+.orb--skills > :not(canvas):not(.orb-toolbar):not(.orb-skillsview):not(.orb-modal-overlay) {
+  opacity: 0;
+  pointer-events: none;
+}
+.orb-skillsview__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.orb-skillsview__right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.orb-skillsview__summary {
+  font:
+    600 12px ui-sans-serif,
+    system-ui,
+    sans-serif;
+  letter-spacing: 0.04em;
+  color: #aab4d6;
+}
+.orb-skillsview__msg {
+  margin: 40px auto;
+  color: #aab4d6;
+}
+.orb-skillsview__body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 24px;
+}
+.orb-skillsview__circles {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+.orb-skillsview__circle circle {
+  stroke: #ff9a6b;
+  stroke-width: 1.5;
+  /* Poświata wokół koła: pomarańczowy „żar”. */
+  filter: drop-shadow(0 0 5px rgba(255, 140, 90, 0.55));
+}
+.orb-skillsview__shine {
+  fill: #fff;
+  opacity: 0.16;
+  pointer-events: none;
+}
+/* Połysk i poświata falują z przesunięciem (animation-delay w stylu elementu), bez ruchu przy prefers-reduced-motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .orb-skillsview__circle {
+    animation: orb-skills-glow 4.5s ease-in-out infinite;
+  }
+  .orb-skillsview__shine {
+    animation: orb-skills-shine 4.5s ease-in-out infinite;
+    animation-delay: inherit;
+  }
+}
+@keyframes orb-skills-glow {
+  0%,
+  100% {
+    filter: brightness(1);
+  }
+  50% {
+    filter: brightness(1.18) saturate(1.15);
+  }
+}
+@keyframes orb-skills-shine {
+  0%,
+  100% {
+    opacity: 0.1;
+  }
+  50% {
+    opacity: 0.32;
+  }
+}
+.orb-skillsview__circle text {
+  fill: #eef2ff;
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  pointer-events: none;
+}
+.orb-skillsview__circle text.is-sub {
+  fill: #aab4d6;
+}
+.orb-skillsview__circle.is-clickable {
+  cursor: pointer;
+}
+.orb-skillsview__circle.is-clickable:hover circle {
+  stroke: #ffc09d;
+  filter: drop-shadow(0 0 9px rgba(255, 160, 110, 0.85));
+}
+.orb-skillsview__list {
+  margin: 0;
+  padding: 0 8px 0 0;
+  list-style: none;
+  overflow-y: auto;
+  min-height: 0;
+}
+.orb-skillsview__row {
+  display: flex;
+  width: 100%;
+  gap: 12px;
+  padding: 8px 4px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  font: inherit;
+}
+button.orb-skillsview__row {
+  cursor: pointer;
+}
+button.orb-skillsview__row:hover {
+  background: rgba(143, 179, 255, 0.08);
+}
+.orb-skillsview__rank {
+  width: 20px;
+  flex: none;
+  color: #6f7aa0;
+  font-size: 12px;
+  text-align: right;
+}
+.orb-skillsview__main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.orb-skillsview__head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.orb-skillsview__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.orb-skillsview__uses {
+  flex: none;
+  font-size: 12px;
+  font-weight: 600;
+}
+.orb-skillsview__track {
+  display: block;
+  height: 3px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 2px;
+}
+.orb-skillsview__fill {
+  display: block;
+  height: 100%;
+  background: var(--skill);
+  border-radius: 2px;
+}
+.orb-skillsview__meta {
+  font-size: 11px;
+  color: #8892b5;
 }

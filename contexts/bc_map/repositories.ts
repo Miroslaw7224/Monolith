@@ -1,3 +1,4 @@
+import { readSkillEvents, type SkillLogResult } from "@/lib/claude-logs/skill-usage";
 import { listTerminals, type TerminalsResult } from "@/lib/herdr/hc-ls";
 import { parseFrontmatter, type Frontmatter } from "@/lib/nexus/frontmatter";
 import { listVaultFilesRecursive, readVaultFile } from "@/lib/nexus/vault-fs";
@@ -160,4 +161,11 @@ export function readMapSources(): MapSources {
 /** Terminale Herdr (`hc ls`); niedostępny Herdr to `{ available: false }`. */
 export function readTerminals(): TerminalsResult {
   return listTerminals();
+}
+
+const DAY_MS = 86_400_000;
+
+/** Zdarzenia użycia skilli z logów sesji z ostatnich `days` × 24 h (tylko odczyt, `lib/claude-logs`). */
+export function loadSkillEvents(days: 7 | 30, now: number): Promise<SkillLogResult> {
+  return readSkillEvents({ sinceMs: now - days * DAY_MS });
 }

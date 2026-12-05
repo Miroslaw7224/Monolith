@@ -18,6 +18,7 @@ attribute float aPulse;
 attribute float aR2From;
 attribute float aR2To;
 uniform float uIntro;
+uniform float uSkills;
 uniform float uTween;
 uniform float uMix;
 uniform float uTime;
@@ -34,6 +35,8 @@ void main() {
   vec3 p3 = uRot * mix(aStart, aSphere, uIntro);
   vec3 p2 = mix(aFrom2d, aTo2d, uTween);
   vec3 pos = mix(p3, p2, uMix);
+  // Widok „Skille”: kropki notatek zapadają się do środka sceny (koła skilli wyrastają stamtąd).
+  pos *= 1.0 - uSkills;
   vec4 mv = modelViewMatrix * vec4(pos, 1.0);
   gl_Position = projectionMatrix * mv;
   float pulse = 1.0 + aPulse * 0.7 * (0.5 + 0.5 * sin(uTime * 6.0));
@@ -52,7 +55,7 @@ void main() {
   float depth = mix(mix(0.28, 1.0, facing), 1.0, uMix);
   // Paleta jest w sRGB, a potok renderowania liniowy (bloom): przeliczenie, żeby kolory nie były wyprane.
   vColor = pow(aColor, vec3(2.2));
-  vAlpha = aDim * depth;
+  vAlpha = aDim * depth * (1.0 - smoothstep(0.3, 1.0, uSkills));
 }
 `;
 
@@ -147,6 +150,8 @@ export function createPoints(
     blending: THREE.AdditiveBlending,
     uniforms: {
       uIntro: { value: 0 },
+      /** Widok „Skille”: 0 = mapa, 1 = kropki zapadnięte do środka i zgaszone. */
+      uSkills: { value: 0 },
       uTween: { value: 1 },
       uMix: { value: 0 },
       uTime: { value: 0 },
