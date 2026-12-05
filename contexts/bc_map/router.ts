@@ -2,7 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { handleServiceError } from "@/lib/http/apiError";
 import {
   MapNoteQuerySchema,
+  MapRoutinesQuerySchema,
   MapSkillsUsageQuerySchema,
+  toRoutinesDto,
   toAgentsDto,
   toBrainBodyDto,
   toGraphDto,
@@ -61,7 +63,26 @@ export async function getMapSkillsUsage(request: NextRequest): Promise<NextRespo
   }
   try {
     return NextResponse.json(
-      toSkillsUsageDto(await services.getSkillsUsage(query.data.days, { refresh: query.data.refresh }))
+      toSkillsUsageDto(
+        await services.getSkillsUsage(query.data.days, { refresh: query.data.refresh })
+      )
+    );
+  } catch (err) {
+    return handleServiceError(err);
+  }
+}
+
+/** `GET /api/map/routines?refresh=1`: przypomnienia, „Szlify skilli” i rejestr rutyn z tokenami na tydzień (tylko odczyt). */
+export async function getMapRoutines(request: NextRequest): Promise<NextResponse> {
+  const query = MapRoutinesQuerySchema.safeParse({
+    refresh: request.nextUrl.searchParams.get("refresh") ?? undefined,
+  });
+  if (query.success === false) {
+    return NextResponse.json({ error: "Nieprawidłowe zapytanie" }, { status: 400 });
+  }
+  try {
+    return NextResponse.json(
+      toRoutinesDto(await services.getRoutines({ refresh: query.data.refresh }))
     );
   } catch (err) {
     return handleServiceError(err);

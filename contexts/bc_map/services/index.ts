@@ -35,6 +35,7 @@ import {
 import { listMapNotePaths, readMapSources, readNoteBody, readTerminals } from "../repositories";
 import { expandHome, extractBrainLinks } from "./brain";
 export { clearSkillsUsageCache, getSkillsUsage } from "./skillUsage";
+export { getRoutines } from "./routines";
 
 export { extractBrainLinks, type BrainContext } from "./brain";
 

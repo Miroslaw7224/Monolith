@@ -52,3 +52,27 @@ describe("OrbToolbar: przełącznik widoku", () => {
     expect(screen.queryByRole("button", { name: "Circle" })).toBeNull();
   });
 });
+
+describe("OrbToolbar: przycisk Rutyny", () => {
+  it("jest czwartym przyciskiem po Skille, gdy podano onRoutines", () => {
+    setup({ routinesActive: false, onRoutines: vi.fn() });
+    const names = within(modeGroup())
+      .getAllByRole("button")
+      .map((b) => b.textContent);
+    expect(names).toEqual(["3D Orb", "2D Map", "Skille", "Rutyny"]);
+  });
+
+  it("klik Rutyny woła onRoutines, a aktywne Rutyny odznaczają 3D Orb i Skille", async () => {
+    const onRoutines = vi.fn();
+    setup({ routinesActive: true, onRoutines });
+    expect(screen.getByRole("button", { name: "Rutyny" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "3D Orb" })).toHaveAttribute("aria-pressed", "false");
+    await userEvent.click(screen.getByRole("button", { name: "Rutyny" }));
+    expect(onRoutines).toHaveBeenCalled();
+  });
+
+  it("w widoku Rutyny nie ma wyboru układu 2D", () => {
+    setup({ mode: "2d", routinesActive: true, onRoutines: vi.fn() });
+    expect(screen.queryByRole("button", { name: "Circle" })).toBeNull();
+  });
+});

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { Agent, BrainLink, MapGraph, MapNotePreview, SkillsUsage } from "./models";
+import type { Agent, BrainLink, MapGraph, MapNotePreview, Routines, SkillsUsage } from "./models";
 
 const count = z.number().int().nonnegative();
 
@@ -270,5 +270,62 @@ export function toSkillsUsageDto(u: SkillsUsage): SkillsUsageDto {
     totalUses: items.reduce((s, i) => s + i.uses, 0),
     totalTokens: items.reduce((s, i) => s + i.tokens, 0),
     items,
+  };
+}
+
+// ── Rutyny: GET /api/map/routines ─────────────────────────────────────────────
+
+/** `GET /api/map/routines?refresh=1`. */
+export const MapRoutinesQuerySchema = z.object({
+  refresh: z
+    .literal("1")
+    .optional()
+    .transform((v) => v === "1"),
+});
+
+const WeekdaySchema = z.enum(["mon", "tue", "wed", "thu", "fri", "sat", "sun"]);
+
+export const RoutineDtoSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  kind: z.enum(["app", "system", "hook", "skill", "reminder"]),
+  source: z.enum(["reminder", "builtin", "registry"]),
+  status: z.enum(["active", "on_demand", "paused"]),
+  schedule: z.discriminatedUnion("type", [
+    z.object({
+      type: z.literal("every"),
+      n: count,
+      unit: z.enum(["d", "w", "m"]),
+      next: z.string(),
+    }),
+    z.object({ type: z.literal("onAppOpen") }),
+    z.object({ type: z.literal("text"), text: z.string() }),
+  ]),
+  days: z.array(WeekdaySchema).nullable(),
+  tokens: z.discriminatedUnion("state", [
+    z.object({ state: z.literal("count"), perWeek: count }),
+    z.object({ state: z.literal("none") }),
+    z.object({ state: z.literal("unknown") }),
+  ]),
+  note: z.string().nullable(),
+  skill: z.string().nullable(),
+});
+
+export const RoutinesDtoSchema = z.object({
+  routines: z.array(RoutineDtoSchema),
+  skipped: count,
+  registryError: z.boolean(),
+  totalTokensPerWeek: count,
+});
+
+export type RoutineDto = z.infer<typeof RoutineDtoSchema>;
+export type RoutinesDto = z.infer<typeof RoutinesDtoSchema>;
+
+export function toRoutinesDto(r: Routines): RoutinesDto {
+  return {
+    routines: r.items,
+    skipped: r.skipped,
+    registryError: r.registryError,
+    totalTokensPerWeek: r.totalTokensPerWeek,
   };
 }

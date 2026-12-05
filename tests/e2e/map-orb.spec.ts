@@ -230,4 +230,30 @@ test.describe("Mapa: nowy widok (Orb)", () => {
     await skillsButton.click();
     await expect(view).toBeHidden();
   });
+
+  test("przycisk Rutyny pokazuje listę rutyn, wyklucza się ze Skille i wraca do mapy", async ({
+    page,
+  }) => {
+    await openOrb(page);
+    const routinesButton = page.getByRole("button", { name: "Rutyny", exact: true });
+    await routinesButton.click();
+    const view = page.locator('[data-testid="routines-view"]');
+    await expect(view).toBeVisible();
+    const canvas = page.locator('[data-testid="orb-canvas"]');
+    await expect(canvas).toHaveAttribute("data-skills", "on", { timeout: 5000 });
+    await expect(page.locator('[data-testid="routines-summary"]')).toContainText("tok/tydz.");
+    await expect(view.getByTestId("routine-row").first()).toBeVisible();
+    // Skille zamyka Rutyny (widoki się wykluczają).
+    await page.getByRole("button", { name: "Skille", exact: true }).click();
+    await expect(page.locator('[data-testid="skills-view"]')).toBeVisible();
+    await expect(view).toBeHidden({ timeout: 5000 });
+    await routinesButton.click();
+    await expect(view).toBeVisible();
+    await expect(page.locator('[data-testid="skills-view"]')).toBeHidden({ timeout: 5000 });
+    await page.waitForTimeout(1500);
+    await page.locator(".orb").screenshot({ path: `${SHOTS}/routines-view.png` });
+    await page.keyboard.press("Escape");
+    await expect(view).toBeHidden();
+    await expect(canvas).toHaveAttribute("data-skills", "off", { timeout: 5000 });
+  });
 });
