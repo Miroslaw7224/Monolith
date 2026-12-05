@@ -39,7 +39,7 @@ routines:
     name: Synchronizacja NEXUS
     kind: system # app | system | hook | skill
     schedule: co 5 minut # tekst do pokazania; wolny
-    days: [P, W, S, C, P, S, N] # opcjonalne; pokazywane jako litery dni (puste = nie pokazuj)
+    days: [mon, tue, wed, thu, fri, sat, sun] # opcjonalne; kody niezależne od języka, UI pokazuje skróty w bieżącym języku (Pn Wt Śr Cz Pt Sb Nd / Mon Tue …); wartość spoza listy pomijana
     status: active # active | on_demand | paused
     skill: audyt-workspace # opcjonalne: slug skilla, z którego liczymy tokeny
     model: false # true = rutyna woła model; bez `skill` tokeny są wtedy „nieznane”
@@ -47,6 +47,16 @@ routines:
 ```
 
 Wpis bez poprawnych `id`, `name`, `kind` albo `status` jest pomijany (licznik „pominięto N”); reszta listy się ładuje. Nieznane pola ignorowane.
+
+### Mapowanie źródeł na pola wiersza (moje decyzje)
+
+- **Przypomnienie:** `kind: "reminder"`, `schedule` = „co N dni/tyg./mies.” z `every`, `days: null`, `note`: „następne: RRRR-MM-DD” z `next`.
+- **Szlify skilli (stała):** `kind: "app"`, `schedule`: „przy pierwszym otwarciu aplikacji danego dnia”, `days: null`, tokeny „bez modelu”.
+- **Wpis rejestru:** pola jak w pliku; `source: "registry"`.
+- **Skill z `hint`:** pierwszy token `hint` pasujący do `^/([a-z0-9][a-z0-9-]*)$` daje slug; reszta `hint` jest ignorowana.
+- **Dopasowanie do `getSkillsUsage`:** po `slug` (skille Arsenału), a gdy skill jest spoza Arsenału (`slug: null`, np. wtyczka), po `name`.
+- **Domyślne sortowanie** po tokenach: najpierw liczby malejąco, potem „bez modelu”, na końcu „—”.
+- Dopisać format `Routines/routines.yaml` do `docs/nexus-vault-formaty-yaml.md` (część wdrożenia).
 
 ## Tokeny: trzy stany (nie zgadujemy)
 
@@ -58,12 +68,15 @@ Wpis bez poprawnych `id`, `name`, `kind` albo `status` jest pomijany (licznik �
 
 ## Architektura
 
-- Kontekst `bc_map`, pięć plików. `repositories.ts`: czytnik `Routines/routines.yaml` (jedyny dostęp do vaulta). `services/routines.ts`: składa wiersze
+- Kontekst `bc_map`, pięć plików. `models.ts`: typy wewnętrzne (wiersz rutyny, wpis rejestru). `repositories.ts` (istniejący plik, nie nowy podplik, bo test
+  architektury ogranicza dostęp do `vault-fs`): czytnik `Routines/routines.yaml`. `services/routines.ts` (+ re-eksport w `services/index.ts`): składa wiersze
   ze źródeł (woła `bc_reminders` `services`, własny `getSkillsUsage`, stałą „Szlify skilli”), liczy tokeny i status, filtruje po `status`/sortuje po stronie
   klienta. `schemas.ts`: zod i DTO `RoutineDto { id, name, kind, schedule, days|null, status, tokens: { state: "count"|"none"|"unknown", perWeek?: number }, source: "reminder"|"builtin"|"registry", note? }`
   oraz `{ routines, skipped, totalTokensPerWeek }`. `router.ts` + `app/api/map/routines/route.ts` (tylko re-eksport): `GET /api/map/routines` (+ `refresh=1`).
 - UI: `src/features/map/orb/RoutinesView.tsx` (+ style w `orb.css`), importuje z kontekstu tylko `schemas`. `KnowledgeMap.tsx`: czwarty przycisk w grupie;
-  widok jest trybem sceny jak „Skille” (ten sam mechanizm zapadania kropek; widoki wzajemnie się wykluczają, `Escape` i ponowny klik wracają do mapy).
+  widok jest trybem sceny jak „Skille” (ten sam mechanizm zapadania kropek). Zamiast drugiego niezależnego `boolean` powstaje jeden wspólny stan nakładki
+  sceny (`null | "skills" | "routines"`): widoki się wykluczają, `Escape`, ponowny klik i wybór przycisku „Projekty” wracają do mapy, a animacja wejścia/wyjścia
+  (500 ms) i selektor CSS ukrywania warstw (`.orb--skills`) dotyczą obu. **Zachowanie „Skille” nie może się zmienić:** istniejące testy jednostkowe i e2e Skille zostają zielone.
   i18n PL i EN (test parytetu), mock danych dla e2e.
 - Brak zapisu do vaulta w aplikacji: BEZP nie dotyczy (bez modelu). Zmian w teście architektury w jednym commicie z kodem nie robimy.
 
