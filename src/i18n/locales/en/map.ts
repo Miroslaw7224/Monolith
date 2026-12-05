@@ -114,6 +114,7 @@ export const map = {
   routinesEveryW: "every {{n}} wk",
   routinesEveryM: "every {{n}} mo",
   routinesNext: "next: {{date}}",
+  routinesTokensPerWeek: "{{tokens}} tok/wk",
   routinesTokensNone: "no model",
   routinesTokensUnknownHint:
     "We do not know whether this routine calls a model or how many tokens it uses.",

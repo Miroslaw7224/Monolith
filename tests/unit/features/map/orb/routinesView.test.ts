@@ -1,11 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { RoutineDto } from "@/contexts/bc_map/schemas";
-import {
-  countByStatus,
-  filterRoutines,
-  formatPerWeek,
-  sortRoutines,
-} from "@/src/features/map/orb/routinesView";
+import { countByStatus, filterRoutines, sortRoutines } from "@/src/features/map/orb/routinesView";
 
 const R = (id: string, over: Partial<RoutineDto> = {}): RoutineDto => ({
   id,
@@ -61,12 +56,5 @@ describe("sortRoutines", () => {
     const items = [R("b"), R("a")];
     sortRoutines(items, "name");
     expect(items.map((i) => i.id)).toEqual(["b", "a"]);
-  });
-});
-
-describe("formatPerWeek", () => {
-  it("skraca tokeny i dopisuje jednostkę", () => {
-    expect(formatPerWeek(854_800)).toBe("854,8k tok/tydz.");
-    expect(formatPerWeek(0)).toBe("0 tok/tydz.");
   });
 });

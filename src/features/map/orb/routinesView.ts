@@ -1,5 +1,4 @@
 import type { RoutineDto } from "@/contexts/bc_map/schemas";
-import { formatTokens } from "./skillsUsageView";
 
 export type RoutineFilter = "active" | "on_demand" | "paused" | "all";
 export type RoutineSort = "tokens" | "name" | "next";
@@ -36,9 +35,4 @@ export function sortRoutines(items: RoutineDto[], s: RoutineSort): RoutineDto[] 
       byName(a, b)
     );
   });
-}
-
-/** „854,8k tok/tydz.” */
-export function formatPerWeek(n: number): string {
-  return `${formatTokens(n)} tok/tydz.`;
 }

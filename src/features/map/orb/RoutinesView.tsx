@@ -6,7 +6,6 @@ import { useT } from "@/src/i18n/useT";
 import {
   countByStatus,
   filterRoutines,
-  formatPerWeek,
   sortRoutines,
   type RoutineFilter,
   type RoutineSort,
@@ -85,7 +84,11 @@ export function RoutinesView(p: RoutinesViewProps) {
 
   const tokens = (r: RoutineDto) => {
     if (r.tokens.state === "count")
-      return <span data-testid="routine-tokens">{formatPerWeek(r.tokens.perWeek)}</span>;
+      return (
+        <span data-testid="routine-tokens">
+          {t("map:routinesTokensPerWeek", { tokens: formatTokens(r.tokens.perWeek) })}
+        </span>
+      );
     if (r.tokens.state === "none")
       return <span data-testid="routine-tokens">{t("map:routinesTokensNone")}</span>;
     return (
