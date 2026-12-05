@@ -1,0 +1,80 @@
+# Uwagi do skilli: Claude sam zgłasza słabe punkty, Monolith zamienia je w zadanie
+
+## Po co i dlaczego
+
+Gdy podczas pracy skill zawodzi (nieaktualny krok, luka, konflikt z `CLAUDE.md`), dziś wiem o tym tylko ja, w ścianie
+tekstu, i uwaga ginie. Użytkownik poprawia skille od ręki, gdy zgłoszenie jest jawne, ale przy dużej liczbie zadań
+łatwo je przeoczyć. Cel: każdy odkryty słaby punkt skilla trafia na listę, którą użytkownik widzi w Kokpicie, i jest
+przeglądany wspólnie (skill `skill-refinement`), a skill po tym lepszy.
+
+## Cele, nie-cele, anty-cele
+
+- **Cele:** (1) Claude sam zapisuje słaby punkt skilla w chwili, gdy go zauważy, bez przerywania zadania. (2) Raz dziennie,
+  przy pierwszym otwarciu Monolith, uwagi stają się jednym zadaniem ogólnym w Zadaniach (Kokpit je już pokazuje). (3) Użytkownik
+  przegląda je razem z Claude i poprawia skille.
+- **Nie-cele:** automatyczna edycja skilli (zawsze wspólny przegląd); ocena skilli z logów sesji przez model; chmurowa rutyna
+  (chmura nie widzi lokalnych plików, a komputer nie jest zawsze włączony); nowe miejsce w Kokpicie.
+- **Anty-cele:** zepsuty skill, który narobi szkód przy teście; zasypanie użytkownika drobiazgami bez sposobu
+  przycinania; zapis do prawdziwego vaulta w testach (Kodeks ZAPIS-1).
+
+## Decyzje użytkownika
+
+1. Łapać szeroko: lepiej zgłosić za dużo i z czasem przyciąć listę, niż coś pominąć.
+2. Wyzwalacz: pierwsze otwarcie Monolith danego dnia (nie stała godzina, komputer bywa wyłączony).
+3. Wynik: zadanie ogólne (`Tasks/tasks.md`), nie per projekt. Jeśli wczorajsze zadanie „Szlify skilli” jest otwarte,
+   nowe punkty dopisujemy do jego checklisty; jeśli zrobione albo go nie ma, powstaje nowe.
+4. Dowód działania: test z celowo zepsutym skillem oraz miernik po dwóch tygodniach (patrz niżej). Test ostrożny.
+
+## Co Claude uznaje za słaby punkt (zgłasza zawsze, wszystkie cztery)
+
+- musiałem obejść krok skilla, bo był nieaktualny lub błędny;
+- użytkownik mnie poprawił, a powodem była luka w skillu;
+- skill nie pokrył sytuacji, w której się znalazłem;
+- skill kłócił się z `CLAUDE.md` projektu.
+
+## Etapy (każdy ma własny plan i wdrożenie)
+
+### Etap 1: zbieranie (bez kodu aplikacji)
+
+- Reguła w globalnym `~/.claude/CLAUDE.md` (sekcja „Uwagi do skilli…”) rozszerzona: Claude **sam** zapisuje słaby punkt, nie
+  tylko na zgłoszenie użytkownika. Jedna linia do `Vault/Arsenal/Skills/<slug>/uwagi.md`: co, kiedy, zawsze/nigdy, powód
+  oraz data (`RRRR-MM-DD`) i znacznik nowej uwagi, który odróżnia ją od już zgłoszonych. Zadania nie przerywa.
+- Format linii i znacznika ustala plan etapu 1 (decyzja wykonawcy; musi być parsowalny, bo czyta go etap 2).
+- Zmiana reguł globalnych to zmiana konfiguracji: wymaga osobnej zgody użytkownika po przeczytaniu pełnego brzmienia.
+
+### Etap 2: zadanie dzienne w Monolith
+
+- **Kontekst:** `bc_tasks` (reguła zadania) wołany z kontekstu, który ma dostęp do `Arsenal/Skills` przez `services`
+  `bc_arsenal`; pięć plików: `services.ts` (zbieranie nowych uwag, wybór „dopisz czy utwórz”), `repositories.ts` (odczyt
+  `uwagi.md`, znacznik „zgłoszone”), `router.ts` + `schemas.ts` (trasa uruchamiana przy starcie widoku Kokpit, idempotentna),
+  `models.ts`. Dokładny podział i nazwy DTO ustala plan; zmian w teście architektury w tym samym commicie nie robimy.
+- **Wyzwalacz:** pierwsze otwarcie Monolith danego dnia; zapamiętana data ostatniego uruchomienia, więc drugie otwarcie
+  tego samego dnia nic nie robi. Zawodzi bezpiecznie: błąd odczytu nie blokuje Kokpitu.
+- **Zapis do vaulta:** tylko do `Tasks/tasks.md` przez istniejący serwis zadań (nie ręcznie w pliku: `desc` ma ucieczki
+  znaków) oraz zmiana znacznika „zgłoszone” w `uwagi.md`. Zadanie: tytuł „Szlify skilli”, checklista w `desc`
+  (`- [ ] <skill>: <uwaga>`), `project` puste (zadanie ogólne).
+- **Reguła dopisz/utwórz:** otwarte zadanie „Szlify skilli” z poprzednich dni (status inny niż `done`) dostaje nowe punkty;
+  w przeciwnym razie powstaje nowe zadanie z datą dzisiejszą. Brak nowych uwag: nic się nie dzieje (żadnych pustych zadań).
+- Bez modelu (tylko odczyt plików i zapis): sekcja 6 Kodeksu (BEZP) nie dotyczy.
+- Aplikacja zapisuje tylko do `Vault/`; kod skilli i `~/.claude` nie są zapisywane przez aplikację.
+
+### Etap 3: test i miernik (ostrożny)
+
+- **Test:** na jednorazowej kopii vaulta (`setupTempVault()`), z **kopią** skilla w katalogu tymczasowym z celowo
+  nieaktualnym krokiem. Prawdziwe skille w `Arsenal/Skills` i symlinki w `~/.claude/skills/` nie są ruszane, a zepsuta kopia
+  nie jest podpinana do żadnej sesji roboczej. Zbadać dwie rzeczy: (a) test jednostkowy etapu 2 (uwagi → zadanie, dopisz/utwórz,
+  idempotencja); (b) ręczny sprawdzian etapu 1 w jednorazowej sesji na kopii: czy Claude zapisuje uwagę, gdy skill-kopia
+  jest zepsuta.
+- **Miernik:** po dwóch tygodniach: liczba zgłoszonych punktów, ile zamieniło się w poprawkę skilla, ile odrzucono jako
+  drobiazg. Wynik służy do przycinania listy czterech sytuacji. Skąd miernik czyta dane (np. `tasks.md`, historia skilli
+  w git) ustala plan etapu 3.
+
+## Co zostaje wykonawcy
+
+Format linii i znacznika w `uwagi.md`, dokładne nazwy DTO i tras, sposób zapamiętania „ostatniego uruchomienia”
+(plik w `Vault/` lub stan klienta), miejsce wywołania przy starcie Kokpitu. Moje wybory (do sprawdzenia): rozszerzenie
+istniejącego mechanizmu `uwagi.md` zamiast nowego pliku; zadanie ogólne o stałym tytule jako klucz „dopisz czy utwórz”.
+
+## Otwarte (dla użytkownika po lekturze)
+
+Brak: decyzje powyżej są jego. Zmiana reguły globalnej (etap 1) wymaga osobnej zgody przy wdrożeniu.
