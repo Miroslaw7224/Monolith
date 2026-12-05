@@ -31,9 +31,10 @@ describe("skala kół i napisy", () => {
     );
     const span = Math.max(...few.map((x) => x.x + x.r)) - Math.min(...few.map((x) => x.x - x.r));
     expect(span).toBeLessThan(400 * 0.75);
-    for (const a of few)
-      for (const b of few)
-        if (a !== b) expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThanOrEqual(a.r + b.r);
+    const gaps = few.flatMap((a, i) =>
+      few.slice(i + 1).map((b) => Math.hypot(a.x - b.x, a.y - b.y) - a.r - b.r)
+    );
+    expect(Math.min(...gaps)).toBeGreaterThanOrEqual(0);
   });
   it("circleLabel: krótka nazwa w dużym kole mieści się w całości", () => {
     expect(circleLabel("handoff", 90)).toEqual({ text: "handoff", size: expect.any(Number) });
