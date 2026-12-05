@@ -34,10 +34,12 @@
 ### Task 1: Czytnik logów `lib/claude-logs/skill-usage.ts`
 
 **Files:**
+
 - Create: `lib/claude-logs/skill-usage.ts`
 - Test: `tests/unit/lib/claude-logs/skill-usage.test.ts`
 
 **Interfaces:**
+
 - Produces:
   - `type SkillEvent = { id: string; skill: string; at: number; tokens: number; source: "tool" | "command" }` (`id` = `tool_use.id` albo `uuid` wpisu z `<command-name>`; `at` w ms).
   - `type SkillLogResult = { events: SkillEvent[]; warnings: number }`.
@@ -69,11 +71,13 @@
 ### Task 2: Agregacja w `bc_map` (models, schemas, services, repositories)
 
 **Files:**
+
 - Modify: `contexts/bc_map/models.ts`, `contexts/bc_map/schemas.ts`, `contexts/bc_map/repositories.ts`, `contexts/bc_map/services/index.ts` (re-eksport)
 - Create: `contexts/bc_map/services/skillUsage.ts`
 - Test: `tests/unit/contexts/bc_map/skill-usage.test.ts`, `tests/unit/contexts/bc_map/schemas.test.ts` (dopisz)
 
 **Interfaces:**
+
 - Consumes: `readSkillEvents`, `SkillEvent` z Task 1; `listArsenal()` z `@/contexts/bc_arsenal/services` (wpisy `kind === "skill"` z `slug`, `name`).
 - Produces:
   - `models.ts`: `type SkillUsage = { name: string; slug: string | null; uses: number; tokens: number }` i `type SkillsUsage = { days: 7 | 30; items: SkillUsage[]; warnings: number }`.
@@ -97,11 +101,13 @@
 ### Task 3: Trasa `GET /api/map/skills-usage`
 
 **Files:**
+
 - Create: `app/api/map/skills-usage/route.ts`
 - Modify: `contexts/bc_map/router.ts`
 - Test: `tests/unit/contexts/bc_map/router.test.ts` (dopisz)
 
 **Interfaces:**
+
 - Consumes: `getSkillsUsage`, `MapSkillsUsageQuerySchema`, `toSkillsUsageDto` z Task 2.
 - Produces: `getMapSkillsUsage(request: NextRequest): Promise<NextResponse>` (zły `days` → 400 `{ error }`; błąd serwisu → `handleServiceError`); trasa `GET /api/map/skills-usage?days=7|30&refresh=1`.
 
@@ -116,11 +122,13 @@
 ### Task 4: Logika widoku i komponent `SkillsUsageView`
 
 **Files:**
+
 - Create: `src/features/map/orb/skillsUsageView.ts`, `src/features/map/orb/SkillsUsageView.tsx`
 - Modify: `src/features/map/orb/orb.css`, `src/i18n/locales/pl/map.ts`, `src/i18n/locales/en/map.ts`
 - Test: `tests/unit/features/map/skillsUsageView.test.ts`, `tests/unit/features/map/SkillsUsageView.test.tsx`
 
 **Interfaces:**
+
 - Consumes: `SkillsUsageDto`, `SkillUsageDto` z `@/contexts/bc_map/schemas` (tylko `schemas`).
 - Produces:
   - `skillsUsageView.ts`: `type Measure = "uses" | "perWeek" | "perRun"`; `measureValue(item: SkillUsageDto, m: Measure): number`; `rankSkills(items: SkillUsageDto[], m: Measure, onlyUsed: boolean): SkillUsageDto[]` (malejąco po mierze, remis alfabetycznie; `onlyUsed` odfiltrowuje `uses === 0`); `packCircles(items, m, size: { w: number; h: number }): { item: SkillUsageDto; x: number; y: number; r: number }[]` (pole proporcjonalne do miary przez `d3.pack` jak `layouts/pack2d.ts`; miara 0 → minimalny promień).
@@ -137,10 +145,12 @@
 ### Task 5: Integracja w `KnowledgeMap` (przycisk, Escape, pauza sceny, mock)
 
 **Files:**
+
 - Modify: `src/features/map/orb/KnowledgeMap.tsx`, `src/features/map/orb/NotePanel.tsx`, `src/features/map/orb/scene/OrbScene.ts`, `src/features/map/orb/mockGraph.ts` (dane zastępcze widoku), `src/i18n/locales/{pl,en}/map.ts` (usuń `orbSkillsListAria`, jeśli nieużywany)
 - Test: `tests/unit/features/map/` (istniejące testy `NotePanel`/`KnowledgeMap` zaktualizuj), `tests/e2e/map-orb.spec.ts`
 
 **Interfaces:**
+
 - Consumes: `SkillsUsageView`, `apiFetch("/api/map/skills-usage?days=…")`, `previewSkill(slug, name)` (istnieje w `KnowledgeMap.tsx`).
 - Produces: `OrbScene.setPaused(paused: boolean): void` (wstrzymuje pętlę `requestAnimationFrame` i wznawia bez utraty stanu kamery).
 
@@ -155,9 +165,14 @@
 ### Task 6: Dokumentacja i pełna weryfikacja
 
 **Files:**
+
 - Modify: `~/projects/Brain_7224/NEXUS/Vault/Projects/monolith/index.md` (§ Architektura: dopisz `lib/claude-logs/`: odczyt logów sesji Claude Code do statystyk skilli, tylko odczyt), `docs/superpowers/specs/2026-12-05-mapa-widok-skille-design.md` (jeśli w trakcie zmieniła się decyzja)
 
 - [ ] **Step 1: Pełna weryfikacja.** `/verify build` (tsc + vitest + lint + build przez cursora) i `npm run test:e2e`; „przeszło” tylko gdy każda pozycja ma `exit 0`.
 - [ ] **Step 2: Ręczny odbiór** na dev 3100 (tylko odczyt): klik Skille, 7/30 dni, Używane/Wszystkie, trzy miary, suwak listy, klik w koło otwiera podgląd, Escape wraca, czas pierwszego wczytania logów jest akceptowalny; poproś użytkownika o zrzut.
 - [ ] **Step 3: Karta projektu w NEXUS** (commit i push od razu, reguła „NEXUS: push automatycznie”); jeśli test architektury wymaga zmiany, osobny commit.
 - [ ] **Step 4: Checklista PR:** kod nie woła modelu, więc BEZP-1..10 nie dotyczy; wpisz to w opisie PR. Pomocnik `agy` robi review diffa (`--role review`).
+
+## Aneks (2026-12-05)
+
+Kod jest nowszy niż ten plan: „Skille” to trzeci przycisk i tryb sceny (`OrbScene.setSkillsMode`, `uSkills`), bez nakładki i bez `setPaused`; koła w skali 0,5. Obowiązuje aneks w specu.

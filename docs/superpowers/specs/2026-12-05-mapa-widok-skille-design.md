@@ -44,7 +44,7 @@ zliczeniem wywołań `Skill` w wybranych logach (test na zmyślonych logach w ka
 - **Tokeny jednego użycia (szacunek, decyzja użytkownika):** `usage` powtarza się w wielu liniach tej samej wiadomości
   (sprawdzone w logu: 84 z 118 `message.id` ma duplikaty), więc **deduplikujemy po `message.id`** (ostatni wpis), a użycia po `tool_use.id`, ze wspólnym zbiorem dla wszystkich
   plików (wznowione i rozwidlone sesje kopiują historię do nowego pliku). Suma `input_tokens + cache_creation_input_tokens +
-  output_tokens` z rekordów `assistant` od wywołania skilla do następnej wiadomości użytkownika (wpisu `user`, który
+output_tokens` z rekordów `assistant` od wywołania skilla do następnej wiadomości użytkownika (wpisu `user`, który
   nie jest wynikiem narzędzia, nie ma `isMeta`, nie jest streszczeniem kompaktowania (`isCompactSummary`) ani wstawką
   `<command-…>`; te wpisy nie kończą okna), następnego wywołania `Skill` albo końca pliku. Dwa skille w jednej
   turze nie liczą tych samych tokenów dwa razy; przy kilku `tool_use Skill` w jednym rekordzie tokeny tego rekordu
@@ -65,7 +65,7 @@ zliczeniem wywołań `Skill` w wybranych logach (test na zmyślonych logach w ka
 
 - Kontekst `bc_map` (skille na Mapie już tu są), pliki kontekstu (`services` to tu folder):
   - `schemas.ts`: zod zapytania (`days: 7|30`) i DTO `SkillUsageDto { name, slug|null (null = skill spoza Arsenału: bez podglądu, koło i wiersz nieklikalne), uses, tokens, tokensPerRun,
-    tokensPerWeek }` oraz podsumowanie `{ days, totalTokens, totalUses }`; mapery model → DTO.
+tokensPerWeek }` oraz podsumowanie `{ days, totalTokens, totalUses }`; mapery model → DTO.
   - `models.ts`: typ `SkillUsage` (wewnętrzny).
   - `services.ts` (albo `services/skillUsage.ts`, bo `services` to już folder): liczenie miar, scalanie z listą skilli
     z Arsenału (przez `services` kontekstu `bc_arsenal`, nie przez jego repozytorium), filtr okna.
@@ -83,6 +83,18 @@ zliczeniem wywołań `Skill` w wybranych logach (test na zmyślonych logach w ka
   Wykonawca dodaje do `OrbScene` małe API pauzy (`setPaused`) i pilnuje warstw: widok łapie zdarzenia wskaźnika
   (klik nie trafia w `handlePick` na canvasie), a `SkillRing2d` nie leży nad widokiem. Tryb mock mapy dostaje
   własne dane zastępcze widoku (e2e nie woła prawdziwych logów). i18n: klucze PL i EN (test parytetu).
+
+## Aneks: zmiany po oglądzie na żywo (2026-12-05)
+
+Te punkty zastępują sprzeczne zapisy wyżej (nakładka, pauza, chip):
+
+- „Skille” jest trzecim przyciskiem grupy `3D Orb | 2D Map | Skille`, nie chipem.
+- Skille to **trzeci tryb sceny** (jak 3D ↔ 2D), bez własnego tła i bez `setPaused`: `OrbScene.setSkillsMode`
+  i uniform `uSkills` w `scene/points.ts` zapadają kropki do środka, koła wyrastają ze środka, lista wjeżdża z prawej;
+  wyjście odwraca to samo.
+- Największe koło ma 0,5 rozmiaru z układu `d3.pack` (`CIRCLE_SCALE` w `skillsUsageView.ts`); skaluje się tylko promienie.
+- Koła mają gradient, poświatę, połysk i falowanie (wyłączone przy `prefers-reduced-motion`); napisy 7–11 px, skracane „…”.
+- Wyszukiwarka nad widokiem powstała po przeglądzie (zmiana względem non-goals).
 
 ## Nie robimy (non-goals)
 
