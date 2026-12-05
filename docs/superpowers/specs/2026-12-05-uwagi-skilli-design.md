@@ -72,8 +72,11 @@ przeglądany wspólnie (skill `skill-refinement`), a skill po tym lepszy.
 - **Test:** na jednorazowej kopii vaulta (`setupTempVault()`), z **kopią** skilla w katalogu tymczasowym z celowo
   nieaktualnym krokiem. Prawdziwe skille w `Arsenal/Skills` i symlinki w `~/.claude/skills/` nie są ruszane, a zepsuta kopia
   nie jest podpinana do żadnej sesji roboczej. Zbadać dwie rzeczy: (a) test jednostkowy etapu 2 (uwagi → zadanie, dopisz/utwórz,
-  idempotencja); (b) ręczny sprawdzian etapu 1 w jednorazowej sesji na kopii: czy Claude zapisuje uwagę, gdy skill-kopia
-  jest zepsuta.
+  idempotencja); (b) ręczny sprawdzian etapu 1: czy Claude zapisuje uwagę, gdy skill jest zepsuty.
+  **Wyjątek od ZAPIS-1, wybrany przez użytkownika (2026-12-05, opcja 2):** (b) wolno wykonać z prawdziwym vaultem, ale
+  tylko z jednym testowym skillem o slugu `zz-test-uwagi` (zepsuta kopia, nigdzie niepodpięta poza tą jedną sesją).
+  Jedyny zapis do prawdziwego vaulta to `Arsenal/Skills/zz-test-uwagi/` (w tym jego `uwagi.md`); po teście usuwamy cały
+  ten folder i potwierdzamy `git status` w NEXUS (czysto). Zgoda dotyczy tylko tego testu, nie innych zapisów próbnych.
 - **Miernik:** po dwóch tygodniach: liczba zgłoszonych punktów, ile zamieniło się w poprawkę skilla, ile odrzucono jako
   drobiazg. Wynik służy do przycinania listy czterech sytuacji. Miernik czyta z `Tasks/tasks.md` (punkty checklisty w zadaniach „Szlify skilli”: `[x]` poprawione, `[!]`/komentarz
   `> odrzucone` drobiazg) i z historii skilli w git, **nie** z `uwagi.md`, bo `skill-refinement` kasuje ten plik po
