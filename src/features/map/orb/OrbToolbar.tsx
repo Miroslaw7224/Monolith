@@ -17,6 +17,9 @@ export type OrbToolbarProps = {
   /** Widok „Skille” (użycie z logów) jest trzecim przyciskiem obok 3D Orb i 2D Map. */
   skillsActive: boolean;
   onSkills: () => void;
+  /** Widok „Rutyny” (osobny od „Skille”): czwarty przycisk grupy, widoczny tylko gdy podano `onRoutines`. */
+  routinesActive?: boolean;
+  onRoutines?: () => void;
   /** Wyszukiwarka (Task 11) i zakładki wstawiane przez rodzica. */
   children?: React.ReactNode;
 };
@@ -25,21 +28,22 @@ export type OrbToolbarProps = {
 export function OrbToolbar(p: OrbToolbarProps) {
   const t = useT();
   const seg = (active: boolean) => `orb-seg__btn${active ? " is-active" : ""}`;
+  const overlay = p.skillsActive || p.routinesActive === true;
   return (
     <div className="orb-toolbar" role="toolbar" aria-label={t("map:orbToolbarAria")}>
       <div className="orb-seg" role="group">
         <button
           type="button"
-          className={seg(p.mode === "3d" && !p.skillsActive)}
-          aria-pressed={p.mode === "3d" && !p.skillsActive}
+          className={seg(p.mode === "3d" && !overlay)}
+          aria-pressed={p.mode === "3d" && !overlay}
           onClick={() => p.onMode("3d")}
         >
           {t("map:orbMode3d")}
         </button>
         <button
           type="button"
-          className={seg(p.mode === "2d" && !p.skillsActive)}
-          aria-pressed={p.mode === "2d" && !p.skillsActive}
+          className={seg(p.mode === "2d" && !overlay)}
+          aria-pressed={p.mode === "2d" && !overlay}
           onClick={() => p.onMode("2d")}
         >
           {t("map:orbMode2d")}
@@ -52,8 +56,18 @@ export function OrbToolbar(p: OrbToolbarProps) {
         >
           {t("map:orbSkills")}
         </button>
+        {p.onRoutines ? (
+          <button
+            type="button"
+            className={seg(p.routinesActive === true)}
+            aria-pressed={p.routinesActive === true}
+            onClick={p.onRoutines}
+          >
+            {t("map:orbRoutines")}
+          </button>
+        ) : null}
       </div>
-      {p.mode === "2d" && !p.skillsActive ? (
+      {p.mode === "2d" && !overlay ? (
         <div className="orb-seg" role="group">
           <button
             type="button"
