@@ -263,6 +263,9 @@ export type Cockpit = {
   warnings: string[];
 };
 
+/** Wynik synchronizacji uwag do skilli: ile punktów dopisano i czy powstało nowe zadanie „Szlify skilli”. */
+export type SkillNotesSync = { added: number; created: boolean };
+
 /** Focus tygodnia: jedno zdanie z `Cockpit/weeks.yaml`; `weekStart` to poniedziałek tygodnia ISO (`RRRR-MM-DD`). */
 export type WeekFocus = { weekStart: string; text: string };
 
