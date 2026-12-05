@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { Agent, BrainLink, MapGraph, MapNotePreview } from "./models";
+import type { Agent, BrainLink, MapGraph, MapNotePreview, SkillsUsage } from "./models";
 
 const count = z.number().int().nonnegative();
 
@@ -223,4 +223,52 @@ export function toAgentDto(a: Agent): AgentDto {
 
 export function toAgentsDto(result: { available: boolean; agents: Agent[] }): MapAgentsDto {
   return { available: result.available, agents: result.agents.map(toAgentDto) };
+}
+
+/** `GET /api/map/skills-usage?days=7|30&refresh=1`; brak `days` = 30. */
+export const MapSkillsUsageQuerySchema = z.object({
+  days: z
+    .enum(["7", "30"])
+    .default("30")
+    .transform((v) => (v === "7" ? (7 as const) : (30 as const))),
+  refresh: z
+    .literal("1")
+    .optional()
+    .transform((v) => v === "1"),
+});
+
+export const SkillUsageDtoSchema = z.object({
+  name: z.string(),
+  slug: z.string().nullable(),
+  uses: count,
+  tokens: count,
+  tokensPerRun: count,
+  tokensPerWeek: count,
+});
+
+export const SkillsUsageDtoSchema = z.object({
+  days: z.union([z.literal(7), z.literal(30)]),
+  totalTokens: count,
+  totalUses: count,
+  warnings: count,
+  items: z.array(SkillUsageDtoSchema),
+});
+
+export type SkillUsageDto = z.infer<typeof SkillUsageDtoSchema>;
+export type SkillsUsageDto = z.infer<typeof SkillsUsageDtoSchema>;
+
+export function toSkillsUsageDto(u: SkillsUsage): SkillsUsageDto {
+  const weeks = u.days / 7;
+  const items = u.items.map((i) => ({
+    ...i,
+    tokensPerRun: i.uses === 0 ? 0 : Math.round(i.tokens / i.uses),
+    tokensPerWeek: Math.round(i.tokens / weeks),
+  }));
+  return {
+    days: u.days,
+    warnings: u.warnings,
+    totalUses: items.reduce((s, i) => s + i.uses, 0),
+    totalTokens: items.reduce((s, i) => s + i.tokens, 0),
+    items,
+  };
 }
