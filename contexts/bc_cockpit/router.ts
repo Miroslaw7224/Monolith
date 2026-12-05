@@ -12,6 +12,7 @@ import {
   toCommitHistoryDto,
   toOpenPrsDto,
   toPinnedDto,
+  toSkillNotesSyncDto,
   toReviewHistoryDto,
   toReviewRequestsDto,
   toWeekFocusDto,
@@ -33,6 +34,15 @@ export async function putPinned(request: NextRequest): Promise<NextResponse> {
   if (parsed.success === false) return parsed.response;
   try {
     return NextResponse.json(toPinnedDto(await services.setPinned(parsed.data.ids)));
+  } catch (err) {
+    return handleServiceError(err);
+  }
+}
+
+/** Raz dziennie przy starcie aplikacji: nowe uwagi do skilli → punkty zadania „Szlify skilli”. */
+export async function postSkillNotes(): Promise<NextResponse> {
+  try {
+    return NextResponse.json(toSkillNotesSyncDto(await services.syncSkillNotes()));
   } catch (err) {
     return handleServiceError(err);
   }

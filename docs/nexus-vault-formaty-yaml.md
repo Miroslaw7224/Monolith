@@ -56,6 +56,18 @@ Karta Arsenał, zakładka „Agenci i polecenia”. Zapis z aplikacji (`lib/nexu
 - Aplikacja niczego nie uruchamia: `command` i `example` tylko trafiają do schowka.
 - Dane początkowe pochodzą z `CLAUDE.md` (tabela agentów, `ask-helper`) i `scripts/`; aplikacja nie parsuje `CLAUDE.md`, więc przy zmianie tamtych reguł zaktualizuj wpisy tu.
 
+## Uwagi do skilli: `Arsenal/Skills/<slug>/uwagi.md`
+
+Słabe punkty skilli zgłaszane przez Claude podczas pracy (spec `2026-12-05-uwagi-skilli-design.md`). Jedna linia na uwagę:
+
+`- [ ] RRRR-MM-DD — treść` (nowa) albo `- [x] RRRR-MM-DD — treść` (już zgłoszona do zadania „Szlify skilli”).
+
+- Treść to jedno zdanie: co, kiedy, zawsze/nigdy, powód. Folder skilla może mieć `uwagi.md` także bez `skill.md`.
+- Inne linie (nagłówki, puste, tekst) aplikacja ignoruje i zostawia bajtowo; linia w złym formacie jest pomijana.
+- Przy pierwszym otwarciu Monolith danego dnia aplikacja dopisuje nowe uwagi jako punkty `- [ ] <slug>: <treść>` do otwartego zadania „Szlify skilli”
+  (albo tworzy je, gdy nie ma otwartego) i dopiero potem zmienia `[ ]` na `[x]`.
+- Skill `skill-refinement` usuwa po wchłonięciu tylko wchłonięte linie; plik kasuje, gdy zostanie pusty.
+
 ## Zadania: `Tasks/tasks.md`
 
 Frontmatter (po pierwszym zapisie aplikacji bez `generated_by`), nagłówek `# Zadania`, potem jedna linia na zadanie:

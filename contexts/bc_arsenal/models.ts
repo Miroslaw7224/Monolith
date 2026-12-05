@@ -9,6 +9,10 @@ export const SUMMARY_MAX = 90;
 /** Ten sam tekst co `OWNER_WORK_WARNING` w paczce kontekstu (`bc_projects`). */
 export const WORK_TARGET_NOTE = "Dane z firmy: sprawdź, gdzie wklejasz";
 
+/** Linia uwagi w `Arsenal/Skills/<slug>/uwagi.md`: `- [ ] RRRR-MM-DD — treść` (`[x]` = już zgłoszona do zadania). */
+export const NOTE_LINE = /^- \[( |x)\] (\d{4}-\d{2}-\d{2}) — (.+?)\r?$/;
+export type SkillNote = { slug: string; date: string; text: string; reported: boolean };
+
 export type DeployMode = "full" | "adapted";
 export type Owner = "personal" | "work";
 

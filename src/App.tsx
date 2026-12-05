@@ -8,6 +8,7 @@ import dynamic from "next/dynamic";
 import { useT } from "@/src/i18n/useT";
 import { useLang } from "@/src/i18n/useLang";
 import { apiFetch } from "@/src/lib/apiFetch";
+import { syncSkillNotesOnStart } from "@/src/lib/skillNotesSync";
 import { interceptExternalLinks } from "@/src/lib/openExternal";
 import HomeView from "@/src/features/home/HomeView";
 import { ShellStatusBar } from "@/src/features/home/ShellStatusBar";
@@ -110,6 +111,10 @@ export default function App() {
   useEffect(() => {
     document.addEventListener("click", interceptExternalLinks);
     return () => document.removeEventListener("click", interceptExternalLinks);
+  }, []);
+
+  useEffect(() => {
+    void syncSkillNotesOnStart();
   }, []);
 
   useEffect(() => {

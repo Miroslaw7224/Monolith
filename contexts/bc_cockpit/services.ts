@@ -1,8 +1,10 @@
+import * as arsenalServices from "@/contexts/bc_arsenal/services";
 import * as calendarServices from "@/contexts/bc_calendar/services";
 import * as inboxServices from "@/contexts/bc_inbox/services";
 import * as projectsServices from "@/contexts/bc_projects/services";
 import * as tasksServices from "@/contexts/bc_tasks/services";
 import { DomainError, NotFoundError } from "@/lib/errors";
+import { localIsoDate } from "@/lib/schema/archive-date";
 import {
   MAX_PINNED,
   type Closing,
@@ -19,6 +21,7 @@ import {
   type OpenPrs,
   type Owner,
   type Pinned,
+  type SkillNotesSync,
   type ProjectKind,
   type QueueGroup,
   type ReviewHistory,
@@ -953,4 +956,37 @@ export async function getWeekReview(today: Date = new Date()): Promise<WeekRevie
     containsWork: projects.some((p) => p.work) || closings.some((c) => c.text === null),
   };
   return { ...review, prompt: composeWeekPrompt(review) };
+}
+
+// ── uwagi do skilli → zadanie „Szlify skilli” ─────────────────────────────────
+
+const SKILL_NOTES_TASK_TITLE = "Szlify skilli";
+
+/** Kolejka wywołań w procesie: dwie karty naraz nie dopiszą tych samych punktów dwa razy. */
+let skillNotesQueue: Promise<unknown> = Promise.resolve();
+
+async function runSkillNotesSync(): Promise<SkillNotesSync> {
+  const notes = arsenalServices.listNewSkillNotes();
+  if (notes.length === 0) return { added: 0, created: false };
+  const items = notes.map((n) => `${n.slug}: ${n.text}`);
+  // Najpierw zadanie, potem znacznik: błąd po zapisie zadania nie dubluje punktów (dopisek pomija istniejące linie).
+  const open = await tasksServices.findOpenTaskByTitle(SKILL_NOTES_TASK_TITLE);
+  if (open !== null) {
+    await tasksServices.appendChecklistItems(open.id, items);
+  } else {
+    await tasksServices.createTask({
+      title: SKILL_NOTES_TASK_TITLE,
+      description: items.map((i) => `- [ ] ${i}`).join("\n"),
+      due_date: localIsoDate(new Date()),
+    });
+  }
+  await arsenalServices.markSkillNotesReported(notes);
+  return { added: notes.length, created: open === null };
+}
+
+/** Nowe uwagi z `uwagi.md` skilli stają się punktami otwartego zadania „Szlify skilli” (albo tworzą nowe). */
+export function syncSkillNotes(): Promise<SkillNotesSync> {
+  const run = skillNotesQueue.then(runSkillNotesSync, runSkillNotesSync);
+  skillNotesQueue = run.catch(() => undefined);
+  return run;
 }

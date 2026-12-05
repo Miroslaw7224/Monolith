@@ -9,6 +9,7 @@ import type {
   OpenPr,
   OpenPrs,
   Pinned,
+  SkillNotesSync,
   QueueGroup,
   ReviewHistory,
   ReviewRequest,
@@ -243,6 +244,12 @@ export function toOpenPrsDto(r: OpenPrs): OpenPrsDto {
       draft: i.draft,
     })),
   };
+}
+
+export type SkillNotesSyncDto = SkillNotesSync;
+
+export function toSkillNotesSyncDto(s: SkillNotesSync): SkillNotesSyncDto {
+  return { added: s.added, created: s.created };
 }
 
 export function toPinnedDto(p: Pinned): PinnedDto {
