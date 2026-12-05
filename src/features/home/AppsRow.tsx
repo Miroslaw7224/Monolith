@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import type { AppDTO, AppsResponseDTO } from "@/contexts/bc_apps/schemas";
+import { AppIcon } from "@/src/components/AppIcon";
 import { useT } from "@/src/i18n/useT";
 
 type ApiFetch = (url: string, options?: RequestInit) => Promise<Response>;
@@ -64,7 +65,7 @@ export function AppsRow({
           aria-label={t("home:apps.openAria", { name: app.name })}
           onClick={() => onOpenApp?.(app)}
         >
-          <span aria-hidden="true">{app.icon}</span>
+          <AppIcon icon={app.icon} />
           <span className="kok-apps__name">{app.name}</span>
           <i className="kok-apps__dot" aria-hidden="true" />
         </button>
