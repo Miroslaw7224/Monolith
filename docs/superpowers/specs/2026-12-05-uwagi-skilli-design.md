@@ -44,17 +44,26 @@ przeglądany wspólnie (skill `skill-refinement`), a skill po tym lepszy.
 
 ### Etap 2: zadanie dzienne w Monolith
 
-- **Kontekst:** `bc_tasks` (reguła zadania) wołany z kontekstu, który ma dostęp do `Arsenal/Skills` przez `services`
-  `bc_arsenal`; pięć plików: `services.ts` (zbieranie nowych uwag, wybór „dopisz czy utwórz”), `repositories.ts` (odczyt
-  `uwagi.md`, znacznik „zgłoszone”), `router.ts` + `schemas.ts` (trasa uruchamiana przy starcie widoku Kokpit, idempotentna),
-  `models.ts`. Dokładny podział i nazwy DTO ustala plan; zmian w teście architektury w tym samym commicie nie robimy.
-- **Wyzwalacz:** pierwsze otwarcie Monolith danego dnia; zapamiętana data ostatniego uruchomienia, więc drugie otwarcie
-  tego samego dnia nic nie robi. Zawodzi bezpiecznie: błąd odczytu nie blokuje Kokpitu.
+- **Konteksty i kierunek wołań** (`bc_cockpit` → `bc_arsenal` → `bc_tasks`, tylko przez `services`; cyklu nie ma):
+  - `bc_arsenal`: właściciel `Arsenal/Skills`; `repositories` czyta `uwagi.md` i ustawia znacznik „zgłoszone”, `services`
+    wystawia „nowe uwagi” i „oznacz jako zgłoszone” (dziś `bc_arsenal` nie ma nic o `uwagi.md`);
+  - `bc_tasks`: `services` dostaje dwie nowe funkcje: znajdź otwarte zadanie po stałym tytule oraz dopisz punkty do
+    checklisty w `desc` (przez `lib/nexus/task-line.ts`, który robi ucieczki znaków);
+  - `bc_cockpit`: wyzwalacz (`services` składa całość: nowe uwagi → dopisz albo utwórz), `router.ts` + `schemas.ts`
+    (trasa POST, idempotentna), `models.ts`.
+  - Zmian w teście architektury w tym samym commicie nie robimy; nazwy DTO ustala plan.
+- **Wyzwalacz (moja decyzja):** pierwsze otwarcie aplikacji danego dnia, nie widok Kokpit: wołanie z klienta przy starcie
+  powłoki (layout), do trasy POST. Dwie karty naraz: blokada po stronie serwera. Osobnej „daty ostatniego uruchomienia”
+  nie przechowujemy: idempotencję daje znacznik „zgłoszone” przy każdej uwadze, więc drugie wywołanie nic nie robi.
+  Zawodzi bezpiecznie: błąd nie blokuje aplikacji.
 - **Zapis do vaulta:** tylko do `Tasks/tasks.md` przez istniejący serwis zadań (nie ręcznie w pliku: `desc` ma ucieczki
   znaków) oraz zmiana znacznika „zgłoszone” w `uwagi.md`. Zadanie: tytuł „Szlify skilli”, checklista w `desc`
   (`- [ ] <skill>: <uwaga>`), `project` puste (zadanie ogólne).
-- **Reguła dopisz/utwórz:** otwarte zadanie „Szlify skilli” z poprzednich dni (status inny niż `done`) dostaje nowe punkty;
-  w przeciwnym razie powstaje nowe zadanie z datą dzisiejszą. Brak nowych uwag: nic się nie dzieje (żadnych pustych zadań).
+- **Reguła dopisz/utwórz (moja decyzja):** kluczem jest stały tytuł „Szlify skilli”. Otwarte = status `todo` lub
+  `in_progress` (`deferred` i `to_review` Kokpit pomija, więc punkty zginęłyby z oczu). Jest otwarte zadanie (jedno, najstarsze;
+  także z dzisiaj): dostaje nowe punkty. Brak otwartego (zrobione albo nie istnieje): nowe z `due` = dziś i `status: todo`.
+  Brak nowych uwag: nic się nie dzieje (żadnych pustych zadań).
+- **Dokumentacja:** etap 2 dopisuje do `docs/nexus-vault-formaty-yaml.md` format linii w `uwagi.md` i znacznik.
 - Bez modelu (tylko odczyt plików i zapis): sekcja 6 Kodeksu (BEZP) nie dotyczy.
 - Aplikacja zapisuje tylko do `Vault/`; kod skilli i `~/.claude` nie są zapisywane przez aplikację.
 
@@ -66,8 +75,9 @@ przeglądany wspólnie (skill `skill-refinement`), a skill po tym lepszy.
   idempotencja); (b) ręczny sprawdzian etapu 1 w jednorazowej sesji na kopii: czy Claude zapisuje uwagę, gdy skill-kopia
   jest zepsuta.
 - **Miernik:** po dwóch tygodniach: liczba zgłoszonych punktów, ile zamieniło się w poprawkę skilla, ile odrzucono jako
-  drobiazg. Wynik służy do przycinania listy czterech sytuacji. Skąd miernik czyta dane (np. `tasks.md`, historia skilli
-  w git) ustala plan etapu 3.
+  drobiazg. Wynik służy do przycinania listy czterech sytuacji. Miernik czyta z `Tasks/tasks.md` (punkty checklisty w zadaniach „Szlify skilli”: `[x]` poprawione, `[!]`/komentarz
+  `> odrzucone` drobiazg) i z historii skilli w git, **nie** z `uwagi.md`, bo `skill-refinement` kasuje ten plik po
+  wchłonięciu uwag. Zgodność z `skill-refinement` (krok „skasuj plik”) sprawdza plan etapu 1.
 
 ## Co zostaje wykonawcy
 
