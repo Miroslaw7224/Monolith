@@ -896,3 +896,118 @@ button.orb-skillsview__row:hover {
   font-size: 11px;
   color: #8892b5;
 }
+
+/* Widok „Rutyny”: lista automatyzacji z tokenami na tydzień (osobny widok, niezależny od „Skille”). */
+.orb-routinesview {
+  position: absolute;
+  inset: 56px 0 0 0;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px 20px 16px;
+  background: transparent;
+  color: #dfe5fb;
+  pointer-events: auto;
+  animation: orb-skills-fade 0.6s ease 0.4s both;
+}
+.orb-routinesview.is-leaving {
+  pointer-events: none;
+  animation: orb-skills-fade-out 0.35s ease both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .orb-routinesview,
+  .orb-routinesview.is-leaving {
+    animation: none;
+  }
+}
+.orb--routines > :not(canvas):not(.orb-toolbar):not(.orb-routinesview):not(.orb-modal-overlay) {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.6s ease;
+}
+.orb-routinesview__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.orb-routinesview__right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.orb-routinesview__summary {
+  font:
+    600 12px ui-sans-serif,
+    system-ui,
+    sans-serif;
+  letter-spacing: 0.04em;
+  color: #aab4d6;
+}
+.orb-routinesview__msg,
+.orb-routinesview__warn {
+  margin: 8px 0;
+  color: #aab4d6;
+}
+.orb-routinesview__msg {
+  margin: 40px auto;
+}
+.orb-routinesview__warn {
+  color: #ffb870;
+  font-size: 12px;
+}
+.orb-routinesview__list {
+  flex: 1;
+  margin: 0;
+  padding: 0 8px 0 0;
+  list-style: none;
+  overflow-y: auto;
+  min-height: 0;
+  max-width: 980px;
+}
+.orb-routinesview__row {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr) 96px 150px;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 6px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+.orb-routinesview__kind {
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #8892b5;
+}
+.orb-routinesview__main {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.orb-routinesview__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.orb-routinesview__meta {
+  font-size: 11px;
+  color: #8892b5;
+}
+.orb-routinesview__days {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: #d97757;
+}
+.orb-routinesview__status {
+  font-size: 12px;
+  color: #aab4d6;
+}
+.orb-routinesview__tokens {
+  text-align: right;
+  font-size: 12px;
+  font-weight: 600;
+}

@@ -4,6 +4,7 @@ import type {
   MapGraphDto,
   MapNodeDto,
   MapSkillGroupDto,
+  RoutinesDto,
   SkillsUsageDto,
 } from "@/contexts/bc_map/schemas";
 import { hashString } from "./palette";
@@ -315,5 +316,76 @@ export function mockSkillsUsage(days: 7 | 30): SkillsUsageDto {
     items,
     totalUses: items.reduce((s, x) => s + x.uses, 0),
     totalTokens: items.reduce((s, x) => s + x.tokens, 0),
+  };
+}
+
+/** Dane zastępcze widoku „Rutyny” w trybie `?mapMock` (bez czytania registry i reminderów). */
+export function mockRoutines(): RoutinesDto {
+  return {
+    routines: [
+      {
+        id: "reminder:audyt-workspace",
+        name: "Audyt workspace",
+        kind: "reminder",
+        source: "reminder",
+        status: "active",
+        schedule: { type: "every", n: 1, unit: "m", next: "2027-01-03" },
+        days: null,
+        tokens: { state: "count", perWeek: 854800 },
+        note: null,
+        skill: "audyt-workspace",
+      },
+      {
+        id: "registry:code-review",
+        name: "Przegląd kodu",
+        kind: "skill",
+        source: "registry",
+        status: "on_demand",
+        schedule: { type: "text", text: "na żądanie" },
+        days: null,
+        tokens: { state: "count", perWeek: 129200 },
+        note: null,
+        skill: "code-review",
+      },
+      {
+        id: "builtin:szlify-skilli",
+        name: "Szlify skilli",
+        kind: "app",
+        source: "builtin",
+        status: "active",
+        schedule: { type: "onAppOpen" },
+        days: null,
+        tokens: { state: "none" },
+        note: null,
+        skill: null,
+      },
+      {
+        id: "registry:nexus-sync",
+        name: "Synchronizacja NEXUS",
+        kind: "system",
+        source: "registry",
+        status: "active",
+        schedule: { type: "text", text: "co 5 minut" },
+        days: ["mon", "tue", "wed", "thu", "fri", "sat", "sun"],
+        tokens: { state: "none" },
+        note: "timer systemd",
+        skill: null,
+      },
+      {
+        id: "registry:stary-hak",
+        name: "Stary hak",
+        kind: "hook",
+        source: "registry",
+        status: "paused",
+        schedule: { type: "text", text: "przed poleceniem Bash" },
+        days: null,
+        tokens: { state: "unknown" },
+        note: null,
+        skill: null,
+      },
+    ],
+    skipped: 0,
+    registryError: false,
+    totalTokensPerWeek: 984000,
   };
 }
