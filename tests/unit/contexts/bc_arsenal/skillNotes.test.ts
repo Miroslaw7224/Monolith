@@ -30,6 +30,21 @@ describe("parseSkillNotes", () => {
   });
 });
 
+describe("pliki z końcami linii CRLF", () => {
+  it("parsuje uwagi bez znaku \\r w treści i oznacza je (vault normalizuje CRLF do LF)", async () => {
+    vault.write(
+      "Arsenal/Skills/a/uwagi.md",
+      "- [ ] 2026-12-05 — jeden\r\n- [ ] 2026-12-05 — dwa\r\n"
+    );
+    const notes = listNewSkillNotes();
+    expect(notes.map((n) => n.text)).toEqual(["jeden", "dwa"]);
+    await markSkillNotesReported([notes[0]]);
+    expect(vault.read("Arsenal/Skills/a/uwagi.md")).toBe(
+      "- [x] 2026-12-05 — jeden\n- [ ] 2026-12-05 — dwa\n"
+    );
+  });
+});
+
 describe("listNewSkillNotes", () => {
   it("zwraca tylko nowe uwagi, także z folderu bez skill.md", () => {
     vault.write("Arsenal/Skills/a/uwagi.md", "- [ ] 2026-12-05 — nowa\n- [x] 2026-12-01 — stara\n");
