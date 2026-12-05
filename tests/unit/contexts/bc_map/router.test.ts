@@ -6,18 +6,21 @@ const mockGetGraph = vi.hoisted(() => vi.fn());
 const mockGetAgents = vi.hoisted(() => vi.fn());
 const mockGetNotePreview = vi.hoisted(() => vi.fn());
 const mockGetBrainBody = vi.hoisted(() => vi.fn());
+const mockGetSkillsUsage = vi.hoisted(() => vi.fn());
 
 vi.mock("@/contexts/bc_map/services", () => ({
   getGraph: mockGetGraph,
   getAgents: mockGetAgents,
   getNotePreview: mockGetNotePreview,
   getBrainBody: mockGetBrainBody,
+  getSkillsUsage: mockGetSkillsUsage,
 }));
 
 import { GET as graphGET } from "@/app/api/map/graph/route";
 import { GET as agentsGET } from "@/app/api/map/agents/route";
 import { GET as noteGET } from "@/app/api/map/note/route";
 import { GET as brainGET } from "@/app/api/map/brain/route";
+import { GET as skillsUsageGET } from "@/app/api/map/skills-usage/route";
 import { NextRequest } from "next/server";
 import { NotFoundError } from "@/lib/errors";
 
@@ -26,6 +29,7 @@ beforeEach(() => {
   mockGetAgents.mockReset();
   mockGetNotePreview.mockReset();
   mockGetBrainBody.mockReset();
+  mockGetSkillsUsage.mockReset();
 });
 
 describe("GET /api/map/graph", () => {
@@ -118,6 +122,46 @@ describe("GET /api/map/brain", () => {
     });
     const res = await brainGET();
     expect(res.status).toBe(404);
+    expect(JSON.stringify(await res.json())).not.toContain("/home");
+  });
+});
+
+describe("GET /api/map/skills-usage", () => {
+  const usage = { days: 7, warnings: 0, items: [{ name: "plan", slug: "plan", uses: 2, tokens: 100 }] };
+  const call = (qs = "") => skillsUsageGET(new NextRequest(`http://127.0.0.1:3100/api/map/skills-usage${qs}`));
+
+  it("zwraca DTO dla ?days=7", async () => {
+    mockGetSkillsUsage.mockResolvedValue(usage);
+    const res = await call("?days=7");
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body).toMatchObject({ days: 7, totalUses: 2, totalTokens: 100 });
+    expect(body.items[0]).toMatchObject({ tokensPerRun: 50 });
+    expect(mockGetSkillsUsage).toHaveBeenCalledWith(7, { refresh: false });
+  });
+
+  it("domyślnie 30 dni", async () => {
+    mockGetSkillsUsage.mockResolvedValue({ ...usage, days: 30 });
+    await call();
+    expect(mockGetSkillsUsage).toHaveBeenCalledWith(30, { refresh: false });
+  });
+
+  it("400 dla days=5", async () => {
+    const res = await call("?days=5");
+    expect(res.status).toBe(400);
+    expect(mockGetSkillsUsage).not.toHaveBeenCalled();
+  });
+
+  it("refresh=1 przekazuje refresh do serwisu", async () => {
+    mockGetSkillsUsage.mockResolvedValue(usage);
+    await call("?days=7&refresh=1");
+    expect(mockGetSkillsUsage).toHaveBeenCalledWith(7, { refresh: true });
+  });
+
+  it("błąd serwisu mapuje na jego status bez ścieżek", async () => {
+    mockGetSkillsUsage.mockRejectedValue(new DomainError("zepsute", 503));
+    const res = await call("?days=7");
+    expect(res.status).toBe(503);
     expect(JSON.stringify(await res.json())).not.toContain("/home");
   });
 });

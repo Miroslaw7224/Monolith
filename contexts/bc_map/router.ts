@@ -1,6 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { handleServiceError } from "@/lib/http/apiError";
-import { MapNoteQuerySchema, toAgentsDto, toBrainBodyDto, toGraphDto, toNoteDto } from "./schemas";
+import {
+  MapNoteQuerySchema,
+  MapSkillsUsageQuerySchema,
+  toAgentsDto,
+  toBrainBodyDto,
+  toGraphDto,
+  toNoteDto,
+  toSkillsUsageDto,
+} from "./schemas";
 import * as services from "./services";
 
 export async function getMapGraph(): Promise<NextResponse> {
@@ -36,6 +44,25 @@ export async function getMapNote(request: NextRequest): Promise<NextResponse> {
 export async function getMapBrain(): Promise<NextResponse> {
   try {
     return NextResponse.json(toBrainBodyDto(services.getBrainBody()));
+  } catch (err) {
+    return handleServiceError(err);
+  }
+}
+
+/** `GET /api/map/skills-usage?days=7|30&refresh=1`: użycie skilli i tokeny z logów Claude Code (tylko odczyt). */
+export async function getMapSkillsUsage(request: NextRequest): Promise<NextResponse> {
+  const params = request.nextUrl.searchParams;
+  const query = MapSkillsUsageQuerySchema.safeParse({
+    days: params.get("days") ?? undefined,
+    refresh: params.get("refresh") ?? undefined,
+  });
+  if (query.success === false) {
+    return NextResponse.json({ error: "Nieprawidłowe okno (7 albo 30 dni)" }, { status: 400 });
+  }
+  try {
+    return NextResponse.json(
+      toSkillsUsageDto(await services.getSkillsUsage(query.data.days, { refresh: query.data.refresh }))
+    );
   } catch (err) {
     return handleServiceError(err);
   }
