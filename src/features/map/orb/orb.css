@@ -633,3 +633,140 @@
   padding: 4px 8px;
   border: 1px solid rgba(143, 179, 255, 0.2);
 }
+
+/* Widok „Skille”: koła i lista użycia (leży nad sceną, pod paskiem narzędzi). */
+.orb-skillsview {
+  position: absolute;
+  inset: 56px 0 0 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px 20px 16px;
+  background: #07090f;
+  color: #dfe5fb;
+  pointer-events: auto;
+  --skill: #d97757;
+}
+.orb-skillsview__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.orb-skillsview__right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.orb-skillsview__summary {
+  font: 600 12px ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: 0.04em;
+  color: #aab4d6;
+}
+.orb-skillsview__msg {
+  margin: 40px auto;
+  color: #aab4d6;
+}
+.orb-skillsview__body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 24px;
+}
+.orb-skillsview__circles {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+.orb-skillsview__circle circle {
+  fill: rgba(217, 119, 87, 0.12);
+  stroke: var(--skill);
+  stroke-width: 1.5;
+}
+.orb-skillsview__circle text {
+  fill: #eef2ff;
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  pointer-events: none;
+}
+.orb-skillsview__circle text.is-sub {
+  fill: #aab4d6;
+}
+.orb-skillsview__circle.is-clickable {
+  cursor: pointer;
+}
+.orb-skillsview__circle.is-clickable:hover circle {
+  fill: rgba(217, 119, 87, 0.28);
+}
+.orb-skillsview__list {
+  margin: 0;
+  padding: 0 8px 0 0;
+  list-style: none;
+  overflow-y: auto;
+  min-height: 0;
+}
+.orb-skillsview__row {
+  display: flex;
+  width: 100%;
+  gap: 12px;
+  padding: 8px 4px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  font: inherit;
+}
+button.orb-skillsview__row {
+  cursor: pointer;
+}
+button.orb-skillsview__row:hover {
+  background: rgba(143, 179, 255, 0.08);
+}
+.orb-skillsview__rank {
+  width: 20px;
+  flex: none;
+  color: #6f7aa0;
+  font-size: 12px;
+  text-align: right;
+}
+.orb-skillsview__main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.orb-skillsview__head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.orb-skillsview__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.orb-skillsview__uses {
+  flex: none;
+  font-size: 12px;
+  font-weight: 600;
+}
+.orb-skillsview__track {
+  display: block;
+  height: 3px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 2px;
+}
+.orb-skillsview__fill {
+  display: block;
+  height: 100%;
+  background: var(--skill);
+  border-radius: 2px;
+}
+.orb-skillsview__meta {
+  font-size: 11px;
+  color: #8892b5;
+}

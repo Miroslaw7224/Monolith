@@ -1,0 +1,44 @@
+import { hierarchy, pack } from "d3-hierarchy";
+import type { SkillUsageDto } from "@/contexts/bc_map/schemas";
+
+/** Miara lewego przełącznika: liczba użyć, tokeny na tydzień, średnie tokeny na jedno użycie. */
+export type Measure = "uses" | "perWeek" | "perRun";
+
+export function measureValue(item: SkillUsageDto, m: Measure): number {
+  if (m === "uses") return item.uses;
+  return m === "perWeek" ? item.tokensPerWeek : item.tokensPerRun;
+}
+
+/** Malejąco po mierze, przy remisie alfabetycznie; `onlyUsed` ukrywa skille bez użyć w oknie. */
+export function rankSkills(items: SkillUsageDto[], m: Measure, onlyUsed: boolean): SkillUsageDto[] {
+  return items
+    .filter((i) => !onlyUsed || i.uses > 0)
+    .sort((a, b) => measureValue(b, m) - measureValue(a, m) || a.name.localeCompare(b.name));
+}
+
+export type Circle = { item: SkillUsageDto; x: number; y: number; r: number };
+
+/** Miara 0 dostaje pole równe 2% największej, żeby koło dało się zobaczyć. */
+const MIN_SHARE = 0.02;
+
+/** Koła (pole ∝ miara) upakowane w obszarze `size`; `d3.pack` jak w `layouts/pack2d.ts`. */
+export function packCircles(items: SkillUsageDto[], m: Measure, size: { w: number; h: number }): Circle[] {
+  if (items.length === 0) return [];
+  const max = Math.max(...items.map((i) => measureValue(i, m)));
+  const floor = max > 0 ? max * MIN_SHARE : 1;
+  type Datum = { item?: SkillUsageDto };
+  const tree = hierarchy<Datum & { children?: Datum[] }>({ children: items.map((item) => ({ item })) }).sum((d) =>
+    d.item ? Math.max(measureValue(d.item, m), floor) : 0
+  );
+  const root = pack<Datum>().size([size.w, size.h]).padding(2)(tree);
+  return (root.children ?? []).map((n) => ({ item: n.data.item as SkillUsageDto, x: n.x, y: n.y, r: n.r }));
+}
+
+/** 1 500 → „1,5k”, 2 400 000 → „2,4M”, 3,1 mld → „3,1B”. */
+export function formatTokens(n: number): string {
+  const short = (v: number, unit: string) => `${(Math.round(v * 10) / 10).toString().replace(".", ",")}${unit}`;
+  if (n >= 1e9) return short(n / 1e9, "B");
+  if (n >= 1e6) return short(n / 1e6, "M");
+  if (n >= 1e3) return short(n / 1e3, "k");
+  return String(n);
+}
