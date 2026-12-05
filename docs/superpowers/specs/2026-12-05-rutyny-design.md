@@ -53,7 +53,10 @@ Wpis bez poprawnych `id`, `name`, `kind` albo `status` jest pomijany (licznik �
 - **Przypomnienie:** `kind: "reminder"`, `schedule` = „co N dni/tyg./mies.” z `every`, `days: null`, `note`: „następne: RRRR-MM-DD” z `next`.
 - **Szlify skilli (stała):** `kind: "app"`, `schedule`: „przy pierwszym otwarciu aplikacji danego dnia”, `days: null`, tokeny „bez modelu”.
 - **Wpis rejestru:** pola jak w pliku; `source: "registry"`.
-- **Skill z `hint`:** pierwszy token `hint` pasujący do `^/([a-z0-9][a-z0-9-]*)$` daje slug; reszta `hint` jest ignorowana.
+- **Id wierszy** mają prefiks źródła: `reminder:<id>`, `registry:<id>`, `builtin:szlify-skilli` (brak kolizji między plikami).
+- **Teksty `schedule` i `note`:** serwis zwraca dane (np. `{ every: { n, unit }, next }`, `scheduleKey`), a UI składa tekst przez i18n PL/EN; w rejestrze pole
+  `schedule` jest wolnym tekstem użytkownika i pokazuje się bez tłumaczenia.
+- **Skill z `hint`:** pierwszy token `hint` pasujący do `^/([a-z0-9][a-z0-9:-]*)$` (dopuszcza `plugin:skill`) daje nazwę; reszta `hint` jest ignorowana.
 - **Dopasowanie do `getSkillsUsage`:** po `slug` (skille Arsenału), a gdy skill jest spoza Arsenału (`slug: null`, np. wtyczka), po `name`.
 - **Domyślne sortowanie** po tokenach: najpierw liczby malejąco, potem „bez modelu”, na końcu „—”.
 - Dopisać format `Routines/routines.yaml` do `docs/nexus-vault-formaty-yaml.md` (część wdrożenia).
@@ -61,10 +64,13 @@ Wpis bez poprawnych `id`, `name`, `kind` albo `status` jest pomijany (licznik �
 ## Tokeny: trzy stany (nie zgadujemy)
 
 - **Liczba** (np. `854,8k tok/tydz.`): rutyna z `skill` (rejestr) albo przypomnienie, którego `hint` zaczyna się od `/<slug>`; wartość to
-  `tokensPerWeek` tego skilla z istniejącego `getSkillsUsage` (okno 7 dni; spec widoku Skille).
-- **„bez modelu”**: `model: false` (wpisane świadomie) oraz wbudowane „Szlify skilli” (nie woła modelu).
-- **„—” (nieznane)**: `model: true` bez `skill`, albo przypomnienie bez `/<slug>` w `hint` (nie wiemy, czy i co użytkownik uruchamia).
-  Podpowiedź przy najechaniu tłumaczy, dlaczego nieznane. Suma tokenów w nagłówku liczy tylko wiersze z liczbą.
+  suma `tokens` tego skilla z `getSkillsUsage(7)` w serwisie (okno 7 dni, więc to już tokeny na tydzień; `tokensPerWeek` z `schemas.ts` jest tylko w mapperze DTO,
+  a `services` nie importuje `schemas`). Skill bez użyć w 7 dniach (albo nieobecny w logach) daje **0**, nie „—”: wiemy, że rutyna jest powiązana ze skillem.
+- **„bez modelu”**: `model: false` (wpisane świadomie; **wygrywa** nad `skill`, gdy oba są w wpisie) oraz wbudowane „Szlify skilli” (nie woła modelu).
+- **„—” (nieznane)**: `model: true` bez `skill`, wpis bez pola `model` i bez `skill`, albo przypomnienie bez `/<slug>` w `hint` (nie wiemy, czy i co użytkownik uruchamia).
+  Podpowiedź przy najechaniu tłumaczy, dlaczego nieznane.
+- **Suma w nagłówku** liczy każdy skill raz (unikalne skille po nazwie), bo kilka rutyn może wskazywać ten sam skill; wiersze „—” i „bez modelu” nie wchodzą do sumy.
+- **Zły YAML rejestru** (błąd składni) pomija tylko rejestr i daje ostrzeżenie na liście; przypomnienia i „Szlify skilli” nadal się pokazują.
 
 ## Architektura
 
@@ -73,10 +79,12 @@ Wpis bez poprawnych `id`, `name`, `kind` albo `status` jest pomijany (licznik �
   ze źródeł (woła `bc_reminders` `services`, własny `getSkillsUsage`, stałą „Szlify skilli”), liczy tokeny i status, filtruje po `status`/sortuje po stronie
   klienta. `schemas.ts`: zod i DTO `RoutineDto { id, name, kind, schedule, days|null, status, tokens: { state: "count"|"none"|"unknown", perWeek?: number }, source: "reminder"|"builtin"|"registry", note? }`
   oraz `{ routines, skipped, totalTokensPerWeek }`. `router.ts` + `app/api/map/routines/route.ts` (tylko re-eksport): `GET /api/map/routines` (+ `refresh=1`).
-- UI: `src/features/map/orb/RoutinesView.tsx` (+ style w `orb.css`), importuje z kontekstu tylko `schemas`. `KnowledgeMap.tsx`: czwarty przycisk w grupie;
-  widok jest trybem sceny jak „Skille” (ten sam mechanizm zapadania kropek). Zamiast drugiego niezależnego `boolean` powstaje jeden wspólny stan nakładki
-  sceny (`null | "skills" | "routines"`): widoki się wykluczają, `Escape`, ponowny klik i wybór przycisku „Projekty” wracają do mapy, a animacja wejścia/wyjścia
-  (500 ms) i selektor CSS ukrywania warstw (`.orb--skills`) dotyczą obu. **Zachowanie „Skille” nie może się zmienić:** istniejące testy jednostkowe i e2e Skille zostają zielone.
+- UI: `src/features/map/orb/RoutinesView.tsx` (+ style w `orb.css`), importuje z kontekstu tylko `schemas`. `KnowledgeMap.tsx`: czwarty przycisk w grupie.
+  **Rutyny to osobny widok, niezależny od „Skille” (decyzja użytkownika):** własny stan (`routinesView`), własne stany montowania i animacji wyjścia, własna klasa CSS
+  (`.orb--routines`) i własny widok; kod „Skille” zostaje nietknięty poza koniecznym minimum. Widoki się wykluczają: otwarcie jednego zamyka drugi; `Escape`,
+  ponowny klik i wybór „Projekty” wracają do mapy. Rutyny zamykają to samo co „Skille” (3D/2D, notatkę, heks) i też ukrywają grupę układu 2D w `OrbToolbar`.
+  Efekt zapadania kropek może używać istniejącego `setSkillsMode` (ten sam tryb sceny), o ile nie zmienia to zachowania „Skille”. Istniejące testy „Skille” zostają
+  zielone; test paska `OrbToolbar.test.tsx` (dziś dokładnie trzy przyciski) zmienia się na cztery: to jedyna dozwolona zmiana istniejącego testu, osobnym commitem.
   i18n PL i EN (test parytetu), mock danych dla e2e.
 - Brak zapisu do vaulta w aplikacji: BEZP nie dotyczy (bez modelu). Zmian w teście architektury w jednym commicie z kodem nie robimy.
 
