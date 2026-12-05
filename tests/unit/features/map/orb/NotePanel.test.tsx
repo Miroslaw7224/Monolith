@@ -153,7 +153,7 @@ describe("NotePanel", () => {
   it("Zamknij woła onClose", async () => {
     const p = props();
     const user = userEvent.setup();
-    render(<NotePanel {...p} target={{ kind: "skills" }} loadExcerpt={vi.fn()} />);
+    render(<NotePanel {...p} target={{ kind: "projects" }} loadExcerpt={vi.fn()} />);
     await user.click(screen.getByRole("button", { name: "Zamknij" }));
     expect(p.onClose).toHaveBeenCalled();
   });
@@ -192,15 +192,6 @@ describe("NotePanel", () => {
     expect(p.onSelectProject).toHaveBeenCalledWith("nexus");
     await user.click(screen.getByRole("button", { name: "TDD" }));
     expect(p.onPreviewSkill).toHaveBeenCalledWith("tdd", "TDD");
-  });
-
-  it("zakładka Skille: lista kategorii, klik wybiera kategorię", async () => {
-    const p = props();
-    render(
-      <NotePanel {...p} graph={skillsGraph} target={{ kind: "skills" }} loadExcerpt={vi.fn()} />
-    );
-    await userEvent.setup().click(screen.getByRole("button", { name: "testy (2)" }));
-    expect(p.onSelectSkillGroup).toHaveBeenCalledWith("skill:testy");
   });
 
   describe("mózg", () => {

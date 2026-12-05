@@ -32,7 +32,8 @@ export const map = {
   orbSearchResultsAria: "Wyniki wyszukiwania",
   orbSkillsCount: "{{n}} skilli",
   skillsViewAria: "Użycie skilli",
-  skillsSummary: "Ostatnie {{days}} dni · ≈{{tokens}} tokenów (szacunek) · skille uruchomiono {{uses}} razy · z logów",
+  skillsSummary:
+    "Ostatnie {{days}} dni · ≈{{tokens}} tokenów (szacunek) · skille uruchomiono {{uses}} razy · z logów",
   skillsDays7: "7 dni",
   skillsDays30: "30 dni",
   skillsUsed: "Używane",
@@ -48,7 +49,6 @@ export const map = {
   skillsEmptyUsed: "Brak użyć skilli w tym oknie.",
   skillsCirclesAria: "Koła: im częściej używany skill, tym większe pole",
   skillsListAria: "Skille od najczęściej używanych",
-  orbSkillsListAria: "Kategorie skilli",
   orbProjectsListAria: "Projekty na pierścieniu",
   orbWork: "firma",
   orbSceneAria: "Mapa wiedzy: {{notes}} notatek w {{clusters}} kategoriach",

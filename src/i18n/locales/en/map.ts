@@ -32,7 +32,8 @@ export const map = {
   orbSearchResultsAria: "Search results",
   orbSkillsCount: "{{n}} skills",
   skillsViewAria: "Skill usage",
-  skillsSummary: "Last {{days}} days · ≈{{tokens}} tokens (estimate) · skills ran {{uses}} times · from your logs",
+  skillsSummary:
+    "Last {{days}} days · ≈{{tokens}} tokens (estimate) · skills ran {{uses}} times · from your logs",
   skillsDays7: "7 days",
   skillsDays30: "30 days",
   skillsUsed: "Used",
@@ -48,7 +49,6 @@ export const map = {
   skillsEmptyUsed: "No skill runs in this window.",
   skillsCirclesAria: "Circles: the more a skill is used, the bigger its area",
   skillsListAria: "Skills, most used first",
-  orbSkillsListAria: "Skill categories",
   orbProjectsListAria: "Projects on the ring",
   orbWork: "work",
   orbSceneAria: "Knowledge map: {{notes}} notes in {{clusters}} categories",

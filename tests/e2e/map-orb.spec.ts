@@ -203,4 +203,26 @@ test.describe("Mapa: nowy widok (Orb)", () => {
     );
     console.log(`[orb] FPS (headless, niemiarodajne): ${fps.toFixed(1)}`);
   });
+
+  test("przycisk Skille pokazuje widok użycia i wraca do mapy", async ({ page }) => {
+    await openOrb(page);
+    const skillsButton = page.getByRole("button", { name: "Skille", exact: true });
+    await skillsButton.click();
+    const view = page.locator('[data-testid="skills-view"]');
+    await expect(view).toBeVisible();
+    await expect(page.locator('[data-testid="skills-summary"]')).toContainText("30");
+    await expect(view.getByRole("listitem").first()).toBeVisible();
+    await page.getByRole("button", { name: "7 dni" }).click();
+    await expect(page.locator('[data-testid="skills-summary"]')).toContainText("Ostatnie 7");
+    await page.waitForTimeout(300);
+    await page.locator(".orb").screenshot({ path: `${SHOTS}/skills-view.png` });
+    await page.keyboard.press("Escape");
+    await expect(view).toBeHidden();
+    await expect(page.locator('[data-testid="orb-canvas"][data-state="ready"]')).toBeVisible();
+    // Drugi raz przyciskiem: widok wraca, a ponowny klik zamyka go bez błędu sceny.
+    await skillsButton.click();
+    await expect(view).toBeVisible();
+    await skillsButton.click();
+    await expect(view).toBeHidden();
+  });
 });

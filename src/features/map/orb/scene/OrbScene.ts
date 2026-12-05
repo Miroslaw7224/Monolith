@@ -96,6 +96,7 @@ export class OrbScene {
   private readonly reduced: boolean;
   private tweens: Tween[] = [];
   private raf = 0;
+  private paused = false;
   private last = 0;
   private time = 0;
   private readonly resizeObserver: ResizeObserver;
@@ -721,6 +722,18 @@ export class OrbScene {
     else this.renderer.render(this.scene, this.camera);
     this.raf = requestAnimationFrame(this.loop);
   };
+
+  /** Wstrzymuje pętlę renderu (widok „Skille” przykrywa scenę); wznowienie nie skacze czasem animacji. */
+  setPaused(paused: boolean): void {
+    if (paused === this.paused) return;
+    this.paused = paused;
+    if (paused) {
+      cancelAnimationFrame(this.raf);
+      return;
+    }
+    this.last = performance.now();
+    this.raf = requestAnimationFrame(this.loop);
+  }
 
   dispose(): void {
     cancelAnimationFrame(this.raf);
