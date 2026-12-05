@@ -18,15 +18,16 @@ export function rankSkills(items: SkillUsageDto[], m: Measure, onlyUsed: boolean
 
 export type Circle = { item: SkillUsageDto; x: number; y: number; r: number };
 
-/** Skala promieni kół (największe koło ma połowę rozmiaru z układu pack; decyzja użytkownika: 0,68 było za dużo). */
-export const CIRCLE_SCALE = 0.5;
+/** Skala promieni kół (największe koło ma 0,68 rozmiaru z układu pack; decyzja użytkownika). */
+export const CIRCLE_SCALE = 0.68;
 
 /** Liczba skilli, od której rozstaw środków jest pełny (poniżej koła zbliżają się do siebie). */
 const FULL_SPREAD_COUNT = 30;
 
-/** Mnożnik rozstawu środków: 1 dla pełnej listy, malejący do 0,5 (nie niżej: przy skali 0,5 koła nie mogą się nakładać). */
+/** Mnożnik rozstawu środków: 1 dla pełnej listy, malejący do CIRCLE_SCALE (nie niżej: koła nie mogą się nakładać). */
 function spreadFactor(count: number): number {
-  return Math.max(0.5, Math.min(1, 0.5 + 0.5 * Math.sqrt(count / FULL_SPREAD_COUNT)));
+  const k = CIRCLE_SCALE + (1 - CIRCLE_SCALE) * Math.sqrt(count / FULL_SPREAD_COUNT);
+  return Math.max(CIRCLE_SCALE, Math.min(1, k));
 }
 
 /** Miara 0 dostaje pole równe 2% największej, żeby koło dało się zobaczyć. */
