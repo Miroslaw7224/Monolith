@@ -23,6 +23,18 @@ describe("skala kół i napisy", () => {
     const right = Math.max(...c.map((x) => x.x + x.r));
     expect(right - left).toBeGreaterThan(400 * 0.75);
   });
+  it("przy małej liczbie skilli koła są bliżej siebie, ale się nie nakładają", () => {
+    const few = packCircles(
+      Array.from({ length: 6 }, (_, i) => S(`s${i}`, 6 - i, 1)),
+      "uses",
+      { w: 400, h: 400 }
+    );
+    const span = Math.max(...few.map((x) => x.x + x.r)) - Math.min(...few.map((x) => x.x - x.r));
+    expect(span).toBeLessThan(400 * 0.75);
+    for (const a of few)
+      for (const b of few)
+        if (a !== b) expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThanOrEqual(a.r + b.r);
+  });
   it("circleLabel: krótka nazwa w dużym kole mieści się w całości", () => {
     expect(circleLabel("handoff", 90)).toEqual({ text: "handoff", size: expect.any(Number) });
   });

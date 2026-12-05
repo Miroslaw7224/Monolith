@@ -21,6 +21,14 @@ export type Circle = { item: SkillUsageDto; x: number; y: number; r: number };
 /** Skala promieni kół (największe koło ma połowę rozmiaru z układu pack; decyzja użytkownika: 0,68 było za dużo). */
 export const CIRCLE_SCALE = 0.5;
 
+/** Liczba skilli, od której rozstaw środków jest pełny (poniżej koła zbliżają się do siebie). */
+const FULL_SPREAD_COUNT = 30;
+
+/** Mnożnik rozstawu środków: 1 dla pełnej listy, malejący do 0,5 (nie niżej: przy skali 0,5 koła nie mogą się nakładać). */
+function spreadFactor(count: number): number {
+  return Math.max(0.5, Math.min(1, 0.5 + 0.5 * Math.sqrt(count / FULL_SPREAD_COUNT)));
+}
+
 /** Miara 0 dostaje pole równe 2% największej, żeby koło dało się zobaczyć. */
 const MIN_SHARE = 0.02;
 
@@ -38,11 +46,12 @@ export function packCircles(
     children: items.map((item) => ({ item })),
   }).sum((d) => (d.item ? Math.max(measureValue(d.item, m), floor) : 0));
   const root = pack<Datum>().size([size.w, size.h]).padding(2)(tree);
-  // Środki zostają tam, gdzie je ułożył pack (układ wypełnia cały obszar); zmniejszamy tylko promienie.
+  // Promienie maleją o CIRCLE_SCALE, a środki zbliżają się do środka obszaru tym mocniej, im mniej skilli.
+  const k = spreadFactor(items.length);
   return (root.children ?? []).map((n) => ({
     item: n.data.item as SkillUsageDto,
-    x: n.x,
-    y: n.y,
+    x: size.w / 2 + (n.x - size.w / 2) * k,
+    y: size.h / 2 + (n.y - size.h / 2) * k,
     r: n.r * CIRCLE_SCALE,
   }));
 }
