@@ -492,6 +492,12 @@ export function KnowledgeMap({ graph, apiFetch, onOpenProject }: KnowledgeMapPro
           }
         }}
         onFit={() => sceneRef.current?.fit()}
+        skillsActive={skillsView}
+        onSkills={() => {
+          dispatchFocus({ type: "clear" });
+          setPanel(null);
+          setSkillsView(!skillsView);
+        }}
       >
         <div className="orb-tabs" role="group">
           <button
@@ -505,18 +511,6 @@ export function KnowledgeMap({ graph, apiFetch, onOpenProject }: KnowledgeMapPro
             }}
           >
             {t("map:orbProjects")}
-          </button>
-          <button
-            type="button"
-            className={`orb-chip${skillsView ? " is-active" : ""}`}
-            aria-pressed={skillsView}
-            onClick={() => {
-              dispatchFocus({ type: "clear" });
-              setPanel(null);
-              setSkillsView(!skillsView);
-            }}
-          >
-            {t("map:orbSkills")}
           </button>
           <button type="button" className="orb-chip" disabled title={t("map:orbSoon")}>
             {t("map:orbTimeline")} · {t("map:orbSoon")}
