@@ -7,6 +7,7 @@ import {
   updateVaultFile,
 } from "@/lib/nexus/vault-fs";
 import {
+  NOTE_LINE,
   PROMPTS_DIR,
   SKILLS_DIR,
   type Deployment,
@@ -40,6 +41,41 @@ export function readSkillFiles(): RawFile[] {
       return slug === undefined ? [] : [readRaw(path, slug)];
     })
     .filter(present);
+}
+
+const NOTES_FILE = /^Arsenal\/Skills\/([^/]+)\/uwagi\.md$/;
+
+/** `Arsenal/Skills/<slug>/uwagi.md` (także w folderze bez `skill.md`); nieczytelny plik jest pomijany. */
+export function readSkillNoteFiles(): { slug: string; text: string }[] {
+  const out: { slug: string; text: string }[] = [];
+  for (const path of listVaultFilesRecursive(SKILLS_DIR)) {
+    const slug = NOTES_FILE.exec(path)?.[1];
+    if (slug === undefined) continue;
+    try {
+      const file = readVaultFile(path);
+      if (file !== null) out.push({ slug, text: file.text });
+    } catch (err) {
+      if (err instanceof DomainError) throw err;
+    }
+  }
+  return out;
+}
+
+/** Zmienia `[ ]` na `[x]` tylko w liniach o podanej treści; reszta pliku zostaje bajtowo. */
+export async function markNotesReported(slug: string, texts: string[]): Promise<void> {
+  const wanted = new Set(texts);
+  await updateVaultFile(`${SKILLS_DIR}/${slug}/uwagi.md`, (current) => {
+    if (current === null) return "";
+    return current
+      .split("\n")
+      .map((line) => {
+        const m = NOTE_LINE.exec(line);
+        return m !== null && m[1] === " " && wanted.has(m[3])
+          ? line.replace("- [ ] ", "- [x] ")
+          : line;
+      })
+      .join("\n");
+  });
 }
 
 /** Pliki `.md` bezpośrednio w `Knowledge/prompty/` (podkatalogi pomijane). */

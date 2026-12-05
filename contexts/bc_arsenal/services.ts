@@ -3,6 +3,7 @@ import { DomainError } from "@/lib/errors";
 import { localIsoDate } from "@/lib/schema/archive-date";
 import { SKILL_CATEGORIES } from "@/lib/schema/skill-category";
 import {
+  NOTE_LINE,
   SUMMARY_MAX,
   WORK_TARGET_NOTE,
   type AgentRow,
@@ -24,6 +25,7 @@ import {
   type RawFile,
   type ScriptRow,
   type SkillEntry,
+  type SkillNote,
 } from "./models";
 import {
   certificateExists,
@@ -32,14 +34,40 @@ import {
   insertCourse,
   readAgentEntries,
   readCourses,
+  markNotesReported,
   readPromptFiles,
   readSkillFiles,
+  readSkillNoteFiles,
   readTemplates,
   removeCourse,
   replaceAgentEntry,
   replaceCourse,
   writeDeployed,
 } from "./repositories";
+
+// ── uwagi do skilli (`uwagi.md`) ──────────────────────────────────────────────
+
+/** Linie w formacie uwagi; inne linie są pomijane. */
+export function parseSkillNotes(slug: string, text: string): SkillNote[] {
+  return text.split("\n").flatMap((line) => {
+    const m = NOTE_LINE.exec(line);
+    return m === null ? [] : [{ slug, date: m[2], text: m[3], reported: m[1] === "x" }];
+  });
+}
+
+/** Uwagi jeszcze niezgłoszone do zadania, ze wszystkich skilli. */
+export function listNewSkillNotes(): SkillNote[] {
+  return readSkillNoteFiles()
+    .flatMap((f) => parseSkillNotes(f.slug, f.text))
+    .filter((n) => !n.reported);
+}
+
+/** Oznacza uwagi jako zgłoszone (plik po pliku). */
+export async function markSkillNotesReported(notes: SkillNote[]): Promise<void> {
+  const bySlug = new Map<string, string[]>();
+  for (const n of notes) bySlug.set(n.slug, [...(bySlug.get(n.slug) ?? []), n.text]);
+  for (const [slug, texts] of bySlug) await markNotesReported(slug, texts);
+}
 
 const cmp = (a: string, b: string): number => a.localeCompare(b, "pl");
 
