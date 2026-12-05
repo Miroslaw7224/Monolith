@@ -341,10 +341,21 @@ export function KnowledgeMap({ graph, apiFetch, onOpenProject }: KnowledgeMapPro
     [apiFetch, mock]
   );
 
-  // Pętla renderu stoi, gdy widok skilli przykrywa scenę (bez zbędnego bloomu w tle).
+  // „Skille” to trzeci tryb mapy: kropki notatek zapadają się do środka, a po zapadnięciu pętla renderu stoi.
   useEffect(() => {
-    liveScene?.setPaused(skillsView);
+    liveScene?.setSkillsMode(skillsView);
   }, [liveScene, skillsView]);
+
+  // Widok zostaje zamontowany na czas animacji wyjścia (is-leaving), potem znika.
+  const [skillsMounted, setSkillsMounted] = useState(false);
+  useEffect(() => {
+    if (skillsView) {
+      setSkillsMounted(true);
+      return;
+    }
+    const id = window.setTimeout(() => setSkillsMounted(false), 500);
+    return () => window.clearTimeout(id);
+  }, [skillsView]);
 
   useEffect(() => {
     if (skillsView) loadSkillsUsage(skillsDays, false);
@@ -420,7 +431,7 @@ export function KnowledgeMap({ graph, apiFetch, onOpenProject }: KnowledgeMapPro
   }
 
   return (
-    <div className="orb" data-mode={mode}>
+    <div className={`orb${skillsView ? " orb--skills" : ""}`} data-mode={mode}>
       <canvas
         ref={canvasRef}
         className="orb__canvas"
@@ -525,8 +536,9 @@ export function KnowledgeMap({ graph, apiFetch, onOpenProject }: KnowledgeMapPro
         />
       </OrbToolbar>
       <CategoryLegend clusters={orb.clusters} isolated={isolated} onIsolate={isolate} />
-      {skillsView ? (
+      {skillsMounted ? (
         <SkillsUsageView
+          leaving={!skillsView}
           data={skillsData}
           error={skillsError}
           days={skillsDays}

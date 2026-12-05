@@ -68,6 +68,18 @@ describe("SkillsUsageView", () => {
     expect(document.querySelector("circle")?.getAttribute("fill")).toMatch(/^url\(#/);
   });
 
+  it("koła wyrastają ze środka: każde ma przesunięcie startowe --dx/--dy", () => {
+    setup();
+    const enter = document.querySelector(".orb-skillsview__enter") as HTMLElement;
+    expect(enter.style.getPropertyValue("--dx")).toMatch(/^-?\d/);
+    expect(enter.style.getPropertyValue("--dy")).toMatch(/^-?\d/);
+  });
+
+  it("przy wyjściu (leaving) widok dostaje klasę is-leaving", () => {
+    setup({ leaving: true });
+    expect(screen.getByTestId("skills-view")).toHaveClass("is-leaving");
+  });
+
   it("lewy przełącznik zmienia kolejność listy", async () => {
     setup();
     expect(rows()[0]).toHaveTextContent("plan");

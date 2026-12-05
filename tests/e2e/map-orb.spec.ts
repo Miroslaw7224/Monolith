@@ -210,14 +210,19 @@ test.describe("Mapa: nowy widok (Orb)", () => {
     await skillsButton.click();
     const view = page.locator('[data-testid="skills-view"]');
     await expect(view).toBeVisible();
+    // Przekształcenie jak 3D↔2D: to samo tło (widok bez własnego tła), a scena zapada kropki notatek.
+    await expect(view).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    const canvas = page.locator('[data-testid="orb-canvas"]');
+    await expect(canvas).toHaveAttribute("data-skills", "on", { timeout: 5000 });
     await expect(page.locator('[data-testid="skills-summary"]')).toContainText("30");
     await expect(view.getByRole("listitem").first()).toBeVisible();
     await page.getByRole("button", { name: "7 dni" }).click();
     await expect(page.locator('[data-testid="skills-summary"]')).toContainText("Ostatnie 7");
-    await page.waitForTimeout(300);
+    await page.waitForTimeout(2000);
     await page.locator(".orb").screenshot({ path: `${SHOTS}/skills-view.png` });
     await page.keyboard.press("Escape");
     await expect(view).toBeHidden();
+    await expect(canvas).toHaveAttribute("data-skills", "off", { timeout: 5000 });
     await expect(page.locator('[data-testid="orb-canvas"][data-state="ready"]')).toBeVisible();
     // Drugi raz przyciskiem: widok wraca, a ponowny klik zamyka go bez błędu sceny.
     await skillsButton.click();

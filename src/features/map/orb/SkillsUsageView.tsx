@@ -13,6 +13,8 @@ import {
 } from "./skillsUsageView";
 
 export type SkillsUsageViewProps = {
+  /** Wyjście z widoku: elementy zanikają (scena rozwija mapę), zanim widok zostanie odmontowany. */
+  leaving?: boolean;
   data: SkillsUsageDto | null;
   error: boolean;
   days: 7 | 30;
@@ -50,7 +52,7 @@ export function SkillsUsageView(p: SkillsUsageViewProps) {
 
   return (
     <section
-      className="orb-skillsview"
+      className={`orb-skillsview${p.leaving ? " is-leaving" : ""}`}
       aria-label={t("map:skillsViewAria")}
       data-testid="skills-view"
     >
@@ -140,38 +142,45 @@ export function SkillsUsageView(p: SkillsUsageViewProps) {
             </defs>
             {circles.map((c, idx) => {
               const label = circleLabel(c.item.name, c.r);
+              // Koło wyrasta ze środka sceny (tam zapadają się kropki notatek): start = przesunięcie do środka.
+              const enter = {
+                "--dx": `${CIRCLES.w / 2 - c.x}px`,
+                "--dy": `${CIRCLES.h / 2 - c.y}px`,
+                animationDelay: `${0.25 + Math.min(idx, 40) * 0.025}s`,
+              } as React.CSSProperties;
               return (
-                <g
-                  key={c.item.name}
-                  className={`orb-skillsview__circle${c.item.slug !== null ? " is-clickable" : ""}`}
-                  style={{ animationDelay: `${(idx % 9) * 0.45}s` }}
-                  onClick={open(c.item)}
-                >
-                  <circle cx={c.x} cy={c.y} r={c.r} fill="url(#orb-skills-fill)" />
-                  <ellipse
-                    className="orb-skillsview__shine"
-                    cx={c.x - c.r * 0.34}
-                    cy={c.y - c.r * 0.42}
-                    rx={c.r * 0.32}
-                    ry={c.r * 0.15}
-                    transform={`rotate(-35 ${c.x - c.r * 0.34} ${c.y - c.r * 0.42})`}
-                  />
-                  {label ? (
-                    <text x={c.x} y={c.y - 1} textAnchor="middle" fontSize={label.size}>
-                      {label.text}
-                    </text>
-                  ) : null}
-                  {label && c.r > 30 ? (
-                    <text
-                      x={c.x}
-                      y={c.y + label.size + 1}
-                      textAnchor="middle"
-                      className="is-sub"
-                      fontSize={label.size * 0.85}
-                    >
-                      {t("map:skillsUses", { n: c.item.uses })}
-                    </text>
-                  ) : null}
+                <g key={c.item.name} className="orb-skillsview__enter" style={enter}>
+                  <g
+                    className={`orb-skillsview__circle${c.item.slug !== null ? " is-clickable" : ""}`}
+                    style={{ animationDelay: `${(idx % 9) * 0.45}s` }}
+                    onClick={open(c.item)}
+                  >
+                    <circle cx={c.x} cy={c.y} r={c.r} fill="url(#orb-skills-fill)" />
+                    <ellipse
+                      className="orb-skillsview__shine"
+                      cx={c.x - c.r * 0.34}
+                      cy={c.y - c.r * 0.42}
+                      rx={c.r * 0.32}
+                      ry={c.r * 0.15}
+                      transform={`rotate(-35 ${c.x - c.r * 0.34} ${c.y - c.r * 0.42})`}
+                    />
+                    {label ? (
+                      <text x={c.x} y={c.y - 1} textAnchor="middle" fontSize={label.size}>
+                        {label.text}
+                      </text>
+                    ) : null}
+                    {label && c.r > 30 ? (
+                      <text
+                        x={c.x}
+                        y={c.y + label.size + 1}
+                        textAnchor="middle"
+                        className="is-sub"
+                        fontSize={label.size * 0.85}
+                      >
+                        {t("map:skillsUses", { n: c.item.uses })}
+                      </text>
+                    ) : null}
+                  </g>
                 </g>
               );
             })}
