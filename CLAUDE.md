@@ -21,6 +21,10 @@ Formaty plików vaulta (kalendarz, zadania, notatki, tagi…), to, jak agent ma 
 Pytania o bazę wiedzy (narzędzia, technologie): zacznij od `../NEXUS/Vault/Knowledge/_index.md` (kolumna „Opis”), grep w treści wpisów dopiero potem.
 Nowe skille i zmiany istniejących skilli robię skillem `skill-creator` (Anthropic): krótko, z uzasadnieniem zamiast wielkich liter.
 
+## Aplikacje poza Monolith
+
+Kuźnia, Design OS i inne podaplikacje to osobne repozytoria, nie część `src/` tego repo. Gdy zadanie dotyczy takiej aplikacji, najpierw `local_path` z `../NEXUS/Vault/Projects/_registry.yaml`, dopiero potem szukanie kodu. Nie pisz „nie ma tego w kodzie”, dopóki nie sprawdzisz rejestru.
+
 ## Uruchamianie z pulpitu
 
 Ikona „Monolith” (port 3101, worktree `Monolith-prod`) to wersja z `main`: zmiana kodu trafia do niej dopiero po merge'u. Szczegóły: karta projektu i `scripts/prod/CLAUDE.md`.

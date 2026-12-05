@@ -1,6 +1,7 @@
 import React from "react";
 import type { AppDTO } from "@/contexts/bc_apps/schemas";
 import { useT } from "@/src/i18n/useT";
+import { AppIcon } from "@/src/components/AppIcon";
 import { MONOLITH_TAB } from "./tabsState";
 import "./app-tabs.css";
 
@@ -37,7 +38,7 @@ export function AppTabsBar({ open, active, onActivate, onClose, onShowMonolith }
             data-running={app.running ? "true" : "false"}
             onClick={() => onActivate(app.id)}
           >
-            <span aria-hidden="true">{app.icon}</span> {app.name}
+            <AppIcon icon={app.icon} /> {app.name}
           </button>
           <button
             type="button"

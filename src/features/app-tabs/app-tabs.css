@@ -35,6 +35,12 @@
   opacity: 0.6;
 }
 
+.app-icon {
+  border-radius: 4px;
+  object-fit: contain;
+  vertical-align: middle;
+}
+
 .app-tabs__close {
   padding: 0 6px;
   border: 0;
