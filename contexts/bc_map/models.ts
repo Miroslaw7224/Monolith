@@ -150,3 +150,56 @@ export const skillGroupId = (category: string): string => `skill:${category}`;
 /** Użycie jednego skilla w oknie (z logów Claude Code); `slug` = wpis Arsenału albo `null` dla skilla spoza niego. */
 export type SkillUsage = { name: string; slug: string | null; uses: number; tokens: number };
 export type SkillsUsage = { days: 7 | 30; items: SkillUsage[]; warnings: number };
+
+// ── Rutyny (widok „Rutyny”) ───────────────────────────────────────────────────
+
+export type RoutineKind = "app" | "system" | "hook" | "skill" | "reminder";
+export type RoutineStatus = "active" | "on_demand" | "paused";
+export const WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
+export type Weekday = (typeof WEEKDAYS)[number];
+
+/** Wpis z `Routines/routines.yaml` (rutyny, których aplikacja sama nie widzi). */
+export type RegistryEntry = {
+  id: string;
+  name: string;
+  kind: RoutineKind;
+  schedule: string | null;
+  days: Weekday[] | null;
+  status: RoutineStatus;
+  skill: string | null;
+  model: boolean | null;
+  note: string | null;
+};
+
+export type RoutineRegistry = { entries: RegistryEntry[]; skipped: number; error: boolean };
+
+/** Tokeny rutyny: liczba (z logów skilla), „bez modelu” albo „nieznane” (nie zgadujemy). */
+export type RoutineTokens =
+  | { state: "count"; perWeek: number }
+  | { state: "none" }
+  | { state: "unknown" };
+
+export type RoutineSchedule =
+  | { type: "every"; n: number; unit: "d" | "w" | "m"; next: string }
+  | { type: "onAppOpen" }
+  | { type: "text"; text: string };
+
+export type Routine = {
+  id: string;
+  name: string;
+  kind: RoutineKind;
+  source: "reminder" | "builtin" | "registry";
+  status: RoutineStatus;
+  schedule: RoutineSchedule;
+  days: Weekday[] | null;
+  tokens: RoutineTokens;
+  note: string | null;
+  skill: string | null;
+};
+
+export type Routines = {
+  items: Routine[];
+  skipped: number;
+  registryError: boolean;
+  totalTokensPerWeek: number;
+};

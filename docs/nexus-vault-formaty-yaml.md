@@ -172,6 +172,28 @@ reminders:
 - „Zrobione” ustawia `next` = dzień kliknięcia + `every`; miesiąc przycina dzień do końca miesiąca (31.01 + 1m = 28.02).
 - Wpis bez `id` lub `name`, ze złym `every` albo `next` jest pomijany.
 
+## Rutyny: `Routines/routines.yaml`
+
+Rejestr automatyzacji, których aplikacja sama nie widzi (timer systemowy, haki). Widok „Rutyny” w Mapie dokłada do niego przypomnienia cykliczne i wbudowane
+„Szlify skilli”. Wpis dodaje agent na prośbę „dodaj rutynę”; aplikacja niczego nie zapisuje (spec `2026-12-05-rutyny-design.md`).
+
+```yaml
+version: 1
+routines:
+  - id: nexus-sync # unikalne, małe litery, cyfry i myślniki
+    name: Synchronizacja NEXUS
+    kind: system # app | system | hook | skill | reminder
+    schedule: co 5 minut # wolny tekst do pokazania (opcjonalne)
+    days: [mon, tue, wed, thu, fri, sat, sun] # opcjonalne; kody niezależne od języka
+    status: active # active | on_demand | paused
+    skill: audyt-workspace # opcjonalne: nazwa skilla, z którego liczymy tokeny
+    model: false # true = woła model; false wygrywa nad `skill`; brak pola i brak `skill` = tokeny nieznane
+    note: timer systemd nexus-sync.timer # opcjonalne
+```
+
+- Wpis bez `id`, `name`, poprawnego `kind` albo `status` jest pomijany (licznik „pominięto N”); `days` ze złymi wartościami są filtrowane; nieznane pola ignorowane.
+- Zepsuty YAML: widok pokazuje ostrzeżenie i nadal wyświetla przypomnienia oraz „Szlify skilli”.
+
 ## Notatki: `Notes/<slug>.md`
 
 Frontmatter (`id`, `title`, `created`, `updated`, `tags`), pusta linia, potem treść w **Markdownie**. Przykład:

@@ -2,7 +2,19 @@ import { readSkillEvents, type SkillLogResult } from "@/lib/claude-logs/skill-us
 import { listTerminals, type TerminalsResult } from "@/lib/herdr/hc-ls";
 import { parseFrontmatter, type Frontmatter } from "@/lib/nexus/frontmatter";
 import { listVaultFilesRecursive, readVaultFile } from "@/lib/nexus/vault-fs";
-import type { MapSources, RawNote } from "./models";
+import { readList } from "@/lib/nexus/yaml-store";
+import { optStr, str } from "@/lib/nexus/record-helpers";
+import type { YamlRecord } from "@/lib/nexus/yaml-lists";
+import {
+  WEEKDAYS,
+  type MapSources,
+  type RawNote,
+  type RegistryEntry,
+  type RoutineKind,
+  type RoutineRegistry,
+  type RoutineStatus,
+  type Weekday,
+} from "./models";
 
 const TECH_STACK = "tech-stack-wspolny.md";
 const USERS_LINE = /^\*\*Używają:\*\*(.*)$/;
@@ -168,4 +180,46 @@ const DAY_MS = 86_400_000;
 /** Zdarzenia użycia skilli z logów sesji z ostatnich `days` × 24 h (tylko odczyt, `lib/claude-logs`). */
 export function loadSkillEvents(days: 7 | 30, now: number): Promise<SkillLogResult> {
   return readSkillEvents({ sinceMs: now - days * DAY_MS });
+}
+
+// ── Rejestr rutyn: `Routines/routines.yaml` ───────────────────────────────────
+
+const ROUTINES_FILE = "Routines/routines.yaml";
+const KINDS: readonly RoutineKind[] = ["app", "system", "hook", "skill", "reminder"];
+const STATUSES: readonly RoutineStatus[] = ["active", "on_demand", "paused"];
+
+function toRegistryEntry(record: YamlRecord): RegistryEntry | null {
+  const id = str(record.id).trim();
+  const name = str(record.name).trim();
+  const kind = str(record.kind).trim() as RoutineKind;
+  const status = str(record.status).trim() as RoutineStatus;
+  if (id === "" || name === "" || !KINDS.includes(kind) || !STATUSES.includes(status)) return null;
+  const days = Array.isArray(record.days)
+    ? record.days
+        .map((d) => str(d).trim())
+        .filter((d): d is Weekday => WEEKDAYS.includes(d as Weekday))
+    : [];
+  return {
+    id,
+    name,
+    kind,
+    status,
+    schedule: optStr(record.schedule) ?? null,
+    days: days.length > 0 ? days : null,
+    skill: optStr(record.skill) ?? null,
+    model: typeof record.model === "boolean" ? record.model : null,
+    note: optStr(record.note) ?? null,
+  };
+}
+
+/** Rejestr rutyn; brak pliku to pusta lista, zepsuty YAML to `error: true` (reszta widoku działa dalej). */
+export function loadRoutineRegistry(): RoutineRegistry {
+  let records: YamlRecord[];
+  try {
+    records = readList(ROUTINES_FILE, "routines");
+  } catch {
+    return { entries: [], skipped: 0, error: true };
+  }
+  const entries = records.map(toRegistryEntry).filter((e): e is RegistryEntry => e !== null);
+  return { entries, skipped: records.length - entries.length, error: false };
 }
