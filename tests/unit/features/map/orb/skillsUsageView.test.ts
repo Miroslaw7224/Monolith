@@ -1,8 +1,44 @@
 import { describe, expect, it } from "vitest";
 import type { SkillUsageDto } from "@/contexts/bc_map/schemas";
-import { formatTokens, measureValue, packCircles, rankSkills } from "@/src/features/map/orb/skillsUsageView";
+import {
+  CIRCLE_SCALE,
+  circleLabel,
+  formatTokens,
+  measureValue,
+  packCircles,
+  rankSkills,
+} from "@/src/features/map/orb/skillsUsageView";
 
-const S = (name: string, uses: number, tokens: number, slug: string | null = name): SkillUsageDto => ({
+describe("skala kół i napisy", () => {
+  it("największe koło ma najwyżej CIRCLE_SCALE promienia obszaru, a skala jest mniejsza od 1", () => {
+    const [only] = packCircles([S("a", 5, 5)], "uses", { w: 400, h: 400 });
+    expect(CIRCLE_SCALE).toBeLessThan(1);
+    expect(only.r).toBeLessThanOrEqual(200 * CIRCLE_SCALE);
+    expect(only.r).toBeGreaterThan(200 * CIRCLE_SCALE * 0.95);
+  });
+  it("circleLabel: krótka nazwa w dużym kole mieści się w całości", () => {
+    expect(circleLabel("handoff", 90)).toEqual({ text: "handoff", size: expect.any(Number) });
+  });
+  it("circleLabel: długa nazwa jest skracana wielokropkiem i mieści się w szerokości koła", () => {
+    const l = circleLabel("finishing-a-development-branch", 45)!;
+    expect(l.text.endsWith("…")).toBe(true);
+    expect(l.text.length * l.size * 0.56).toBeLessThanOrEqual(45 * 2 * 0.9);
+  });
+  it("circleLabel: czcionka nie jest większa niż 11 ani mniejsza niż 7", () => {
+    expect(circleLabel("a", 400)!.size).toBeLessThanOrEqual(11);
+    expect(circleLabel("abc", 20)!.size).toBeGreaterThanOrEqual(7);
+  });
+  it("circleLabel: w bardzo małym kole nie ma napisu", () => {
+    expect(circleLabel("handoff", 10)).toBeNull();
+  });
+});
+
+const S = (
+  name: string,
+  uses: number,
+  tokens: number,
+  slug: string | null = name
+): SkillUsageDto => ({
   name,
   slug,
   uses,
@@ -28,7 +64,10 @@ describe("rankSkills", () => {
     expect(rankSkills(ITEMS, "perWeek", false).map((i) => i.name)).toEqual(["b", "a", "d", "c"]);
   });
   it("przy remisie sortuje alfabetycznie", () => {
-    expect(rankSkills([S("z", 1, 1), S("m", 1, 1)], "uses", false).map((i) => i.name)).toEqual(["m", "z"]);
+    expect(rankSkills([S("z", 1, 1), S("m", 1, 1)], "uses", false).map((i) => i.name)).toEqual([
+      "m",
+      "z",
+    ]);
   });
   it("onlyUsed ukrywa skille bez użyć", () => {
     expect(rankSkills(ITEMS, "uses", true).map((i) => i.name)).toEqual(["a", "d", "b"]);

@@ -4,6 +4,7 @@ import React, { useMemo, useState } from "react";
 import type { SkillUsageDto, SkillsUsageDto } from "@/contexts/bc_map/schemas";
 import { useT } from "@/src/i18n/useT";
 import {
+  circleLabel,
   formatTokens,
   measureValue,
   packCircles,
@@ -130,31 +131,34 @@ export function SkillsUsageView(p: SkillsUsageViewProps) {
             role="img"
             aria-label={t("map:skillsCirclesAria")}
           >
-            {circles.map((c) => (
-              <g
-                key={c.item.name}
-                className={`orb-skillsview__circle${c.item.slug !== null ? " is-clickable" : ""}`}
-                onClick={open(c.item)}
-              >
-                <circle cx={c.x} cy={c.y} r={c.r} />
-                {c.r > 26 ? (
-                  <text x={c.x} y={c.y - 2} textAnchor="middle" fontSize={Math.min(14, c.r / 3.2)}>
-                    {c.item.name}
-                  </text>
-                ) : null}
-                {c.r > 34 ? (
-                  <text
-                    x={c.x}
-                    y={c.y + 14}
-                    textAnchor="middle"
-                    className="is-sub"
-                    fontSize={Math.min(11, c.r / 4)}
-                  >
-                    {t("map:skillsUses", { n: c.item.uses })}
-                  </text>
-                ) : null}
-              </g>
-            ))}
+            {circles.map((c) => {
+              const label = circleLabel(c.item.name, c.r);
+              return (
+                <g
+                  key={c.item.name}
+                  className={`orb-skillsview__circle${c.item.slug !== null ? " is-clickable" : ""}`}
+                  onClick={open(c.item)}
+                >
+                  <circle cx={c.x} cy={c.y} r={c.r} />
+                  {label ? (
+                    <text x={c.x} y={c.y - 1} textAnchor="middle" fontSize={label.size}>
+                      {label.text}
+                    </text>
+                  ) : null}
+                  {label && c.r > 30 ? (
+                    <text
+                      x={c.x}
+                      y={c.y + label.size + 1}
+                      textAnchor="middle"
+                      className="is-sub"
+                      fontSize={label.size * 0.85}
+                    >
+                      {t("map:skillsUses", { n: c.item.uses })}
+                    </text>
+                  ) : null}
+                </g>
+              );
+            })}
           </svg>
 
           <ol className="orb-skillsview__list" aria-label={t("map:skillsListAria")}>

@@ -18,25 +18,49 @@ export function rankSkills(items: SkillUsageDto[], m: Measure, onlyUsed: boolean
 
 export type Circle = { item: SkillUsageDto; x: number; y: number; r: number };
 
+/** Skala kół względem pełnego obszaru: największe koło zajmuje ok. 2/3 promienia (jak „handoff” na zrzucie użytkownika). */
+export const CIRCLE_SCALE = 0.68;
+
 /** Miara 0 dostaje pole równe 2% największej, żeby koło dało się zobaczyć. */
 const MIN_SHARE = 0.02;
 
 /** Koła (pole ∝ miara) upakowane w obszarze `size`; `d3.pack` jak w `layouts/pack2d.ts`. */
-export function packCircles(items: SkillUsageDto[], m: Measure, size: { w: number; h: number }): Circle[] {
+export function packCircles(
+  items: SkillUsageDto[],
+  m: Measure,
+  size: { w: number; h: number }
+): Circle[] {
   if (items.length === 0) return [];
   const max = Math.max(...items.map((i) => measureValue(i, m)));
   const floor = max > 0 ? max * MIN_SHARE : 1;
   type Datum = { item?: SkillUsageDto };
-  const tree = hierarchy<Datum & { children?: Datum[] }>({ children: items.map((item) => ({ item })) }).sum((d) =>
-    d.item ? Math.max(measureValue(d.item, m), floor) : 0
-  );
+  const tree = hierarchy<Datum & { children?: Datum[] }>({
+    children: items.map((item) => ({ item })),
+  }).sum((d) => (d.item ? Math.max(measureValue(d.item, m), floor) : 0));
   const root = pack<Datum>().size([size.w, size.h]).padding(2)(tree);
-  return (root.children ?? []).map((n) => ({ item: n.data.item as SkillUsageDto, x: n.x, y: n.y, r: n.r }));
+  const cx = size.w / 2;
+  const cy = size.h / 2;
+  return (root.children ?? []).map((n) => ({
+    item: n.data.item as SkillUsageDto,
+    x: cx + (n.x - cx) * CIRCLE_SCALE,
+    y: cy + (n.y - cy) * CIRCLE_SCALE,
+    r: n.r * CIRCLE_SCALE,
+  }));
+}
+
+/** Napis w kole: czcionka rośnie z kołem (7–11), długa nazwa jest skracana „…” do szerokości koła; zbyt małe koło bez napisu. */
+export function circleLabel(name: string, r: number): { text: string; size: number } | null {
+  if (r < 16) return null;
+  const size = Math.max(7, Math.min(11, r / 4));
+  const max = Math.floor((r * 2 * 0.9) / (size * 0.56));
+  if (name.length <= max) return { text: name, size };
+  return { text: `${name.slice(0, Math.max(1, max - 1))}…`, size };
 }
 
 /** 1 500 → „1,5k”, 2 400 000 → „2,4M”, 3,1 mld → „3,1B”. */
 export function formatTokens(n: number): string {
-  const short = (v: number, unit: string) => `${(Math.round(v * 10) / 10).toString().replace(".", ",")}${unit}`;
+  const short = (v: number, unit: string) =>
+    `${(Math.round(v * 10) / 10).toString().replace(".", ",")}${unit}`;
   if (n >= 1e9) return short(n / 1e9, "B");
   if (n >= 1e6) return short(n / 1e6, "M");
   if (n >= 1e3) return short(n / 1e3, "k");
