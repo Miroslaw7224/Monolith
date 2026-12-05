@@ -131,15 +131,31 @@ export function SkillsUsageView(p: SkillsUsageViewProps) {
             role="img"
             aria-label={t("map:skillsCirclesAria")}
           >
-            {circles.map((c) => {
+            <defs>
+              <radialGradient id="orb-skills-fill" cx="35%" cy="30%" r="80%">
+                <stop offset="0%" stopColor="#ff9a6b" stopOpacity="0.55" />
+                <stop offset="55%" stopColor="#d97757" stopOpacity="0.2" />
+                <stop offset="100%" stopColor="#3a1d14" stopOpacity="0.55" />
+              </radialGradient>
+            </defs>
+            {circles.map((c, idx) => {
               const label = circleLabel(c.item.name, c.r);
               return (
                 <g
                   key={c.item.name}
                   className={`orb-skillsview__circle${c.item.slug !== null ? " is-clickable" : ""}`}
+                  style={{ animationDelay: `${(idx % 9) * 0.45}s` }}
                   onClick={open(c.item)}
                 >
-                  <circle cx={c.x} cy={c.y} r={c.r} />
+                  <circle cx={c.x} cy={c.y} r={c.r} fill="url(#orb-skills-fill)" />
+                  <ellipse
+                    className="orb-skillsview__shine"
+                    cx={c.x - c.r * 0.34}
+                    cy={c.y - c.r * 0.42}
+                    rx={c.r * 0.32}
+                    ry={c.r * 0.15}
+                    transform={`rotate(-35 ${c.x - c.r * 0.34} ${c.y - c.r * 0.42})`}
+                  />
                   {label ? (
                     <text x={c.x} y={c.y - 1} textAnchor="middle" fontSize={label.size}>
                       {label.text}

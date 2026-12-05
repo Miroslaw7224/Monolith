@@ -685,9 +685,43 @@
   min-height: 0;
 }
 .orb-skillsview__circle circle {
-  fill: rgba(217, 119, 87, 0.12);
-  stroke: var(--skill);
+  stroke: #ff9a6b;
   stroke-width: 1.5;
+  /* Poświata wokół koła: pomarańczowy „żar”. */
+  filter: drop-shadow(0 0 5px rgba(255, 140, 90, 0.55));
+}
+.orb-skillsview__shine {
+  fill: #fff;
+  opacity: 0.16;
+  pointer-events: none;
+}
+/* Połysk i poświata falują z przesunięciem (animation-delay w stylu elementu), bez ruchu przy prefers-reduced-motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .orb-skillsview__circle {
+    animation: orb-skills-glow 4.5s ease-in-out infinite;
+  }
+  .orb-skillsview__shine {
+    animation: orb-skills-shine 4.5s ease-in-out infinite;
+    animation-delay: inherit;
+  }
+}
+@keyframes orb-skills-glow {
+  0%,
+  100% {
+    filter: brightness(1);
+  }
+  50% {
+    filter: brightness(1.18) saturate(1.15);
+  }
+}
+@keyframes orb-skills-shine {
+  0%,
+  100% {
+    opacity: 0.1;
+  }
+  50% {
+    opacity: 0.32;
+  }
 }
 .orb-skillsview__circle text {
   fill: #eef2ff;
@@ -701,7 +735,8 @@
   cursor: pointer;
 }
 .orb-skillsview__circle.is-clickable:hover circle {
-  fill: rgba(217, 119, 87, 0.28);
+  stroke: #ffc09d;
+  filter: drop-shadow(0 0 9px rgba(255, 160, 110, 0.85));
 }
 .orb-skillsview__list {
   margin: 0;

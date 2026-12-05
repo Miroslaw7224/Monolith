@@ -18,8 +18,8 @@ export function rankSkills(items: SkillUsageDto[], m: Measure, onlyUsed: boolean
 
 export type Circle = { item: SkillUsageDto; x: number; y: number; r: number };
 
-/** Skala kół względem pełnego obszaru: największe koło zajmuje ok. 2/3 promienia (jak „handoff” na zrzucie użytkownika). */
-export const CIRCLE_SCALE = 0.68;
+/** Skala promieni kół (największe koło ma połowę rozmiaru z układu pack; decyzja użytkownika: 0,68 było za dużo). */
+export const CIRCLE_SCALE = 0.5;
 
 /** Miara 0 dostaje pole równe 2% największej, żeby koło dało się zobaczyć. */
 const MIN_SHARE = 0.02;
@@ -38,12 +38,11 @@ export function packCircles(
     children: items.map((item) => ({ item })),
   }).sum((d) => (d.item ? Math.max(measureValue(d.item, m), floor) : 0));
   const root = pack<Datum>().size([size.w, size.h]).padding(2)(tree);
-  const cx = size.w / 2;
-  const cy = size.h / 2;
+  // Środki zostają tam, gdzie je ułożył pack (układ wypełnia cały obszar); zmniejszamy tylko promienie.
   return (root.children ?? []).map((n) => ({
     item: n.data.item as SkillUsageDto,
-    x: cx + (n.x - cx) * CIRCLE_SCALE,
-    y: cy + (n.y - cy) * CIRCLE_SCALE,
+    x: n.x,
+    y: n.y,
     r: n.r * CIRCLE_SCALE,
   }));
 }

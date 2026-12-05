@@ -61,6 +61,13 @@ describe("SkillsUsageView", () => {
     expect(rows()).toHaveLength(4);
   });
 
+  it("każde koło ma gradient i połysk (ożywienie), a gradient jest zdefiniowany raz", () => {
+    setup();
+    expect(document.querySelectorAll(".orb-skillsview__shine")).toHaveLength(3);
+    expect(document.querySelectorAll("radialGradient")).toHaveLength(1);
+    expect(document.querySelector("circle")?.getAttribute("fill")).toMatch(/^url\(#/);
+  });
+
   it("lewy przełącznik zmienia kolejność listy", async () => {
     setup();
     expect(rows()[0]).toHaveTextContent("plan");

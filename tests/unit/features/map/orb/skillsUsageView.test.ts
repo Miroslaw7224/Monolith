@@ -12,9 +12,16 @@ import {
 describe("skala kół i napisy", () => {
   it("największe koło ma najwyżej CIRCLE_SCALE promienia obszaru, a skala jest mniejsza od 1", () => {
     const [only] = packCircles([S("a", 5, 5)], "uses", { w: 400, h: 400 });
-    expect(CIRCLE_SCALE).toBeLessThan(1);
+    expect(CIRCLE_SCALE).toBeLessThanOrEqual(0.5);
     expect(only.r).toBeLessThanOrEqual(200 * CIRCLE_SCALE);
     expect(only.r).toBeGreaterThan(200 * CIRCLE_SCALE * 0.95);
+  });
+  it("koła są mniejsze, ale rozłożone na całym obszarze (skalujemy promienie, nie rozstaw)", () => {
+    const items = Array.from({ length: 60 }, (_, i) => S(`s${i}`, 60 - i, 1));
+    const c = packCircles(items, "uses", { w: 400, h: 400 });
+    const left = Math.min(...c.map((x) => x.x - x.r));
+    const right = Math.max(...c.map((x) => x.x + x.r));
+    expect(right - left).toBeGreaterThan(400 * 0.75);
   });
   it("circleLabel: krótka nazwa w dużym kole mieści się w całości", () => {
     expect(circleLabel("handoff", 90)).toEqual({ text: "handoff", size: expect.any(Number) });
