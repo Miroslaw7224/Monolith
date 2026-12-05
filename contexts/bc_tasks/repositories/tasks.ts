@@ -125,6 +125,29 @@ export async function updateTask(
   });
 }
 
+/** Najstarsze otwarte (`todo` albo `in_progress`) zadanie o tym tytule; remis po `id`. */
+export async function findOpenTaskByTitle(title: string): Promise<Task | null> {
+  const open = (await getTasks()).filter(
+    (t) => t.title === title && (t.status === "todo" || t.status === "in_progress")
+  );
+  open.sort((a, b) => timeOf(a.created_at) - timeOf(b.created_at) || (a.id < b.id ? -1 : 1));
+  return open[0] ?? null;
+}
+
+/** Dopisuje `- [ ] <punkt>` do opisu zadania; punkt, którego linia już jest w opisie, jest pomijany. */
+export async function appendChecklistItems(taskId: string, items: string[]): Promise<void> {
+  await edit((current) => {
+    const { text, missing } = updateTaskLines(current ?? "", [taskId], (t) => {
+      const lines = t.description === "" ? [] : t.description.split("\n");
+      const fresh = items.map((i) => `- [ ] ${i}`).filter((l) => !lines.includes(l));
+      if (fresh.length === 0) return t;
+      return { ...t, description: [...lines, ...fresh].join("\n"), updated_at: nowIso() };
+    });
+    if (missing.length > 0) throw new DomainError("Task not found", 404);
+    return text;
+  });
+}
+
 export async function reorderTasks(taskIds: string[]): Promise<void> {
   if (taskIds.length === 0) return;
   const index = new Map<string, number>();

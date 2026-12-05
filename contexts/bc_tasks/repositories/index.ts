@@ -1,4 +1,12 @@
-export { getTasks, createTask, updateTask, reorderTasks, deleteTask } from "./tasks";
+export {
+  getTasks,
+  createTask,
+  updateTask,
+  reorderTasks,
+  deleteTask,
+  findOpenTaskByTitle,
+  appendChecklistItems,
+} from "./tasks";
 export {
   getTaskTemplates,
   createTaskTemplate,

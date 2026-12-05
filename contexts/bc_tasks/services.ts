@@ -21,6 +21,14 @@ export async function getTasks() {
   return repositories.getTasks();
 }
 
+export async function findOpenTaskByTitle(title: string) {
+  return repositories.findOpenTaskByTitle(title);
+}
+
+export async function appendChecklistItems(taskId: string, items: string[]) {
+  return repositories.appendChecklistItems(taskId, items);
+}
+
 export async function createTask(data: {
   title: string;
   link?: string;
