@@ -3,7 +3,7 @@ import { loadSkillEvents } from "../repositories";
 import type { SkillUsage, SkillsUsage } from "../models";
 
 const TTL_MS = 60_000;
-const cache = new Map<number, { at: number; value: SkillsUsage }>();
+const cache = new Map<number, { at: number; value: Promise<SkillsUsage> }>();
 
 export function clearSkillsUsageCache(): void {
   cache.clear();
@@ -11,16 +11,25 @@ export function clearSkillsUsageCache(): void {
 
 /**
  * Użycie skilli w ostatnich `days` dniach, malejąco po liczbie użyć. Zawiera też skille Arsenału z `uses: 0`.
- * Polecenia (`/nazwa`) liczą się tylko dla skilli z Arsenału (reszta to polecenia wbudowane: `/clear`, `/model`).
+ * Polecenia (`/nazwa`) liczą się dla skilli z Arsenału i wtyczek (z dwukropkiem); reszta to polecenia wbudowane.
  */
-export async function getSkillsUsage(
+export function getSkillsUsage(
   days: 7 | 30,
   opts: { now?: number; refresh?: boolean } = {}
 ): Promise<SkillsUsage> {
   const hit = cache.get(days);
   if (hit && opts.refresh !== true && Date.now() - hit.at < TTL_MS) return hit.value;
 
-  const now = opts.now ?? Date.now();
+  // Cache trzyma obietnicę: równoległe żądania (przełączanie 7/30, „Odśwież”) współdzielą jeden odczyt logów.
+  const value = computeSkillsUsage(days, opts.now ?? Date.now());
+  cache.set(days, { at: Date.now(), value });
+  value.catch(() => {
+    if (cache.get(days)?.value === value) cache.delete(days);
+  });
+  return value;
+}
+
+async function computeSkillsUsage(days: 7 | 30, now: number): Promise<SkillsUsage> {
   const { events, warnings } = await loadSkillEvents(days, now);
 
   const arsenal = new Map<string, { slug: string; name: string }>();
@@ -31,11 +40,13 @@ export async function getSkillsUsage(
   const byName = new Map([...arsenal.values()].map((a) => [a.name.toLowerCase(), a]));
 
   const rows = new Map<string, SkillUsage>();
-  for (const a of arsenal.values()) rows.set(a.slug, { name: a.name, slug: a.slug, uses: 0, tokens: 0 });
+  for (const a of arsenal.values())
+    rows.set(a.slug, { name: a.name, slug: a.slug, uses: 0, tokens: 0 });
 
   for (const ev of events) {
     const known = arsenal.get(ev.skill) ?? byName.get(ev.skill);
-    if (known === undefined && ev.source === "command") continue;
+    // Polecenia wbudowane (`/clear`, `/model`) nie mają dwukropka; polecenia wtyczek (`plugin:skill`) tak.
+    if (known === undefined && ev.source === "command" && !ev.skill.includes(":")) continue;
     const key = known?.slug ?? ev.skill;
     const row = rows.get(key) ?? { name: ev.skill, slug: null, uses: 0, tokens: 0 };
     row.uses += 1;
@@ -44,7 +55,5 @@ export async function getSkillsUsage(
   }
 
   const items = [...rows.values()].sort((a, b) => b.uses - a.uses || a.name.localeCompare(b.name));
-  const value: SkillsUsage = { days, items, warnings };
-  cache.set(days, { at: Date.now(), value });
-  return value;
+  return { days, items, warnings };
 }

@@ -131,6 +131,7 @@ export function KnowledgeMap({ graph, apiFetch, onOpenProject }: KnowledgeMapPro
 
   const selectNote = useCallback(
     (index: number) => {
+      setSkillsView(false);
       setPanel({ kind: "note", index });
       dispatchFocus({ type: "select", target: { kind: "note", index } });
       sceneRef.current?.flyTo(index);
@@ -140,6 +141,7 @@ export function KnowledgeMap({ graph, apiFetch, onOpenProject }: KnowledgeMapPro
 
   const selectHex = useCallback(
     (id: string, ring: "projects" | "skills") => {
+      setSkillsView(false);
       setPanel(ring === "projects" ? { kind: "project", id } : { kind: "skillGroup", id });
       dispatchFocus({ type: "select", target: { kind: "hex", id, ring } });
     },

@@ -3,7 +3,13 @@
 import React, { useMemo, useState } from "react";
 import type { SkillUsageDto, SkillsUsageDto } from "@/contexts/bc_map/schemas";
 import { useT } from "@/src/i18n/useT";
-import { formatTokens, measureValue, packCircles, rankSkills, type Measure } from "./skillsUsageView";
+import {
+  formatTokens,
+  measureValue,
+  packCircles,
+  rankSkills,
+  type Measure,
+} from "./skillsUsageView";
 
 export type SkillsUsageViewProps = {
   data: SkillsUsageDto | null;
@@ -22,15 +28,18 @@ export function SkillsUsageView(p: SkillsUsageViewProps) {
   const [measure, setMeasure] = useState<Measure>("uses");
   const [onlyUsed, setOnlyUsed] = useState(true);
 
+  // Spóźniona odpowiedź dla innego okna niż wybrane nie pokazuje starych liczb (wyścig 7/30 dni).
+  const data = p.data !== null && p.data.days === p.days ? p.data : null;
   const ranked = useMemo(
-    () => (p.data ? rankSkills([...p.data.items], measure, onlyUsed) : []),
-    [p.data, measure, onlyUsed]
+    () => (data ? rankSkills([...data.items], measure, onlyUsed) : []),
+    [data, measure, onlyUsed]
   );
   const circles = useMemo(() => packCircles(ranked, measure, CIRCLES), [ranked, measure]);
   const max = ranked.length > 0 ? measureValue(ranked[0], measure) : 0;
 
   const seg = (active: boolean) => `orb-seg__btn${active ? " is-active" : ""}`;
-  const open = (i: SkillUsageDto) => (i.slug !== null ? () => p.onOpenSkill(i.slug as string, i.name) : undefined);
+  const open = (i: SkillUsageDto) =>
+    i.slug !== null ? () => p.onOpenSkill(i.slug as string, i.name) : undefined;
 
   const measures: [Measure, string][] = [
     ["uses", t("map:skillsMeasureUses")],
@@ -39,34 +48,64 @@ export function SkillsUsageView(p: SkillsUsageViewProps) {
   ];
 
   return (
-    <section className="orb-skillsview" aria-label={t("map:skillsViewAria")} data-testid="skills-view">
+    <section
+      className="orb-skillsview"
+      aria-label={t("map:skillsViewAria")}
+      data-testid="skills-view"
+    >
       <div className="orb-skillsview__bar">
         <div className="orb-seg" role="group">
           {measures.map(([m, label]) => (
-            <button key={m} type="button" className={seg(measure === m)} aria-pressed={measure === m} onClick={() => setMeasure(m)}>
+            <button
+              key={m}
+              type="button"
+              className={seg(measure === m)}
+              aria-pressed={measure === m}
+              onClick={() => setMeasure(m)}
+            >
               {label}
             </button>
           ))}
         </div>
         <div className="orb-skillsview__summary" data-testid="skills-summary">
-          {p.data
-            ? t("map:skillsSummary", { days: p.data.days, tokens: formatTokens(p.data.totalTokens), uses: p.data.totalUses })
+          {data
+            ? t("map:skillsSummary", {
+                days: data.days,
+                tokens: formatTokens(data.totalTokens),
+                uses: data.totalUses,
+              })
             : null}
         </div>
         <div className="orb-skillsview__right">
           <div className="orb-seg" role="group">
             {([7, 30] as const).map((d) => (
-              <button key={d} type="button" className={seg(p.days === d)} aria-pressed={p.days === d} onClick={() => p.onDays(d)}>
+              <button
+                key={d}
+                type="button"
+                className={seg(p.days === d)}
+                aria-pressed={p.days === d}
+                onClick={() => p.onDays(d)}
+              >
                 {t(d === 7 ? "map:skillsDays7" : "map:skillsDays30")}
               </button>
             ))}
           </div>
           <div className="orb-seg" role="group">
-            <button type="button" className={seg(onlyUsed)} aria-pressed={onlyUsed} onClick={() => setOnlyUsed(true)}>
+            <button
+              type="button"
+              className={seg(onlyUsed)}
+              aria-pressed={onlyUsed}
+              onClick={() => setOnlyUsed(true)}
+            >
               {t("map:skillsUsed")}
             </button>
-            <button type="button" className={seg(!onlyUsed)} aria-pressed={!onlyUsed} onClick={() => setOnlyUsed(false)}>
-              {t("map:skillsAll", { n: p.data?.items.length ?? 0 })}
+            <button
+              type="button"
+              className={seg(!onlyUsed)}
+              aria-pressed={!onlyUsed}
+              onClick={() => setOnlyUsed(false)}
+            >
+              {t("map:skillsAll", { n: data?.items.length ?? 0 })}
             </button>
           </div>
           <button type="button" className="orb-chip" onClick={p.onRefresh}>
@@ -79,7 +118,7 @@ export function SkillsUsageView(p: SkillsUsageViewProps) {
         <p className="orb-skillsview__msg" role="alert">
           {t("map:skillsError")}
         </p>
-      ) : p.data === null ? (
+      ) : data === null ? (
         <p className="orb-skillsview__msg">{t("map:skillsLoading")}</p>
       ) : ranked.length === 0 ? (
         <p className="orb-skillsview__msg">{t("map:skillsEmptyUsed")}</p>
@@ -104,7 +143,13 @@ export function SkillsUsageView(p: SkillsUsageViewProps) {
                   </text>
                 ) : null}
                 {c.r > 34 ? (
-                  <text x={c.x} y={c.y + 14} textAnchor="middle" className="is-sub" fontSize={Math.min(11, c.r / 4)}>
+                  <text
+                    x={c.x}
+                    y={c.y + 14}
+                    textAnchor="middle"
+                    className="is-sub"
+                    fontSize={Math.min(11, c.r / 4)}
+                  >
                     {t("map:skillsUses", { n: c.item.uses })}
                   </text>
                 ) : null}

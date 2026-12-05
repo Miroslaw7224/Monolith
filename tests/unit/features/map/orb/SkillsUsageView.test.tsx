@@ -21,7 +21,12 @@ const DATA: SkillsUsageDto = {
   totalTokens: 2_400_000,
   totalUses: 17,
   warnings: 0,
-  items: [item("plan", "plan", 10, 100), item("duży", "duzy", 2, 2_000_000), item("obcy", null, 5, 50), item("zero", "zero", 0, 0)],
+  items: [
+    item("plan", "plan", 10, 100),
+    item("duży", "duzy", 2, 2_000_000),
+    item("obcy", null, 5, 50),
+    item("zero", "zero", 0, 0),
+  ],
 };
 
 function setup(over: Partial<React.ComponentProps<typeof SkillsUsageView>> = {}) {
@@ -99,5 +104,11 @@ describe("SkillsUsageView", () => {
   it("„Używane” bez żadnego użycia pokazuje osobny komunikat", () => {
     setup({ data: { ...DATA, totalUses: 0, totalTokens: 0, items: [item("zero", "zero", 0, 0)] } });
     expect(screen.getByText("Brak użyć skilli w tym oknie.")).toBeInTheDocument();
+  });
+
+  it("dane z innego okna niż wybrane (spóźniona odpowiedź) pokazują wczytywanie, nie stare liczby", () => {
+    setup({ data: { ...DATA, days: 7 }, days: 30 });
+    expect(screen.getByText("Wczytywanie logów…")).toBeInTheDocument();
+    expect(screen.queryByRole("list")).toBeNull();
   });
 });

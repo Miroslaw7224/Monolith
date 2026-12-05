@@ -45,7 +45,11 @@ describe("getSkillsUsage", () => {
   });
 
   it("dodaje skille Arsenału bez użyć z uses 0, po użytych", async () => {
-    listArsenal.mockReturnValue({ entries: [skillEntry("plan", "Plan"), { kind: "prompt", name: "x" }], targets: [], skipped: 0 });
+    listArsenal.mockReturnValue({
+      entries: [skillEntry("plan", "Plan"), { kind: "prompt", name: "x" }],
+      targets: [],
+      skipped: 0,
+    });
     loadSkillEvents.mockResolvedValue({ events: [ev("inny", 1)], warnings: 0 });
     const r = await getSkillsUsage(7, { now: NOW });
     expect(r.items.map((i) => [i.name, i.slug, i.uses])).toEqual([
@@ -55,10 +59,16 @@ describe("getSkillsUsage", () => {
   });
 
   it("dopasowuje nazwę z logu do sluga Arsenału", async () => {
-    listArsenal.mockReturnValue({ entries: [skillEntry("segreguj-inbox", "Segreguj inbox")], targets: [], skipped: 0 });
+    listArsenal.mockReturnValue({
+      entries: [skillEntry("segreguj-inbox", "Segreguj inbox")],
+      targets: [],
+      skipped: 0,
+    });
     loadSkillEvents.mockResolvedValue({ events: [ev("segreguj-inbox", 4)], warnings: 0 });
     const r = await getSkillsUsage(30, { now: NOW });
-    expect(r.items).toEqual([{ name: "Segreguj inbox", slug: "segreguj-inbox", uses: 1, tokens: 4 }]);
+    expect(r.items).toEqual([
+      { name: "Segreguj inbox", slug: "segreguj-inbox", uses: 1, tokens: 4 },
+    ]);
   });
 
   it("pomija polecenia (command) spoza Arsenału, ale zostawia wywołania narzędzia", async () => {
@@ -81,5 +91,22 @@ describe("getSkillsUsage", () => {
     expect(loadSkillEvents).toHaveBeenCalledTimes(1);
     await getSkillsUsage(30, { now: Date.now(), refresh: true });
     expect(loadSkillEvents).toHaveBeenCalledTimes(2);
+  });
+
+  it("zostawia polecenie wtyczki (z dwukropkiem) spoza Arsenału", async () => {
+    loadSkillEvents.mockResolvedValue({
+      events: [ev("agentic-sdlc:planning-from-spec", 3, "command"), ev("clear", 1, "command")],
+      warnings: 0,
+    });
+    const r = await getSkillsUsage(30, { now: NOW });
+    expect(r.items.map((i) => i.name)).toEqual(["agentic-sdlc:planning-from-spec"]);
+  });
+
+  it("równoległe wywołania współdzielą jeden odczyt logów", async () => {
+    await Promise.all([
+      getSkillsUsage(30, { now: Date.now() }),
+      getSkillsUsage(30, { now: Date.now() }),
+    ]);
+    expect(loadSkillEvents).toHaveBeenCalledTimes(1);
   });
 });
