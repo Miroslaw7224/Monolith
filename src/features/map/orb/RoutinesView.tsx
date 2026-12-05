@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import { AppWindow, Bell, Server, Sparkles, Webhook, type LucideIcon } from "lucide-react";
 import type { RoutineDto, RoutinesDto } from "@/contexts/bc_map/schemas";
 import { useT } from "@/src/i18n/useT";
 import {
@@ -37,6 +38,16 @@ const KIND_KEYS = {
   skill: "map:routinesKindSkill",
   reminder: "map:routinesKindReminder",
 } as const;
+
+const KIND_ICONS: Record<RoutineDto["kind"], LucideIcon> = {
+  app: AppWindow,
+  system: Server,
+  hook: Webhook,
+  skill: Sparkles,
+  reminder: Bell,
+};
+
+const WEEK = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
 
 const UNIT_KEYS = {
   d: "map:routinesEveryD",
@@ -90,7 +101,11 @@ export function RoutinesView(p: RoutinesViewProps) {
         </span>
       );
     if (r.tokens.state === "none")
-      return <span data-testid="routine-tokens">{t("map:routinesTokensNone")}</span>;
+      return (
+        <span data-testid="routine-tokens" className="is-muted">
+          {t("map:routinesTokensNone")}
+        </span>
+      );
     return (
       <span data-testid="routine-tokens" title={t("map:routinesTokensUnknownHint")}>
         —
@@ -162,25 +177,38 @@ export function RoutinesView(p: RoutinesViewProps) {
         <p className="orb-routinesview__msg">{t("map:routinesEmpty")}</p>
       ) : (
         <ol className="orb-routinesview__list" aria-label={t("map:routinesListAria")}>
-          {rows.map((r) => (
-            <li key={r.id} className="orb-routinesview__row" data-testid="routine-row">
-              <span className="orb-routinesview__kind">{t(KIND_KEYS[r.kind])}</span>
-              <span className="orb-routinesview__main">
-                <span className="orb-routinesview__name">{r.name}</span>
-                <span className="orb-routinesview__meta">
-                  {scheduleText(r)}
-                  {r.note ? ` · ${r.note}` : ""}
+          {rows.map((r) => {
+            const Icon = KIND_ICONS[r.kind];
+            return (
+              <li key={r.id} className="orb-routinesview__row" data-testid="routine-row">
+                <span className="orb-routinesview__icon" title={t(KIND_KEYS[r.kind])}>
+                  <Icon size={20} aria-hidden="true" />
                 </span>
-                {r.days ? (
-                  <span className="orb-routinesview__days" data-testid={`routine-days-${r.id}`}>
-                    {r.days.map((d) => t(DAY_KEYS[d])).join(" ")}
+                <span className="orb-routinesview__main">
+                  <span className="orb-routinesview__name">{r.name}</span>
+                  <span className="orb-routinesview__meta">
+                    {scheduleText(r)}
+                    {r.note ? ` · ${r.note}` : ""}
                   </span>
-                ) : null}
-              </span>
-              <span className="orb-routinesview__status">{t(STATUS_KEYS[r.status])}</span>
-              <span className="orb-routinesview__tokens">{tokens(r)}</span>
-            </li>
-          ))}
+                  {r.days ? (
+                    <span className="orb-routinesview__days" data-testid={`routine-days-${r.id}`}>
+                      {WEEK.map((d) => (
+                        <span key={d} className={r.days?.includes(d) ? "is-on" : undefined}>
+                          {t(DAY_KEYS[d])}
+                        </span>
+                      ))}
+                    </span>
+                  ) : null}
+                </span>
+                <span className="orb-routinesview__side">
+                  <span className="orb-routinesview__tokens">{tokens(r)}</span>
+                  <span className={`orb-routinesview__status is-${r.status}`}>
+                    {t(STATUS_KEYS[r.status])}
+                  </span>
+                </span>
+              </li>
+            );
+          })}
         </ol>
       )}
     </section>

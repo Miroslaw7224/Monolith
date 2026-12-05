@@ -961,53 +961,102 @@ button.orb-skillsview__row:hover {
 .orb-routinesview__list {
   flex: 1;
   margin: 0;
-  padding: 0 8px 0 0;
+  padding: 4px 8px 16px 0;
   list-style: none;
   overflow-y: auto;
   min-height: 0;
-  max-width: 980px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(440px, 1fr));
+  gap: 12px;
+  align-content: start;
 }
 .orb-routinesview__row {
   display: grid;
-  grid-template-columns: 96px minmax(0, 1fr) 96px 150px;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
   align-items: center;
-  gap: 12px;
-  padding: 10px 6px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  gap: 14px;
+  padding: 14px 16px;
+  border: 1px solid rgba(143, 179, 255, 0.16);
+  border-radius: 12px;
+  background: rgba(12, 16, 32, 0.55);
 }
-.orb-routinesview__kind {
-  font-size: 11px;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: #8892b5;
+.orb-routinesview__row:hover {
+  border-color: rgba(217, 119, 87, 0.45);
+  background: rgba(20, 24, 44, 0.7);
+}
+.orb-routinesview__icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  color: #ff9a6b;
+  background: rgba(217, 119, 87, 0.12);
 }
 .orb-routinesview__main {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 5px;
   min-width: 0;
 }
 .orb-routinesview__name {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-weight: 600;
+  font-size: 15px;
+  font-weight: 650;
+  color: #f1f4ff;
 }
 .orb-routinesview__meta {
-  font-size: 11px;
-  color: #8892b5;
-}
-.orb-routinesview__days {
-  font-size: 11px;
-  letter-spacing: 0.08em;
-  color: #d97757;
-}
-.orb-routinesview__status {
-  font-size: 12px;
+  font-size: 13px;
+  line-height: 1.35;
   color: #aab4d6;
 }
-.orb-routinesview__tokens {
-  text-align: right;
+.orb-routinesview__days {
+  display: flex;
+  gap: 8px;
   font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  color: #5d6688;
+}
+.orb-routinesview__days .is-on {
+  color: #ff9a6b;
+}
+.orb-routinesview__side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  text-align: right;
+}
+.orb-routinesview__tokens {
+  font-size: 15px;
+  font-weight: 700;
+  color: #ff9a6b;
+  white-space: nowrap;
+}
+.orb-routinesview__tokens [title] {
+  color: #6f7aa0;
+  cursor: help;
+}
+.orb-routinesview__status {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #aab4d6;
+  background: rgba(255, 255, 255, 0.07);
+}
+.orb-routinesview__status.is-active {
+  color: #7be0a4;
+  background: rgba(123, 224, 164, 0.12);
+}
+.orb-routinesview__status.is-paused {
+  color: #ffb870;
+  background: rgba(255, 184, 112, 0.12);
+}
+.orb-routinesview__tokens .is-muted {
+  color: #8892b5;
   font-weight: 600;
 }

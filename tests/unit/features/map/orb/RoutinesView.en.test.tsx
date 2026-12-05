@@ -41,6 +41,7 @@ describe("RoutinesView po angielsku", () => {
     expect(screen.getByTestId("routines-summary").textContent).toBe("Total 854,8k tok/wk");
     expect(screen.getByTestId("routine-tokens").textContent).toBe("854,8k tok/wk");
     expect(screen.getByText(/every 1 mo/)).toBeTruthy();
-    expect(screen.getByTestId("routine-days-reminder:audyt").textContent).toBe("Mon");
+    const on = screen.getByTestId("routine-days-reminder:audyt").querySelectorAll(".is-on");
+    expect([...on].map((d) => d.textContent)).toEqual(["Mon"]);
   });
 });

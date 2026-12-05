@@ -67,9 +67,10 @@ describe("RoutinesView", () => {
     expect(screen.getByText(/co 1 mies\./)).toBeTruthy();
     expect(screen.getByText(/2027-01-03/)).toBeTruthy();
     expect(screen.getByText(/przy pierwszym otwarciu/)).toBeTruthy();
-    const days = screen.getByTestId("routine-days-registry:sync").textContent;
-    expect(days).toContain("Pn");
-    expect(days).toContain("Pt");
+    const days = screen.getByTestId("routine-days-registry:sync");
+    // Zawsze siedem dni; podświetlone są tylko te z rejestru.
+    expect(days.querySelectorAll("span")).toHaveLength(7);
+    expect([...days.querySelectorAll(".is-on")].map((d) => d.textContent)).toEqual(["Pn", "Pt"]);
   });
 
   it("filtry zmieniają listę: domyślnie Aktywne, Wstrzymane pokazuje stary hak", async () => {
