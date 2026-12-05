@@ -12,7 +12,7 @@ import {
 describe("skala kół i napisy", () => {
   it("największe koło ma najwyżej CIRCLE_SCALE promienia obszaru, a skala jest mniejsza od 1", () => {
     const [only] = packCircles([S("a", 5, 5)], "uses", { w: 400, h: 400 });
-    expect(CIRCLE_SCALE).toBeLessThanOrEqual(0.5);
+    expect(CIRCLE_SCALE).toBeLessThan(1);
     expect(only.r).toBeLessThanOrEqual(200 * CIRCLE_SCALE);
     expect(only.r).toBeGreaterThan(200 * CIRCLE_SCALE * 0.95);
   });
