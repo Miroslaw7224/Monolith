@@ -6,9 +6,15 @@ description: Use when the user asks to commit, push, open a PR or close a finish
 # Zamknij zadanie (Monolith)
 
 Zasady są w Kodeksie (`../NEXUS/Vault/Knowledge/kodeks.md`) i `CLAUDE.md`; tu tylko kolejność kroków i numery reguł.
-Zgoda zależy od prośby (AGENT-5): „zrób commit" = tylko kroki 1–4; „wypchnij", „zrób PR", „zamknij zadanie" = kroki 1–8.
+Zgoda zależy od prośby (AGENT-5): „zrób commit" = kroki 0–4; „wypchnij", „zrób PR", „zamknij zadanie" = kroki 0–8.
 Merge, force-push i kasowanie gałęzi są zawsze poza zgodą. Commitów i pushy nie zlecam pomocnikom.
 
+0. **Co zalega** (tylko odczyt, zawsze, także przy samym „zrób commit"). Po `git fetch origin`:
+   `git status -sb` (niezacommitowane), `git log --branches --not --remotes --oneline` (niewypchnięte commity),
+   `git branch --no-merged origin/main` (gałęzie z pracą poza main), `git branch --merged origin/main`
+   (scalone, do skasowania), `git stash list`, `git worktree list`. Podaję to w kilku liniach, a przy każdej
+   pozycji jedną propozycję: wypchnąć, zacommitować, skasować (tylko za zgodą użytkownika) albo zostawić.
+   Cudzych commitów i gałęzi nie ruszam, tylko je pokazuję (ZAKRES-3).
 1. **Stan.** `git status`, `git diff`. Tylko własne pliki, jeden zamiar, bez formatowania sąsiedniego kodu
    (ZAKRES-1, ZAKRES-3). Cudzych zmian nie ruszam; przy kolizji w tym samym pliku stop i pytam.
    Gdy diff miesza tematy, dzielę na osobne commity. Na `main` najpierw tworzę gałąź `<typ>/<krótki-opis>`
