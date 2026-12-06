@@ -30,6 +30,8 @@ Merge, force-push i kasowanie gałęzi są zawsze poza zgodą. Commitów i pushy
    Bez sekretów. Na końcu stopka z przypomnienia sesji.
 7. **CI.** `scripts/ci-wait.sh [PR]` (nie `gh pr checks` ręcznie). `zielone`: dalej. `nieudane: <kroki>`: pokazuję
    przyczynę, poprawiam tylko ją i wracam do kroków 3–7; po 2–3 próbach stop i raport (AGENT-6).
-   Kod 2 („brak PR albo brak testów CI"): dowodem jest `/verify` z kroku 3, mówię to wprost.
+   Kod 2 zaraz po `gh pr create` często znaczy tylko, że CI jeszcze nie ruszyło: odczekaj ok. 20 s
+   (sprawdź `gh run list --branch <gałąź>`) i powtórz `ci-wait.sh`. Dopiero kod 2 po ponowieniu
+   („brak PR albo brak testów CI") oznacza, że dowodem jest `/verify` z kroku 3, i mówię to wprost.
 8. **Koniec.** Podaję link do PR, linię dowodu i wynik CI, a potem: „merge: decyzja użytkownika".
    Sprawdzam, czy pomocnik nie czeka na zgodę (`scripts/helpers.sh status`, `hc read`).
