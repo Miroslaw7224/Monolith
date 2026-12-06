@@ -39,5 +39,7 @@ Merge, force-push i kasowanie gałęzi są zawsze poza zgodą. Commitów i pushy
    Kod 2 zaraz po `gh pr create` często znaczy tylko, że CI jeszcze nie ruszyło: odczekaj ok. 20 s
    (sprawdź `gh run list --branch <gałąź>`) i powtórz `ci-wait.sh`. Dopiero kod 2 po ponowieniu
    („brak PR albo brak testów CI") oznacza, że dowodem jest `/verify` z kroku 3, i mówię to wprost.
+   PR zmieniający wyłącznie `*.md`, `docs/**` i `.claude/**` celowo nie uruchamia CI (`paths-ignore` w
+   `.github/workflows/ci.yml`): wtedy nie czekam, od razu kod 2 i dowód z `/verify`.
 8. **Koniec.** Podaję link do PR, linię dowodu i wynik CI, a potem: „merge: decyzja użytkownika".
    Sprawdzam, czy pomocnik nie czeka na zgodę (`scripts/helpers.sh status`, `hc read`).
