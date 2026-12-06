@@ -1,6 +1,6 @@
 # Zasady pracy agenta: ekonomia tokenów i pisanie planów
 
-Wyjęte z `CLAUDE.md` (treść bez zmian). W `CLAUDE.md` zostały tylko skróty z odsyłaczem tutaj.
+Pełne zasady ekonomii tokenów, wyboru modelu i `/effort` oraz pisania planów. `CLAUDE.md` zawiera tylko odsyłacz i zakaz zmieniania modelu bez użytkownika. Przy sprzeczności obowiązuje ten plik.
 
 ## Ekonomia tokenów (zasada nadrzędna przy delegowaniu)
 
