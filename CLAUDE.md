@@ -80,3 +80,8 @@ Przed pisaniem kodu (implementacja kroku planu, poprawka po znalezieniu przyczyn
   zatwierdź lub odrzuć według zgód ze skilla `pomocnicy-hc`, a nieaktualną anuluj. Pomocnik nie może zostać z wiszącym promptem.
 - Przed poprawką, zleceniem (WO, bug) lub pushem sprawdź, czy zmiana nie jest już na `origin/main` i czy PR nie jest scalony
   (`git fetch origin main`, `git log origin/main`, `gh pr view`); zaraportuj w paru zdaniach i dopiero wtedy działaj.
+
+## Czekanie na CI
+
+Po pushu PR-a czekaj na wynik jednym poleceniem `scripts/ci-wait.sh [numer-PR]` (wypisuje `zielone` albo `nieudane: <kroki>`), nie sprawdzaj ręcznie `gh pr checks`.
+Monolith nie ma jeszcze CI (`.github/workflows`): skrypt odpowie „brak testów CI”, wtedy zweryfikuj lokalnie (`/verify`).
