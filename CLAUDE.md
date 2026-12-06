@@ -41,24 +41,15 @@ Każdy kontekst ma te same pięć plików (plik urósł → folder o tej samej n
 - `repositories.ts`: jedyny dostęp do vaulta (`lib/nexus`), mapowanie plik ↔ model.
 
 Kierunek: `app/api/**/route.ts` (tylko re-eksport handlera) → `router` → `services` → `repositories` → `lib/nexus`.
-Infrastruktura wspólna (`lib/*`) i jedyne miejsca, gdzie wolno `fs` i `child_process`: karta projektu § Architektura. UI (`src/**`) importuje z kontekstu tylko `schemas`.
+Inny kontekst woła tylko `services`; UI (`src/**`) importuje z kontekstu tylko `schemas`.
+Infrastruktura wspólna (`lib/*`) i jedyne miejsca, gdzie wolno `fs` i `child_process`: karta projektu § Architektura.
 Test `tests/unit/architecture.static.test.ts` pilnuje reguł 1–7 oraz warstwy plikowej (bez listy wyjątków); **zmiany testu zawsze osobnym commitem,
 nigdy razem z kodem**, a pękający test naprawia się kodem, nie testem.
 
 ## Projektowanie nowej funkcji (spec przed kodem)
 
-Dotyczy skilli `brainstorming` i `writing-plans`; te reguły mają pierwszeństwo nad ich domyślnym przebiegiem.
-
-- Z użytkownikiem rozmawiam i specy piszę po polsku (nazwy plików też): `docs/superpowers/specs/RRRR-MM-DD-<temat>-design.md`;
-  plany w `docs/superpowers/plans/`. Makiety kart UI: `docs/mockups/karty/cards/` (zaglądam tam najpierw).
-- Projekt, który coś zapisuje, mówi, co i gdzie trafia do vaulta; przy `Work/` lub `owner: work` potrzebna jest
-  jawna decyzja o prywatności.
-- Projekt wskazuje kontekst `bc_*`, pięć plików, których dotyka, oraz nowe DTO i trasy. Zmiany w teście architektury
-  to osobny commit (zob. „Struktura kodu”).
-- Zbyt duża zmiana na jeden spec: dzielę na etapy („etap 1-1”, „etap 1-2”, po jednym kontekście lub karcie),
-  każdy etap ma własny spec → plan → wdrożenie.
-- Przy wyborze podejścia, gdy dwa są równie dobre lub biblioteka jest niepewna, wolno poprosić pomocnika o drugą
-  opinię (`--role advice`); większy spec recenzuje pomocnik, nie podagent Claude.
+Dotyczy skilli `brainstorming` i `writing-plans`; zasady z `docs/projektowanie-nowej-funkcji.md` mają pierwszeństwo nad ich domyślnym przebiegiem;
+czytaj ten plik przed pisaniem specu lub planu. Z użytkownikiem rozmawiam i specy piszę po polsku (nazwy plików też).
 
 ## Współpraca wielu agentów (herdr-core / `hc`)
 
@@ -76,19 +67,8 @@ każdym zleceniem pomocnikowi i zanim zatwierdzisz polecenie pomocnika, który c
 
 ### Ekonomia tokenów i pisanie planów
 
-Pełne zasady: `docs/agent-ekonomia-i-plany.md`; czytaj ten plik przed delegowaniem pomocnikowi i przed pisaniem planu.
-
-- **Delegowanie:** pomocnikom oddaję to, co zalałoby mój kontekst tekstem, a wraca jako krótki wniosek (szukanie w wielu plikach → `agy`;
-  testy, lint, typecheck, build i długie logi → `cursor`; review diffa zamiast podagentów Claude). Drobiazgu sprawdzalnego jednym `grep`/`Read` nie deleguję.
-- **Plan** piszę z rozumowania i odczytu istniejącego kodu. Nie buduję kodu ani środowiska testowego „na próbę", żeby plan napisać;
-  weryfikacja należy do wykonawcy planu (TDD).
-
-Claude Code: domyślnie Sonnet 5.5, Opus 5.5 tylko do architektury, trudnych bugów i dużych zmian bez jasnego planu.
-Modelu Claude Code nie zmieniam sam: gdy zadanie wymaga Opusa (albo wystarczy Sonnet, a działa Opus),
-mówię o tym użytkownikowi, a on przełącza `/model`. To samo dla poziomu wysiłku (`/effort`): domyślnie medium;
-gdy zadanie wymaga high (np. destylacja chaotycznego źródła, scalanie lub audyt wielu wpisów) albo wystarczy low,
-mówię o tym na początku zadania, a on przełącza `/effort`.
-
+Pełne zasady: `docs/agent-ekonomia-i-plany.md` (delegowanie, wybór modelu i `/effort`, pisanie planów); czytaj ten plik przed delegowaniem pomocnikowi i przed pisaniem planu.
+Modelu Claude Code ani poziomu `/effort` nie zmieniam sam: gdy zadanie wymaga innego, mówię o tym użytkownikowi, a on przełącza.
 Przed pisaniem kodu (implementacja kroku planu, poprawka po znalezieniu przyczyny) przejdź skill `minimalny-kod`: najpierw użyj istniejącego kodu lub usuń, dopiero potem dopisuj.
 
 ### Czego nie delegować i co sprawdzić przed końcem
@@ -100,3 +80,8 @@ Przed pisaniem kodu (implementacja kroku planu, poprawka po znalezieniu przyczyn
   zatwierdź lub odrzuć według zgód ze skilla `pomocnicy-hc`, a nieaktualną anuluj. Pomocnik nie może zostać z wiszącym promptem.
 - Przed poprawką, zleceniem (WO, bug) lub pushem sprawdź, czy zmiana nie jest już na `origin/main` i czy PR nie jest scalony
   (`git fetch origin main`, `git log origin/main`, `gh pr view`); zaraportuj w paru zdaniach i dopiero wtedy działaj.
+
+## Czekanie na CI
+
+Po pushu PR-a czekaj na wynik jednym poleceniem `scripts/ci-wait.sh [numer-PR]` (wypisuje `zielone` albo `nieudane: <kroki>`), nie sprawdzaj ręcznie `gh pr checks`.
+Monolith nie ma jeszcze CI (`.github/workflows`): skrypt odpowie „brak testów CI”, wtedy zweryfikuj lokalnie (`/verify`).

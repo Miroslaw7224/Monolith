@@ -14,6 +14,7 @@ const EXECUTABLE = [
   "scripts/collect-decide.py",
   "scripts/open-agent",
   "scripts/verify-summary.py",
+  "scripts/ci-wait.sh",
 ];
 
 describe("skrypty pomocników w indeksie gita", () => {
