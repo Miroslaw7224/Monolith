@@ -69,7 +69,9 @@ scripts/ask-helper.sh [--role advice|review|task] [--tier light|deep|grok|none] 
   ekranie sam wysyła raz zapytanie kontrolne. Kod 3 przy `--collect` = wywołaj ponownie; kod 4 = raport dla
   użytkownika (ostatnie linie panelu na stderr). Decyzje: `scripts/collect-decide.py`.
 - **Kod 2** → przeczytaj prośbę w panelu (`hc read <terminal>`) i zatwierdź albo poproś użytkownika według sekcji
-  „Zgody na zatwierdzanie poleceń pomocników” poniżej.
+  „Zgody na zatwierdzanie poleceń pomocników” poniżej. Po zgodzie (moja albo użytkownika: „zatwierdziłem", „ok")
+  od razu raz wywołuję `scripts/ask-helper.sh --collect <agy|cursor>` i nie czekam na prośbę o odbiór wyniku;
+  zadania nie wysyłam drugi raz.
 - **Kod 1** → przeczytaj powód na stderr. Błąd tieru albo modelu popraw w wywołaniu (zob. „Modele pomocników”).
   Brak pomocnika (także w `scripts/helpers.sh status`) → najpierw sprawdź `pwd`: skrypty szukają pomocnika
   `<rola>-<projekt>` po repozytorium katalogu roboczego, więc po pracy w innym repo (np. NEXUS) wróć do katalogu Monolith
