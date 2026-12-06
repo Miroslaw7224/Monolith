@@ -22,7 +22,7 @@ export type HcFixtures = {
 
 export type HcStub = {
   dir: string;
-  /** Katalog z atrapą `hc` oraz fałszywymi `agy` i `cursor-agent` (pierwszy na PATH). */
+  /** Katalog z atrapą `hc` oraz fałszywymi `agy`, `cursor-agent` i `claude` (pierwszy na PATH). */
   binDir: string;
   /** Środowisko z atrapą `hc` na początku PATH i odizolowanym XDG_STATE_HOME. */
   env: NodeJS.ProcessEnv;
@@ -92,7 +92,7 @@ export function makeHcStub(fixtures: HcFixtures = {}): HcStub {
   const fixturesPath = path.join(bin, "fixtures.json");
   const callsPath = path.join(bin, "calls.log");
   writeFileSync(fixturesPath, JSON.stringify(fixtures));
-  for (const prog of ["agy", "cursor-agent"]) {
+  for (const prog of ["agy", "cursor-agent", "claude"]) {
     writeFileSync(path.join(bin, prog), "#!/bin/sh\nexit 0\n");
     chmodSync(path.join(bin, prog), 0o755);
   }
