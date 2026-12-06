@@ -83,5 +83,6 @@ Przed pisaniem kodu (implementacja kroku planu, poprawka po znalezieniu przyczyn
 
 ## Czekanie na CI
 
-Po pushu PR-a czekaj na wynik jednym poleceniem `scripts/ci-wait.sh [numer-PR]` (wypisuje `zielone` albo `nieudane: <kroki>`), nie sprawdzaj ręcznie `gh pr checks`.
-Monolith nie ma jeszcze CI (`.github/workflows`): skrypt odpowie „brak testów CI”, wtedy zweryfikuj lokalnie (`/verify`).
+Po pushu PR-a **nie czekam na CI**, dopóki użytkownik o to nie poprosi (czekanie to strata jego czasu); dowodem jest lokalny `/verify`.
+Na prośbę czekam jednym poleceniem `scripts/ci-wait.sh [numer-PR]` (wypisuje `zielone` albo `nieudane: <kroki>`), nie sprawdzam ręcznie `gh pr checks`.
+PR tylko z dokumentacją (`*.md`, `docs/**`, `.claude/**`) celowo nie uruchamia CI: skrypt odpowie „brak testów CI”.

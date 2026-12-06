@@ -1,6 +1,6 @@
 ---
 name: zamknij-zadanie
-description: Use when the user asks to commit, push, open a PR or close a finished task in Monolith ("zamknij zadanie", "zrób commit", "wypchnij", "zrób PR", "commit i push"). Checks origin/main, runs /verify, stages only own files, commits, pushes, opens a PR with a proof line and waits for CI. Never merges. Not for implementing features and not for the NEXUS repo.
+description: Use when the user asks to commit, push, open a PR or close a finished task in Monolith ("zamknij zadanie", "zrób commit", "wypchnij", "zrób PR", "commit i push"). Checks origin/main, runs /verify, stages only own files, commits, pushes, opens a PR with a proof line. Does not wait for CI unless asked. Never merges. Not for implementing features and not for the NEXUS repo.
 ---
 
 # Zamknij zadanie (Monolith)
@@ -34,12 +34,11 @@ Merge, force-push i kasowanie gałęzi są zawsze poza zgodą. Commitów i pushy
 6. **PR.** `gh pr create`. Opis: co i dlaczego, linia dowodu bez czasu (np. `tsc, vitest (N testów), lint: exit 0`),
    granice dowodu (`nie uruchomiono: …` z powodem) (DOWODY-2, DOWODY-3), przy kodzie z LLM checklista BEZP.
    Bez sekretów. Na końcu stopka z przypomnienia sesji.
-7. **CI.** `scripts/ci-wait.sh [PR]` (nie `gh pr checks` ręcznie). `zielone`: dalej. `nieudane: <kroki>`: pokazuję
-   przyczynę, poprawiam tylko ją i wracam do kroków 3–7; po 2–3 próbach stop i raport (AGENT-6).
-   Kod 2 zaraz po `gh pr create` często znaczy tylko, że CI jeszcze nie ruszyło: odczekaj ok. 20 s
-   (sprawdź `gh run list --branch <gałąź>`) i powtórz `ci-wait.sh`. Dopiero kod 2 po ponowieniu
-   („brak PR albo brak testów CI") oznacza, że dowodem jest `/verify` z kroku 3, i mówię to wprost.
-   PR zmieniający wyłącznie `*.md`, `docs/**` i `.claude/**` celowo nie uruchamia CI (`paths-ignore` w
-   `.github/workflows/ci.yml`): wtedy nie czekam, od razu kod 2 i dowód z `/verify`.
-8. **Koniec.** Podaję link do PR, linię dowodu i wynik CI, a potem: „merge: decyzja użytkownika".
+7. **CI: domyślnie nie czekam.** Czekanie to strata czasu użytkownika; dowodem jest `/verify` z kroku 3 i mówię to wprost.
+   Czekam tylko na prośbę: `scripts/ci-wait.sh [PR]` (nie `gh pr checks` ręcznie). `zielone`: dalej.
+   `nieudane: <kroki>`: pokazuję przyczynę, poprawiam tylko ją i wracam do kroków 3–7; po 2–3 próbach stop i raport
+   (AGENT-6). Kod 2 zaraz po `gh pr create` często znaczy tylko, że CI jeszcze nie ruszyło: odczekaj ok. 20 s
+   (`gh run list --branch <gałąź>`) i powtórz. PR tylko z `*.md`, `docs/**`, `.claude/**` celowo nie uruchamia CI
+   (`paths-ignore` w `.github/workflows/ci.yml`).
+8. **Koniec.** Podaję link do PR, linię dowodu (wynik CI tylko jeśli o niego prosił użytkownik), a potem: „merge: decyzja użytkownika".
    Sprawdzam, czy pomocnik nie czeka na zgodę (`scripts/helpers.sh status`, `hc read`).
