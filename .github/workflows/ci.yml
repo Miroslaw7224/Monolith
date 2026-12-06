@@ -3,6 +3,12 @@ name: CI
 on:
   pull_request:
     branches: [main]
+    # PR zmieniający wyłącznie dokumentację nie uruchamia testów (testy niczego tam nie sprawdzają);
+    # gdy w PR jest choć jeden inny plik, CI rusza normalnie.
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+      - ".claude/**"
 
 permissions:
   contents: read
