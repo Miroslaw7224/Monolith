@@ -27,6 +27,7 @@ tsconfig.tsbuildinfo
 !.claude/skills/bug-projektu/
 !.claude/skills/segreguj-inbox/
 !.claude/skills/pomocnicy-hc/
+!.claude/skills/zamknij-zadanie/
 !.claude/skills/nexus-*
 
 # Playwright

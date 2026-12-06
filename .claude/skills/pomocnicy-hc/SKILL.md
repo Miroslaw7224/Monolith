@@ -19,8 +19,8 @@ Pomocnik jest zawsze nazwanym terminalem `hc` widocznym u użytkownika; `agy -p`
   opinię.
 - **Drobne prace (`--role task`):** mechaniczne, dobrze określone zmiany (nazwy, literówki, drobne testy, formatowanie,
   szkielety plików). Wskaż dokładnie pliki.
-- **Pełna weryfikacja:** `/verify [build] [ścieżki]` = `tsc --noEmit` + `vitest run` + `lint` w jednym zleceniu dla
-  cursora z `--approve-allowed` (`.claude/commands/verify.md`; „przeszło" tylko gdy wszystkie pozycje są w `PRZESZŁO`,
+- **Pełna weryfikacja:** `/verify [build] [ścieżki]` = `tsc --noEmit` + `vitest run` + `lint`; domyślnie lokalny skrypt
+  `scripts/verify-summary.py`, a z argumentem `cursor` jedno zlecenie dla cursora z `--approve-allowed` (`.claude/commands/verify.md`; „przeszło" tylko gdy wszystkie pozycje są w `PRZESZŁO`,
   każda z `exit 0`).
 - Delegowanie ma sens, gdy daje niezależne spojrzenie albo oszczędza mocny model. Rzecz na jeden `grep`/`Read` zrób sam.
 
